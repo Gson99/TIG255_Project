@@ -1,0 +1,12 @@
+[
+  { "id": "erfarenhet-kris", "name": "Erfarenhet av kris", "sourceType": "mcf" },
+  { "id": "korkort", "name": "Körkort", "sourceType": "mcf" },
+  { "id": "barn-sjuka", "name": "Vana av barn eller sjuka", "sourceType": "mcf" },
+  { "id": "el", "name": "El", "sourceType": "mcf" },
+  { "id": "vatten-avlopp", "name": "Vatten och avlopp", "sourceType": "mcf" },
+  { "id": "las", "name": "Lås", "sourceType": "mcf" },
+  { "id": "brandskydd", "name": "Brandskydd", "sourceType": "mcf" },
+  { "id": "matlagning", "name": "Matlagning", "sourceType": "mcf" },
+  { "id": "forsta-hjalpen", "name": "Första hjälpen", "sourceType": "nara" },
+  { "id": "sprak", "name": "Språkkunskaper", "sourceType": "nara" }
+]

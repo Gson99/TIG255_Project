@@ -1,0 +1,121 @@
+{
+  "home": {
+    "id": "home",
+    "name": "Mitt hem",
+    "lat": 57.6984,
+    "lng": 11.9528,
+    "description": "Lindgatan 14 (fiktiv adress)"
+  },
+  "area": {
+    "id": "area-linden",
+    "name": "Kvarteret Linden",
+    "polygon": [
+      [
+        57.7006,
+        11.9478
+      ],
+      [
+        57.7009,
+        11.9576
+      ],
+      [
+        57.6971,
+        11.9592
+      ],
+      [
+        57.6961,
+        11.9489
+      ]
+    ]
+  },
+  "shelters": [
+    {
+      "id": "s-lindgatan",
+      "name": "Skyddsrum Lindgatan 8",
+      "lat": 57.6993,
+      "lng": 11.9504
+    },
+    {
+      "id": "s-foreningshuset",
+      "name": "Skyddsrum Föreningshuset",
+      "lat": 57.6969,
+      "lng": 11.9561
+    },
+    {
+      "id": "s-kastanjeplan",
+      "name": "Skyddsrum Kastanjeplan",
+      "lat": 57.7026,
+      "lng": 11.9622
+    },
+    {
+      "id": "s-kontorshuset",
+      "name": "Skyddsrum Kontorshuset Norra",
+      "lat": 57.7083,
+      "lng": 11.9731
+    },
+    {
+      "id": "s-skolgarden",
+      "name": "Skyddsrum Skolgården",
+      "lat": 57.6946,
+      "lng": 11.9452
+    },
+    {
+      "id": "s-campus",
+      "name": "Skyddsrum Campus Söder",
+      "lat": 57.6893,
+      "lng": 11.9772
+    }
+  ],
+  "dayLocations": [
+    {
+      "id": "d-jobbet",
+      "name": "Jobbet",
+      "lat": 57.7089,
+      "lng": 11.9746,
+      "description": "Kontoret i centrum"
+    },
+    {
+      "id": "d-skolan",
+      "name": "Skolan",
+      "lat": 57.6955,
+      "lng": 11.944,
+      "description": "Lindskolan"
+    },
+    {
+      "id": "d-universitetet",
+      "name": "Universitetet",
+      "lat": 57.688,
+      "lng": 11.979,
+      "description": "Campus Söder"
+    }
+  ],
+  "unlockables": [
+    {
+      "id": "f-samlingsplats",
+      "layer": "gathering",
+      "name": "Samlingsplats: Lindparken",
+      "lat": 57.7001,
+      "lng": 11.9566,
+      "description": "BRF Lindens gemensamma samlingsplats för information och stöd. Vid flyglarm går alla i stället direkt till närmaste skydd.",
+      "unlockedByQuest": "q-samlingsplats"
+    },
+    {
+      "id": "f-forrad",
+      "layer": "storage",
+      "name": "Gemensamt beredskapsförråd",
+      "lat": 57.6981,
+      "lng": 11.9558,
+      "description": "Källarförråd med torrvaror, vatten och en batteriradio. Brandfarliga vätskor förvaras enligt reglerna.",
+      "unlockedByQuest": "q-forrad"
+    },
+    {
+      "id": "f-workshop",
+      "layer": "activities",
+      "name": "Beredskapsworkshop",
+      "lat": 57.6971,
+      "lng": 11.9561,
+      "description": "Träff om beredskap i Föreningslokalen, lördag kl. 10 (fiktiv).",
+      "unlockedByQuest": "q-workshop"
+    }
+  ]
+}

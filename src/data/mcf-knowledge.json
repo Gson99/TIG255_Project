@@ -1,0 +1,297 @@
+[
+  {
+    "id": "mcf-grunder",
+    "title": "Grunder i hemberedskap",
+    "keywords": [
+      "hemberedskap",
+      "krislåda",
+      "vecka",
+      "förbered",
+      "checklista",
+      "72 timmar",
+      "saknar",
+      "börja",
+      "prioritera"
+    ],
+    "categories": [
+      "Kunskap och planering"
+    ],
+    "summary": "Hemberedskap betyder att hushållet klarar sig hemma i minst en vecka utan samhällets service. I en kris kan värmen försvinna, vatten och el sluta fungera, betalkort och mobilnät ligga nere och det bli svårt att få läkemedel. Checklistan omfattar bland annat vatten i flaskor och dunkar, mat som inte behöver kyl eller frys, stormkök, filtar och sovsäckar, batteriradio, ficklampa och powerbanks, husapotek, kontanter och en papperslista med viktiga telefonnummer. Kan man inte ha en vecka är 72 timmar bättre än inget. Vid kris eller krig räcker inte allt till alla, och hjälpen går först till dem som behöver den mest.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/grunder-i-hemberedskap/"
+  },
+  {
+    "id": "mcf-vatten",
+    "title": "Vatten",
+    "keywords": [
+      "vatten",
+      "dricksvatten",
+      "brunn",
+      "liter",
+      "dunk",
+      "kran",
+      "koka"
+    ],
+    "categories": [
+      "Vatten"
+    ],
+    "summary": "Brist på vatten är betydligt allvarligare än brist på mat. En vuxen behöver tre till fem liter vatten per dygn för dryck, matlagning och enkel hygien. Husdjur behöver också vatten. Lite vatten är bättre än inget: fyll rena dunkar avsedda för dricksvatten, förvara dem mörkt och svalt, eller frys vatten i PET-flaskor. Vatten från sjö, bäck eller snö ska alltid kokas. Har man egen brunn ansvarar man själv för vattnet och bör planera hur man hämtar vatten vid strömavbrott, till exempel med hink, handpump eller reservkraft.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/vatten/tillgang-till-vatten-i-kris/"
+  },
+  {
+    "id": "mcf-mat",
+    "title": "Mat",
+    "keywords": [
+      "mat",
+      "livsmedel",
+      "konserver",
+      "laga",
+      "stormkök",
+      "kyl",
+      "frys",
+      "äta"
+    ],
+    "categories": [
+      "Mat"
+    ],
+    "summary": "Ha mat för åtminstone en vecka. Butiker kan få slut på varor inom ett par dagar efter en störning, och ork och humör försämras snabbt utan mat. Välj mat som inte behöver kyl eller frys och som kan ätas direkt eller lagas utan vatten, till exempel torrvaror, konserver och barnmat. Laga mat utan el på stormkök, campingkök eller grill – helst utomhus, på en plan yta som inte kan brinna och på avstånd från skåp och köksfläkt. Ät färskvaror från kylen först; en stängd frys håller sig kall ett par dygn.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/mat/tillgang-till-mat-i-kris/"
+  },
+  {
+    "id": "mcf-varme",
+    "title": "Värme",
+    "keywords": [
+      "värme",
+      "kall",
+      "kyla",
+      "filtar",
+      "sovsäck",
+      "kläder",
+      "kamin",
+      "ljus",
+      "strömavbrott"
+    ],
+    "categories": [
+      "Värme"
+    ],
+    "summary": "Bostaden blir snabbt kall vid strömavbrott på vintern. Välj ett rum att vara i, häng filtar för fönstren och lägg mattor på golvet. Klä dig i lager med ull närmast kroppen; det är lättare att hålla värmen om man är flera i samma rum. Alternativa värmekällor som kamin, fotogen- eller gasolkamin ska användas enligt anvisningarna. Vädra regelbundet, använd inte kamin eller levande ljus när du sover och ställ värmeljus glest.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/tillgang-till-varme-i-kris/"
+  },
+  {
+    "id": "mcf-medicin",
+    "title": "Medicin",
+    "keywords": [
+      "medicin",
+      "läkemedel",
+      "recept",
+      "apotek",
+      "husapotek",
+      "hygien",
+      "sjuk"
+    ],
+    "categories": [
+      "Hälsa och hygien"
+    ],
+    "summary": "Socialstyrelsen rekommenderar (via MCF) att den som behandlas under längre tid har receptbelagd medicin och förbrukningsartiklar hemma för en månad. Rotera så att de äldsta används först. Rekommendationen gäller inte receptfria mediciner, kortare behandlingar eller dosförpackade mediciner, och den som redan har en månad hemma ska inte hämta mer. MCF:s checklista tar också upp husapotek med första hjälpen och hygienartiklar som våtservetter, handsprit, blöjor och mensskydd.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/medicin-for-en-manad-hemma/"
+  },
+  {
+    "id": "mcf-betalningar-kontakter",
+    "title": "Betalningar och kontakter",
+    "keywords": [
+      "kontanter",
+      "pengar",
+      "betala",
+      "kort",
+      "swish",
+      "pin",
+      "radio",
+      "p4",
+      "telefon",
+      "mobil",
+      "powerbank",
+      "kontakt",
+      "113 13",
+      "information"
+    ],
+    "categories": [
+      "Ekonomi",
+      "Kommunikation",
+      "Energi"
+    ],
+    "summary": "Riksbanken rekommenderar (via MCF) 1 000 kronor i kontanter per vuxen, gärna i flera valörer, för en veckas livsnödvändiga inköp. Se till att kunna betala på flera sätt – kort från olika kortnätverk och Swish – och kunna dina PIN-koder. Sveriges Radio P4 är beredskapskanal och sänder vid kris och krig; ha en radio som går på batteri, vev eller solceller. Ladda powerbanks i förväg och skriv viktiga nummer på papper. 113 13 är det nationella informationsnumret och Krisinformation.se samlar myndigheternas information. Kan du inte ringa 112 kan du låna en nödtelefon på närmaste brandstation.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/betalningar-och-kontanter-i-kris/"
+  },
+  {
+    "id": "mcf-skyddsrum",
+    "title": "Skyddsrum",
+    "keywords": [
+      "skyddsrum",
+      "skydd",
+      "flyglarm",
+      "källare",
+      "bomb",
+      "närmaste"
+    ],
+    "categories": [
+      "Kunskap och planering"
+    ],
+    "summary": "Du tillhör inget särskilt skyddsrum – gå till det som är närmast där du är. Ta reda på var närmaste skyddsrum finns både där du bor och där du är på dagen. Vid flyglarm ska du omedelbart bege dig till ett skyddsrum eller annat skyddande utrymme som källare, tunnel eller tunnelbanestation. Skyddsrum är inte avsedda för hela befolkningen; är det fullt går man till ett annat skyddat utrymme. Det finns ingen mat eller hygienartiklar i skyddsrummet och husdjur får inte följa med.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/skyddsrum-utrymning-och-varningssystem/bra-att-veta-om-skyddsrum/"
+  },
+  {
+    "id": "mcf-hesa-fredrik",
+    "title": "Hesa Fredrik",
+    "keywords": [
+      "hesa",
+      "fredrik",
+      "signal",
+      "larm",
+      "vma",
+      "flyglarm",
+      "beredskapslarm",
+      "faran över",
+      "siren",
+      "viktigt meddelande"
+    ],
+    "categories": [],
+    "summary": "Viktigt meddelande till allmänheten (VMA): 7 sekunders signal och 14 sekunders paus i 2 minuter – gå inomhus, stäng fönster, dörrar och ventilation, och lyssna på Sveriges Radio P4. Flyglarm: korta signaler (2 sekunder ljud, 2 sekunder paus) i 1 minut – ta dig genast till närmaste skyddsrum eller annat skyddat utrymme. Beredskapslarm: 30 sekunders signal och 15 sekunders paus i 5 minuter – högsta beredskap i hela landet; gå in och lyssna på P4. Faran över: en lång signal i 30 sekunder. Signalen testas första helgfria måndagen i mars, juni, september och december kl. 15.00. Ring 112 bara vid akut fara.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/skyddsrum-utrymning-och-varningssystem/viktigt-meddelande-till-allmanheten-vma-och-andra-varningar/utomhusvarning--hesa-fredrik/"
+  },
+  {
+    "id": "mcf-utrymning",
+    "title": "Utrymning",
+    "keywords": [
+      "utrymma",
+      "utrymning",
+      "evakuera",
+      "evakuering",
+      "lämna",
+      "packa",
+      "flytta"
+    ],
+    "categories": [],
+    "summary": "Utrymning innebär att människor flyttas från ett område när det är fara för liv och hälsa, till exempel vid brand, översvämning, farliga ämnen eller krig. Fundera i förväg på vad du tar med och följ alltid myndigheternas instruktioner. Ta med mat och vatten för några dagar, id-handlingar, bankkort och kontanter, nycklar, mediciner och recept, radio, varma kläder, mobil och laddare samt viktiga uppgifter på papper. Innan du går: stäng av gas, vatten och el, stäng fönster och lås, och hjälp den som inte kan packa själv.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/skyddsrum-utrymning-och-varningssystem/om-du-behover-utrymma-eller-evakuera/"
+  },
+  {
+    "id": "mcf-grannsamarbete",
+    "title": "Grannsamarbete",
+    "keywords": [
+      "granne",
+      "grannar",
+      "tillsammans",
+      "kvarter",
+      "förening",
+      "brf",
+      "gemensam",
+      "samlingsplats",
+      "förråd",
+      "workshop",
+      "kompetens"
+    ],
+    "categories": [
+      "Tillsammans"
+    ],
+    "summary": "Grannar har olika förmågor och kan vara en viktig resurs. Ta upp beredskap med grannar eller styrelsen, till exempel på årsmöten och städdagar. MCF föreslår en kunskapsinventering: vem har erfarenhet av kris, körkort, vana av barn eller sjuka, eller kunskap om el, vatten och avlopp, lås, brandskydd och matlagning. Överväg ett gemensamt förråd för torrvaror, vatten och bränsle (följ reglerna för brandfarliga vätskor), en gemensamhetslokal med batteriradio, gemensam matlagning utan el och kontaktvägar där det är frivilligt att lämna uppgifter. Civilförsvarsförbundet och andra organisationer kan hålla workshops.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/engagera-dig/grannsamarbete-i-kris/"
+  },
+  {
+    "id": "mcf-extra-stod",
+    "title": "Extra stöd",
+    "keywords": [
+      "extra stöd",
+      "funktionsnedsättning",
+      "hjälp",
+      "äldre",
+      "stöd",
+      "behöver hjälp"
+    ],
+    "categories": [
+      "Tillsammans"
+    ],
+    "summary": "Personer som vanligtvis behöver stöd har rätt till hjälp även i kris, men den kan se annorlunda ut eller dröja. MCF har råd för personer med nedsatt syn, nedsatt hörsel, rörelsehinder, intellektuell funktionsnedsättning och dövblindhet, riktade även till anhöriga, assistenter och grannar. MCF uppmanar grannar att fundera på vilka som kan behöva extra stöd, till exempel för att utrymma.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/extra-stod/"
+  },
+  {
+    "id": "mcf-brand",
+    "title": "Brandsäkerhet",
+    "keywords": [
+      "brand",
+      "brandvarnare",
+      "brandsläckare",
+      "brandfilt",
+      "eld",
+      "rök"
+    ],
+    "categories": [
+      "Värme"
+    ],
+    "summary": "MCF rekommenderar att alla har brandvarnare, brandfilt och pulversläckare hemma. Kontrollera kaminen, sota skorstenen och elda inte för hårt. Vid strömavbrott används ofta levande ljus och andra värmekällor: ha god ventilation, ställ ljus långt från gardiner och använd inte kamin eller levande ljus när du sover.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/brandsakerhet/brandsakerhet-i-hemmet/"
+  },
+  {
+    "id": "mcf-hojd-beredskap",
+    "title": "Höjd beredskap och totalförsvar",
+    "keywords": [
+      "höjd beredskap",
+      "högsta beredskap",
+      "skärpt",
+      "krig",
+      "totalförsvar",
+      "försvar",
+      "beredskapslarm"
+    ],
+    "categories": [],
+    "summary": "Regeringen kan besluta om skärpt eller högsta beredskap; höjd beredskap är ett samlingsbegrepp för båda. I krig råder automatiskt högsta beredskap. Information kommer via radio och tv, och Sveriges Radio P4 är beredskapskanal. Högsta beredskap i hela landet kan meddelas med beredskapslarm via Hesa Fredrik – gå då inomhus och lyssna på P4. Under högsta beredskap är totalförsvar all samhällsverksamhet som ska bedrivas då.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/sa-fungerar-vart-forsvar/hojd-beredskap/"
+  },
+  {
+    "id": "mcf-psykologiskt-forsvar",
+    "title": "Psykologiskt försvar och desinformation",
+    "keywords": [
+      "desinformation",
+      "rykten",
+      "falska",
+      "propaganda",
+      "källa",
+      "sociala medier",
+      "påverkan",
+      "psykologiskt"
+    ],
+    "categories": [],
+    "summary": "Psykologiskt försvar är samhällets förmåga att upptäcka och stå emot informationspåverkan från främmande makter. Påverkansförsök sker varje dag, särskilt i sociala medier. Råd från Myndigheten för psykologiskt försvar (via MCF): var uppmärksam på innehåll som väcker starka känslor, dela bara information från pålitliga källor, försök bekräfta den via flera källor, och sök bekräftad information från myndigheter vid en allvarlig händelse, till exempel på Krisinformation.se.",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/sa-fungerar-vart-forsvar/psykologiskt-forsvar/"
+  },
+  {
+    "id": "mcf-oro",
+    "title": "Oro",
+    "keywords": [
+      "oro",
+      "orolig",
+      "rädd",
+      "ångest",
+      "stress",
+      "må dåligt",
+      "barn"
+    ],
+    "categories": [],
+    "summary": "MCF råder den som känner oro att prata om oron, ta hand om hälsan med mat, sömn och träning, begränsa negativa nyheter och ge tid åt sådant som ger välmående, som gemenskap, lek, kultur och idrott. För mer stöd hänvisar MCF till Krisinformation.se (Stöd vid oro), med stödlinjer, råd om att möta människor i kris och om att prata med barn om svåra saker.",
+    "sourceUrl": "https://www.krisinformation.se/din-beredskap/stod-vid-oro-och-kris/"
+  },
+  {
+    "id": "mcf-sju-dagar",
+    "title": "Övningen Sju dagar",
+    "keywords": [
+      "öva",
+      "övning",
+      "sju dagar",
+      "träna",
+      "webbutbildning"
+    ],
+    "categories": [
+      "Kunskap och planering"
+    ],
+    "summary": "Sju dagar är MCF:s kostnadsfria webbövning där du utan förberedelser hanterar ett långvarigt strömavbrott. Den tar cirka 15 minuter. Du gör val genom sju dagar och väljer sedan vad du vill packa i en krislåda.",
+    "sourceUrl": "https://www.mcf.se/sv/utbildning--ovning/utbildning/alla-kurser/hemberedskap---sju-dagar/"
+  }
+]

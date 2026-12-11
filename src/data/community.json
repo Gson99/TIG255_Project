@@ -1,0 +1,64 @@
+{
+  "id": "brf-linden",
+  "name": "BRF Linden",
+  "description": "Bostadsrättsföreningen i Kvarteret Linden. Alla medlemmar är simulerade.",
+  "competencyMarker": [57.7, 11.9497],
+  "locations": [
+    { "id": "loc-garden", "name": "Gården", "lat": 57.699, "lng": 11.9546 },
+    { "id": "loc-foreningslokalen", "name": "Föreningslokalen", "lat": 57.6975, "lng": 11.9553 },
+    { "id": "loc-cykelrummet", "name": "Cykelrummet", "lat": 57.6997, "lng": 11.9518 },
+    { "id": "loc-tvattstugan", "name": "Tvättstugan", "lat": 57.6973, "lng": 11.9517 }
+  ],
+  "members": [
+    {
+      "id": "m1", "displayName": "Karin", "preparationsDone": 4,
+      "competencyIds": ["erfarenhet-kris", "forsta-hjalpen"],
+      "resources": [{ "id": "r-m1-radio", "name": "Batteriradio", "type": "kommunikation", "locationId": "loc-foreningslokalen" }]
+    },
+    {
+      "id": "m2", "displayName": "Lgh 1102", "preparationsDone": 2,
+      "competencyIds": ["korkort", "el"],
+      "resources": [{ "id": "r-m2-elverk", "name": "Elverk", "type": "energi", "locationId": "loc-cykelrummet" }]
+    },
+    {
+      "id": "m3", "displayName": "Ahmed", "preparationsDone": 3,
+      "competencyIds": ["vatten-avlopp", "sprak"],
+      "resources": [{ "id": "r-m3-dunkar", "name": "Vattendunkar (4 st)", "type": "vatten", "locationId": "loc-garden" }]
+    },
+    {
+      "id": "m4", "displayName": "Lena", "preparationsDone": 2,
+      "competencyIds": ["barn-sjuka"],
+      "resources": []
+    },
+    {
+      "id": "m5", "displayName": "Lgh 1201", "preparationsDone": 1,
+      "competencyIds": ["las"],
+      "resources": [{ "id": "r-m5-verktyg", "name": "Verktygslåda", "type": "verktyg", "locationId": "loc-cykelrummet" }]
+    },
+    {
+      "id": "m6", "displayName": "Johan", "preparationsDone": 1,
+      "competencyIds": ["brandskydd"],
+      "resources": [{ "id": "r-m6-grill", "name": "Kolgrill", "type": "matlagning", "locationId": "loc-garden" }]
+    },
+    {
+      "id": "m7", "displayName": "Elif", "preparationsDone": 2,
+      "competencyIds": ["sprak"],
+      "resources": [{ "id": "r-m7-forsta", "name": "Första hjälpen-väska", "type": "sjukvård", "locationId": "loc-foreningslokalen" }]
+    },
+    {
+      "id": "m8", "displayName": "Lgh 1302", "preparationsDone": 0,
+      "competencyIds": [],
+      "resources": [{ "id": "r-m8-sovsackar", "name": "Sovsäckar (3 st)", "type": "värme", "locationId": "loc-foreningslokalen" }]
+    },
+    {
+      "id": "m9", "displayName": "Per", "preparationsDone": 1,
+      "competencyIds": [],
+      "resources": [{ "id": "r-m9-sol", "name": "Solcellsladdare", "type": "energi", "locationId": "loc-tvattstugan" }]
+    },
+    {
+      "id": "m10", "displayName": "Sara", "preparationsDone": 0,
+      "competencyIds": ["matlagning"],
+      "resources": []
+    }
+  ]
+}

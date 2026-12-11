@@ -1,0 +1,270 @@
+[
+  {
+    "id": "q-vatten-inventera",
+    "scope": "individual",
+    "category": "Vatten",
+    "title": "Inventera ditt vattenförråd",
+    "description": "Räkna hur mycket dricksvatten ni har hemma och jämför med ert mål.",
+    "why": "Brist på vatten är betydligt allvarligare än brist på mat. En vuxen behöver tre till fem liter vatten per dygn för dryck, matlagning och enkel hygien.",
+    "targetId": "water",
+    "sourceType": "mcf",
+    "sourceTitle": "Tillgång till vatten i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/vatten/tillgang-till-vatten-i-kris/",
+    "mapEffect": "Uppdaterar din privata beredskapsindikator på kartan.",
+    "hints": [
+      {
+        "when": "pets",
+        "text": "Djur behöver också vatten – räkna med dem i ert förråd."
+      },
+      {
+        "when": "privateWell",
+        "text": "Har ni egen brunn? Planera hur ni hämtar vatten vid strömavbrott, till exempel med hink, handpump eller reservkraft."
+      }
+    ]
+  },
+  {
+    "id": "q-mat-inventera",
+    "scope": "individual",
+    "category": "Mat",
+    "title": "Inventera hållbara livsmedel",
+    "description": "Räkna hur många dagar er mat räcker. Räkna mat som inte behöver kyl eller frys och som kan ätas direkt eller lagas utan vatten.",
+    "why": "Butiker kan få slut på varor inom ett par dagar efter en störning. Kroppen klarar sig länge utan mat, men ork och humör försämras snabbt.",
+    "targetId": "food",
+    "sourceType": "mcf",
+    "sourceTitle": "Tillgång till mat i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/mat/tillgang-till-mat-i-kris/",
+    "mapEffect": "Uppdaterar din privata beredskapsindikator på kartan.",
+    "hints": [
+      {
+        "when": "children",
+        "text": "Glöm inte barnmat om ni har små barn."
+      }
+    ]
+  },
+  {
+    "id": "q-mat-utan-el",
+    "scope": "individual",
+    "category": "Mat",
+    "title": "Förbered säker matlagning utan el",
+    "description": "Se till att ni har stormkök, campingkök eller grill och bränsle, och bestäm var ni kan laga mat säkert.",
+    "why": "Utan el fungerar inte spisen. Ställ köket på en plan yta som inte kan brinna, på avstånd från skåp och köksfläkt – helst utomhus – och ha något att släcka med.",
+    "sourceType": "mcf",
+    "sourceTitle": "Tillgång till mat i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/mat/tillgang-till-mat-i-kris/"
+  },
+  {
+    "id": "q-varme-filtar",
+    "scope": "individual",
+    "category": "Värme",
+    "title": "Inventera filtar och varma kläder, och välj ett rum att samlas i",
+    "description": "Ta fram filtar, sovsäckar, ullkläder, mössor och vantar. Bestäm vilket rum ni samlas i om värmen försvinner.",
+    "why": "Bostaden blir snabbt kall vid strömavbrott på vintern. Det är lättare att hålla värmen om ni är flera i samma rum, och kläder i lager med ull närmast kroppen värmer bäst.",
+    "sourceType": "mcf",
+    "sourceTitle": "Tillgång till värme i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/tillgang-till-varme-i-kris/"
+  },
+  {
+    "id": "q-varme-brand",
+    "scope": "individual",
+    "category": "Värme",
+    "title": "Kontrollera brandvarnare, brandsläckare och brandfilt",
+    "description": "Testa brandvarnarna och se till att brandsläckare och brandfilt finns där alla hittar dem.",
+    "why": "MCF rekommenderar att alla har brandvarnare, brandfilt och pulversläckare hemma. Vid strömavbrott används ofta levande ljus och andra värmekällor, och då behövs ventilation och försiktighet.",
+    "sourceType": "mcf",
+    "sourceTitle": "Brandsäkerhet i hemmet – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/brandsakerhet/brandsakerhet-i-hemmet/"
+  },
+  {
+    "id": "q-energi-ladda",
+    "scope": "individual",
+    "category": "Energi",
+    "title": "Ladda powerbanks och kontrollera ficklampor och batterier",
+    "description": "Ladda era powerbanks och se till att ficklampor och pannlampor fungerar och att ni har extra batterier.",
+    "why": "I en kris behöver du kunna kontakta anhöriga, skolan eller räddningstjänsten. Ladda elprylarna i förväg och ha en laddad powerbank till mobilen.",
+    "sourceType": "mcf",
+    "sourceTitle": "Tillgång till kommunikation i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/tillgang-till-kommunikation-i-kris/"
+  },
+  {
+    "id": "q-radio",
+    "scope": "individual",
+    "category": "Kommunikation",
+    "title": "Testa din batteriradio",
+    "description": "Kontrollera att ni har en radio som fungerar utan el – på batteri, solceller eller vev – och att ni hittar P4.",
+    "why": "Sveriges Radio P4 är beredskapskanal och fortsätter sända vid kris och krig. Där får du veta vad som händer, var du kan hämta vatten och hur du ska agera.",
+    "sourceType": "mcf",
+    "sourceTitle": "Tillgång till kommunikation i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/tillgang-till-kommunikation-i-kris/"
+  },
+  {
+    "id": "q-husapotek",
+    "scope": "individual",
+    "category": "Hälsa och hygien",
+    "title": "Inventera husapotek och hygienartiklar",
+    "description": "Gå igenom första hjälpen, sårvård, viktiga mediciner och hygienartiklar som våtservetter, handsprit, blöjor och mensskydd.",
+    "why": "Det kan bli svårt att få tag i läkemedel och medicinsk utrustning i en kris. Den som behandlas under längre tid rekommenderas av Socialstyrelsen att ha receptbelagd medicin hemma för en månad.",
+    "targetId": "medicine",
+    "sourceType": "mcf",
+    "sourceTitle": "Medicin för en månad hemma – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/medicin-for-en-manad-hemma/",
+    "hints": [
+      {
+        "when": "pets",
+        "text": "Har ni husdjur? Tänk på deras mat, vatten och eventuella mediciner. Husdjur får inte följa med in i skyddsrum.",
+        "url": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/beredskap-for-dina-husdjur/"
+      },
+      {
+        "when": "children",
+        "text": "Har ni barn? Tänk på blöjor och barnens mediciner."
+      }
+    ]
+  },
+  {
+    "id": "q-kontanter",
+    "scope": "individual",
+    "category": "Ekonomi",
+    "title": "Förbered kontanter och flera sätt att betala",
+    "description": "Ha kontanter hemma i flera valörer, och se till att ni kan betala på flera sätt – till exempel kort från olika kortnätverk och Swish. Lär er era PIN-koder.",
+    "why": "Betalkort och bankomater kan sluta fungera. Riksbanken rekommenderar 1 000 kronor i kontanter per vuxen, vilket ska räcka till en veckas livsnödvändiga inköp.",
+    "targetId": "cash",
+    "sourceType": "mcf",
+    "sourceTitle": "Betalningar och kontanter i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/betalningar-och-kontanter-i-kris/"
+  },
+  {
+    "id": "q-viktiga-papper",
+    "scope": "individual",
+    "category": "Ekonomi",
+    "title": "Samla viktiga papper där alla i familjen hittar dem",
+    "description": "Samla pass, id-handlingar och andra viktiga papper på ett ställe som alla i hushållet känner till.",
+    "why": "I en kris ska ingen behöva leta. MCF tar upp id-handlingar i sin checklista inför skyddsrum, och föreslår att kontanter förvaras där passet och andra viktiga handlingar finns.",
+    "sourceType": "mcf",
+    "sourceTitle": "Bra att veta om skyddsrum – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/skyddsrum-utrymning-och-varningssystem/bra-att-veta-om-skyddsrum/"
+  },
+  {
+    "id": "q-skyddsrum",
+    "scope": "individual",
+    "category": "Kunskap och planering",
+    "title": "Hitta närmaste skyddsrum – hemma och dagtid",
+    "description": "Välj var du brukar vara på dagen och se vilket skyddsrum som ligger närmast – både hemma och där.",
+    "why": "Du tillhör inget särskilt skyddsrum. Vid flyglarm ska du omedelbart bege dig till närmaste skyddsrum eller annat skyddande utrymme, som källare, tunnel eller tunnelbanestation.",
+    "sourceType": "mcf",
+    "sourceTitle": "Bra att veta om skyddsrum – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/skyddsrum-utrymning-och-varningssystem/bra-att-veta-om-skyddsrum/",
+    "mapEffect": "Markerar närmaste skyddsrum till ditt hem och din dagtidsplats.",
+    "action": "dayLocation"
+  },
+  {
+    "id": "q-kontaktlista",
+    "scope": "individual",
+    "category": "Kunskap och planering",
+    "title": "Skapa en fysisk kontaktlista",
+    "description": "Skriv ut en lista och fyll i telefonnummer till familj, anhöriga, grannar, sjukhus, kommun, räddningstjänst och elbolag.",
+    "why": "Mobilnät och internet kan sluta fungera i en kris. MCF rekommenderar en lista på papper med viktiga telefonnummer.",
+    "sourceType": "mcf",
+    "sourceTitle": "Grunder i hemberedskap – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/grunder-i-hemberedskap/",
+    "action": "print"
+  },
+  {
+    "id": "q-var-plan",
+    "scope": "individual",
+    "category": "Kunskap och planering",
+    "title": "Kom överens om en plan med dina närmaste",
+    "description": "Bestäm i förväg var ni samlas, vem som hämtar barnen, var krislådan finns och vem ni ringer.",
+    "why": "Om mobilnätet inte fungerar är det svårt att komma överens i stunden. MCF föreslår att man bestämmer en mötesplats med familj eller vänner.",
+    "sourceType": "nara",
+    "sourceTitle": "Tillgång till kommunikation i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/tillgang-till-kommunikation-i-kris/",
+    "action": "plan"
+  },
+  {
+    "id": "q-sju-dagar",
+    "scope": "individual",
+    "category": "Kunskap och planering",
+    "title": "Gör övningen Sju dagar",
+    "description": "En webbövning från MCF där du hanterar ett långvarigt strömavbrott. Tar cirka 15 minuter.",
+    "why": "I övningen tar du dig igenom sju dagar genom att göra olika val, och väljer sedan vad du vill packa i en krislåda.",
+    "sourceType": "mcf",
+    "sourceTitle": "Webbutbildning: Hemberedskap – sju dagar – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/utbildning--ovning/utbildning/alla-kurser/hemberedskap---sju-dagar/",
+    "externalUrl": "https://webbutbildning.mcf.se/utb/Sju-dagar/player.htm",
+    "externalLabel": "Starta övningen (cirka 15 min)"
+  },
+  {
+    "id": "q-grannar-diskutera",
+    "scope": "collective",
+    "category": "Tillsammans",
+    "title": "Diskutera beredskap med dina grannar",
+    "description": "Ta upp beredskap med grannarna eller styrelsen, till exempel på ett årsmöte eller en städdag.",
+    "why": "Grannar har olika förmågor och kan vara en viktig resurs. Relationer ger trygghet och minskar utsatthet – och du kan själv hamna i ett läge där du behöver stöd.",
+    "sourceType": "mcf",
+    "sourceTitle": "Grannsamarbete i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/engagera-dig/grannsamarbete-i-kris/",
+    "mapEffect": "Ökar gemenskapens framsteg."
+  },
+  {
+    "id": "q-kunskapsinventering",
+    "scope": "collective",
+    "category": "Tillsammans",
+    "title": "Genomför en kunskapsinventering – vem kan vad?",
+    "description": "Ta reda på vem i föreningen som har erfarenhet av kris, körkort, vana av barn eller sjuka, eller kunskap om el, vatten och avlopp, lås, brandskydd och matlagning. Börja med dig själv.",
+    "why": "MCF föreslår en kunskapsinventering i styrelsen eller bland de boende. Då vet ni vem som kan hjälpa till med vad om något händer.",
+    "sourceType": "mcf",
+    "sourceTitle": "Grannsamarbete i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/engagera-dig/grannsamarbete-i-kris/",
+    "action": "competencies",
+    "mapEffect": "Kompetenserna visas som antal per område på kartan – aldrig per person."
+  },
+  {
+    "id": "q-samlingsplats",
+    "scope": "collective",
+    "category": "Tillsammans",
+    "title": "Identifiera en gemensam samlingsplats",
+    "description": "Kom överens om en plats där grannarna kan samlas för information och stöd, till exempel gården eller en park i närheten.",
+    "why": "MCF föreslår en gemensamhetslokal med batteriradio där man kan samlas och följa nyheterna. Vid flyglarm gäller ändå alltid närmaste skydd.",
+    "sourceType": "nara",
+    "sourceTitle": "Grannsamarbete i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/engagera-dig/grannsamarbete-i-kris/",
+    "mapEffect": "Ny markör på kartan: Samlingsplats."
+  },
+  {
+    "id": "q-forrad",
+    "scope": "collective",
+    "category": "Tillsammans",
+    "title": "Skapa ett gemensamt beredskapsförråd",
+    "description": "Inventera era utrymmen och samla till exempel torrvaror, vatten, bränsle och spritkök. Följ reglerna för förvaring av brandfarliga vätskor.",
+    "why": "MCF föreslår att grannar överväger ett gemensamt förråd. Att gå ihop om dyrare saker gör beredskapen lättare för alla.",
+    "sourceType": "mcf",
+    "sourceTitle": "Grannsamarbete i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/engagera-dig/grannsamarbete-i-kris/",
+    "mapEffect": "Ny markör på kartan: Gemensamt förråd."
+  },
+  {
+    "id": "q-workshop",
+    "scope": "collective",
+    "category": "Tillsammans",
+    "title": "Organisera en beredskapsworkshop",
+    "description": "Bjud in grannarna till en träff om beredskap. Civilförsvarsförbundet och andra försvarsorganisationer kan hålla workshops.",
+    "why": "Enligt MCF är bostadsrättsföreningar en bra nod för beredskap. En gemensam träff gör det lättare att ta fram en plan och dela resurser.",
+    "sourceType": "nara",
+    "sourceTitle": "Grannsamarbete i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/engagera-dig/grannsamarbete-i-kris/",
+    "mapEffect": "Ny markör på kartan: Aktivitet."
+  },
+  {
+    "id": "q-extra-stod",
+    "scope": "collective",
+    "category": "Tillsammans",
+    "title": "Planera stöd för grannar som behöver extra hjälp",
+    "description": "Fundera tillsammans på vilka som kan behöva extra stöd, till exempel för att utrymma, och hur ni kan hjälpa till. Prata med dem det gäller – Nära visar aldrig vem som behöver stöd.",
+    "why": "MCF uppmanar grannar att tänka på dem som kan behöva extra stöd. MCF har också råd för personer med funktionsnedsättning och deras grannar.",
+    "sourceType": "mcf",
+    "sourceTitle": "Grannsamarbete i kris – MCF",
+    "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/engagera-dig/grannsamarbete-i-kris/",
+    "externalUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/extra-stod/",
+    "externalLabel": "MCF:s råd om extra stöd",
+    "mapEffect": "Ökar bara gemenskapens framsteg – visas aldrig på kartan."
+  }
+]

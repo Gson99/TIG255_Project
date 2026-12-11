@@ -1,0 +1,294 @@
+MCF-UNDERLAG FÖR NÄRA
+=====================
+Startlänk från teamet:
+https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/grunder-i-hemberedskap/
+
+Undersidorna lästes 2026-12-10 via webbhämtning av kodassistenten (Claude), utifrån länkarna längst ner
+på startsidan och listan på https://www.mcf.se/sv/rad-till-privatpersoner/.
+Texten under "Från källan" är nära parafraser eller korta citat. Teamet bör stämma av mot sidorna.
+Sidor markerade [SAMMANFATTAD] lästes inte ordagrant, bara via en sammanfattning. Kontrollera dem extra noga.
+Texten under "För vårt projekt" är teamets/assistentens idéer och ska INTE användas som fakta.
+
+
+=== Grunder i hemberedskap
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/grunder-i-hemberedskap/
+Senast granskad (enligt sidan): 19 oktober 2026
+
+--- Från källan
+- Hemberedskap betyder att du och dina närstående har det ni behöver hemma för att klara er i sju dagar.
+- Alla som kan ska ha en hemberedskap. Målet är att klara vardagen utan samhällets service i minst en vecka.
+- Möjliga problem i en kris: värmen försvinner, svårt att laga och förvara mat, brist på varor, inget vatten
+  i kran eller toalett, går inte att tanka, betalkort och bankomater fungerar inte, mobilnät och internet
+  fungerar inte, kollektivtrafiken står still, svårt att få läkemedel och medicinsk utrustning.
+- Personer som vanligtvis behöver stöd har rätt till hjälp även i kris, men den kan se annorlunda ut eller dröja.
+- Checklista: flaskor och dunkar med rent vatten; mat som inte behöver kyl eller frys och kan ätas direkt eller
+  lagas utan vatten; stormkök och bränsle (helst utomhus); alternativ värmekälla (fotogen, gasol, diesel, ved);
+  sovsäckar, filtar och varma kläder; radio på batteri, vev eller solceller; ficklampa och pannlampa med extra
+  batterier; tändstickor, stearinljus, värmeljus; fotogenlampa och bränsle (bra ventilation); extra batterier,
+  laddade powerbanks; husapotek (första hjälpen, sårvård, viktiga mediciner); hygienartiklar (våtservetter,
+  handsprit, blöjor, mensskydd); kontanter; "Lista på papper med telefonnummer till familj, anhöriga, grannar,
+  sjukhus, kommun, räddningstjänst, elleverantör."; spel, kortlek, böcker, pussel.
+- Om man inte kan ha en vecka: skaffa en billig batteriradio, lite extra mat som håller länge, skriv upp viktiga
+  telefonnummer, fyll några flaskor med vatten, hämta ut receptbelagd medicin för en månad, lär känna grannar
+  och gå ihop om dyrare saker.
+- 72 timmar används av många, men sedan 2024 talas det om minst en vecka. 72 timmar är bättre än inget.
+- Vid kris eller krig räcker inte allt till alla samtidigt. Hjälpen går först till dem som behöver den mest.
+- Om oro: sidan hänvisar till krisinformation.se (Stöd vid oro och kris). Ta hand om dig själv: prata om oron,
+  sov och ät bra, begränsa negativa nyheter, ge tid åt det som ger välmående.
+
+--- För vårt projekt
+- Grund för hela kategoristrukturen i Min beredskap.
+
+
+=== Tillgång till vatten i kris  [SAMMANFATTAD]
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/vatten/tillgang-till-vatten-i-kris/
+Senast granskad (enligt sidan): 1 oktober 2026
+
+--- Från källan
+- Brist på vatten är betydligt allvarligare än brist på mat.
+- En vuxen behöver tre till fem liter vatten per dygn för dryck, matlagning och enkel hygien. Djur behöver också vatten.
+- Lite vatten är bättre än inget. Fyll egna behållare eller köp flaskvatten. Frys vatten i PET-flaskor (fyll inte ända upp).
+- Dunkar ska vara rena, förslutna och avsedda för dricksvatten. Förvara mörkt och svalt, kontrollera en till två gånger per år.
+- Kommunen kan ställa ut vattentankar. Vatten från sjö, bäck eller snö ska alltid kokas.
+- Egen brunn: ägaren ansvarar själv för vattnet och bör planera hur vatten hämtas vid strömavbrott, till exempel
+  med hink, handpump eller reservkraft.
+- Livsmedelsverket nämns som källa för hantering av dricksvatten.
+
+--- För vårt projekt
+- Vattenmålet i appen: personer × 3 × 7 liter som grundvärde.
+
+
+=== Tillgång till mat i kris  [SAMMANFATTAD]
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/mat/tillgang-till-mat-i-kris/
+Senast granskad (enligt sidan): 1 oktober 2026
+
+--- Från källan
+- En frisk kropp klarar sig länge utan mat, men ork och humör försämras snabbt.
+- Butiker kan få slut på varor inom ett par dagar efter en störning. Ha mat för åtminstone en vecka.
+- Laga mat utan el: campingkök, stormkök eller grill, helst utomhus. Ställ köket på plan yta som inte kan brinna,
+  på avstånd från skåp och köksfläkt, och ha möjlighet att släcka.
+- Ät färskvaror från kylen först. En stängd frys håller sig kall ett par dygn.
+- Checklista: torrvaror, konserver, proteinrikt, fettrikt, snabb energi, drycker som håller i rumstemperatur, barnmat.
+- Livsmedelsverket nämns.
+
+--- För vårt projekt
+- Matmålet i appen: 7 dagar som grundvärde.
+
+
+=== Tillgång till värme i kris
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/tillgang-till-varme-i-kris/
+Senast granskad (enligt sidan): 1 oktober 2026
+
+--- Från källan
+- Bostaden blir snabbt kall vid strömavbrott på vintern.
+- Täta springor (men utrymning måste kunna ske säkert). Välj ett rum att vara i. Häng filtar för fönstren, mattor på golvet.
+- Klä dig i lager, ull närmast kroppen. Det är lättare att hålla värmen om ni är flera i samma rum.
+- Alternativ värme: kakelugn, öppen spis, kamin, fotogen- eller gasolkamin. Följ anvisningarna. "Det är mycket
+  viktigt att vädra regelbundet för att släppa in syre!"
+- Säkerhet: ventilation, använd inte kamin eller levande ljus när du sover, ställ värmeljus glest, stormkök helst utomhus.
+- Checklista: varma kläder, ull, mössor, vantar, filtar, liggunderlag, sovsäckar, ljus, tändstickor,
+  alternativ värmekälla, brandsläckare.
+- Budget: sov i samma rum, vistas på en liten yta, använd förenings- och samlingslokaler.
+
+--- För vårt projekt
+- "Använd föreningslokaler att samlas i" passar gemenskapsdelen (fas 3).
+
+
+=== Tillgång till kommunikation i kris
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/tillgang-till-kommunikation-i-kris/
+Senast granskad (enligt sidan): 1 oktober 2026
+
+--- Från källan
+- Sveriges Radio P4 är beredskapskanal och fortsätter sända vid kris och krig. Det finns ingen särskild "nödradio".
+  Du behöver en radio som fungerar vid strömavbrott: batteri, solceller, vev eller bilradio.
+- VMA (Viktigt meddelande till allmänheten): utomhusvarningen "Hesa Fredrik", radio, tv, sms, appar.
+  Från hösten 2026 även SE-Alert direkt till mobilen.
+- Krisinformation.se samlar information från myndigheter. 113 13 är det nationella informationsnumret.
+- Trygghetspunkter: kommunens bemannade platser för information, värme, dricksvatten och mobilladdning.
+- Ladda elprylar i förväg, ha en laddad powerbank, skriv ner viktiga nummer på papper i krislådan.
+- Kan du inte ringa 112: gå till närmaste brandstation och låna en nödtelefon.
+- Håll kontakt med grannar och anhöriga och hör efter om de behöver hjälp.
+- Budget: bestäm en mötesplats med familj eller vänner.
+
+--- För vårt projekt
+- Underlag för quests om radio, powerbanks, kontaktlista och "Vår plan".
+
+
+=== Betalningar och kontanter i kris
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/betalningar-och-kontanter-i-kris/
+Senast granskad (enligt sidan): 1 oktober 2026
+
+--- Från källan
+- Riksbanken rekommenderar alla hushåll att ha 1 000 kronor i kontanter per vuxen hemma, gärna i flera valörer.
+  Beloppet ska täcka en veckas livsnödvändiga inköp och beror på hushållets storlek och behov.
+- Kunna betala på flera sätt: konton i olika banker, kort från olika kortnätverk, Swish, flera sätt att legitimera
+  sig. Ha koll på PIN-koder.
+- Från 1 juli 2026 ska man kunna handla livsnödvändiga varor med kort offline vid störningar.
+- Förvara kontanterna på en plats du minns, till exempel där passet och andra viktiga handlingar finns.
+- "Innehållet på denna sida är framtaget tillsammans med Riksbanken."
+
+
+=== Medicin för en månad hemma
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/medicin-for-en-manad-hemma/
+Senast granskad (enligt sidan): 27 augusti 2026
+
+--- Från källan
+- Socialstyrelsen rekommenderar att den som behandlas under längre tid har receptbelagd medicin och
+  förbrukningsartiklar hemma för en hel månad. Rotera så att de äldsta används först.
+- Gäller inte receptfria mediciner, kortare behandlingar, doser som provas ut, dosförpackade mediciner m.m.
+- Den som redan har en månad hemma ska inte hämta mer. Ingen generell brist råder.
+
+
+=== Bra att veta om skyddsrum
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/skyddsrum-utrymning-och-varningssystem/bra-att-veta-om-skyddsrum/
+Senast granskad (enligt sidan): 24 september 2026
+
+--- Från källan
+- "Du tillhör inget särskilt skyddsrum." Använd det som är närmast där du är.
+- Ta reda på var närmaste skyddsrum finns där du bor och där du är på dagen (MCF:s skyddsrumskarta).
+- "Vid flyglarm ska du omedelbart bege dig till ett skyddsrum eller ett annat skyddande utrymme som källare,
+  tunnel eller tunnelbanestation."
+- Skyddsrum är inte avsedda för hela befolkningen. Är det fullt: gå till ett annat skyddsrum eller skyddande utrymme.
+- Ca 64 000 skyddsrum med plats för ca 7 miljoner. Ingen mat eller hygienartiklar finns i skyddsrummet. Inga husdjur.
+- Checklista till skyddsrum: ficklampa, vatten, mat som kan ätas direkt, hygienartiklar, mediciner, första hjälpen,
+  varma kläder, id-handlingar, nycklar, mobil och laddare, radio, liggunderlag, hörselskydd.
+- Hesa Fredrik: se sektionen "Utomhusvarning – Hesa Fredrik" nedan.
+
+--- För vårt projekt
+- Kartans skyddsrum är fiktiva. Vi lovar aldrig att det finns plats.
+- Raden i "Vår plan" ("Vi letar inte efter varandra") är teamets formulering. Hitta MCF:s exakta formulering
+  (troligen i broschyren Om krisen eller kriget kommer) och verifiera den.
+
+
+=== Brandsäkerhet i hemmet
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/brandsakerhet/brandsakerhet-i-hemmet/
+
+--- Från källan
+- "Vi rekommenderar att alla har brandvarnare, brandfilt och pulversläckare i sitt hem."
+- Kontrollera kaminen, sota skorstenen och elda inte för hårt.
+
+
+=== Webbutbildning: Hemberedskap – sju dagar
+URL: https://www.mcf.se/sv/utbildning--ovning/utbildning/alla-kurser/hemberedskap---sju-dagar/
+Övningen: https://webbutbildning.mcf.se/utb/Sju-dagar/player.htm
+Senast granskad (enligt sidan): 19 oktober 2026
+
+--- Från källan
+- Du övar utan förberedelser på ett långvarigt strömavbrott. Tar cirka 15 minuter. Kostnadsfritt.
+- Du gör val genom sju dagar och väljer sedan vad du vill packa i en krislåda.
+
+
+=== Grannsamarbete i kris (H1: Lär känna dina grannar och öka din beredskap)
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/engagera-dig/grannsamarbete-i-kris/
+Senast granskad (enligt sidan): 13 november 2026
+Läst: 2026-12-11
+
+--- Från källan
+- Grannar och föreningsmedlemmar har olika förmågor och kan vara en viktig resurs i vardag och kris.
+  Relationer ger trygghet och minskar utsatthet. Du kan själv hamna i ett läge där du behöver stöd.
+- Kom igång: säg hej till grannen. Ta upp beredskap med grannar, fastighetsvärd, samfällighet eller styrelse.
+  Årsmöten och städdagar kan användas för att arbeta med beredskap.
+- Bostadsrättsföreningar är en bra nod. Civilförsvarsförbundet och andra försvarsorganisationer kan erbjuda
+  workshops för att ta fram beredskapsplaner och dela resurser.
+- Kunskapsinventering (i styrelsen och/eller bland de boende): vem har erfarenhet av kriser och katastrofer
+  (t.ex. från hemlandet eller militärtjänst), körkort för olika fordon, vana att ta hand om barn eller sjuka,
+  kunskap om vatten, avlopp, el, låssystem, brandskydd, odling, matlagning, juridik, scouting och friluftsliv m.m.
+- Fundera på vilka som kan behöva extra stöd, till exempel med att utrymma om något händer.
+- Gå igenom system för vatten, värme, avlopp, dörrlås, bokningar och information. Hur fungerar de vid strömavbrott? Gör en plan B.
+- Ta reda på riskerna i närområdet: kommunens risk- och sårbarhetsanalys (RSA).
+- Gemensamt förråd: inventera utrymmen och överväg ett gemensamt förråd för t.ex. torrvaror, vatten, bränsle
+  och spritkök. Följ reglerna för förvaring av brandfarliga vätskor.
+- Gemensamhetslokal: placera en batteriradio (ev. tv) där, så att man kan samlas och följa nyheterna.
+- Gemensam matlagning utan el, t.ex. på en grill på gården vid städdagar.
+- Kontaktvägar: chattgrupp för området som start, papperslistor med telefonnummer. Frivilligt att lämna uppgifter.
+- En BRF som äger en fastighet med skyddsrum har särskilda skyldigheter. Vid höjd beredskap ska alla som behöver
+  skydd få komma in, upp till maxgränsen, oavsett om de bor i fastigheten.
+- Filmserien och gruppövningen "Rädd eller beredd?" utspelar sig på en gårdsstädning bland grannar.
+
+--- För vårt projekt
+- Grund för "Vem kan vad?" och de gemensamma uppdragen. Första hjälpen och Språkkunskaper är Näras egna tillägg.
+- Odling, juridik, scouting och friluftsliv finns hos MCF men är inte med i appen ännu.
+
+
+=== För dig som behöver extra stöd i kris och krig
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/extra-stod/
+Läst: 2026-12-11
+
+--- Från källan
+- Ingångssida med tips för personer med funktionsnedsättning eller som behöver extra stöd i vardagen.
+  Tipsen riktar sig också till anhöriga, assistenter och grannar.
+- Undersidor: nedsatt syn, nedsatt hörsel, rörelsehinder, intellektuell funktionsnedsättning, dövblindhet (ej lästa).
+
+--- För vårt projekt
+- Nära visar aldrig vem som behöver extra stöd. Uppdraget ger bara gemenskapsframsteg.
+
+
+=== Utomhusvarning – Hesa Fredrik
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/skyddsrum-utrymning-och-varningssystem/viktigt-meddelande-till-allmanheten-vma-och-andra-varningar/utomhusvarning--hesa-fredrik/
+Senast granskad (enligt sidan): 16 november 2026
+Läst: 2026-12-11
+
+--- Från källan
+- Viktigt meddelande (VMA): 7 sekunders signal, 14 sekunders paus, i 2 minuter. Gå inomhus, stäng fönster, dörrar
+  och om möjligt ventilationen. Lyssna på Sveriges Radio P4, se tv eller text-tv, läs Krisinformation.se, ring 113 13.
+  Ring 112 bara vid akut fara.
+- Flyglarm: korta signaler (2 sekunder signal, 2 sekunder paus) i 1 minut. Ta dig genast till närmaste skyddsrum,
+  källare eller annan skyddad plats. Inomhus är bättre än utomhus, helst i ett rum utan fönster.
+- Beredskapslarm: 30 sekunders signal, 15 sekunders paus, i 5 minuter. Betyder högsta beredskap i hela landet.
+  Gå in och lyssna på P4. Den som har en krigsplacering ska genast ta sig dit.
+- Faran över: en lång, obruten signal i 30 sekunder.
+- Test: första helgfria måndagen i mars, juni, september och december kl. 15.00. Faran över kl. 15.05.
+- Signalen hörs cirka 400 meter utomhus och hörs inte alltid inomhus.
+- Sprid inte uppgifter du misstänker är osanna. Kontrollera källan.
+
+
+=== Om du behöver utrymma
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/skyddsrum-utrymning-och-varningssystem/om-du-behover-utrymma-eller-evakuera/
+Senast granskad (enligt sidan): 29 april 2026
+
+--- Från källan
+- Utrymning: människor flyttas från ett område om det är fara för liv och hälsa (t.ex. brand, översvämning,
+  farliga ämnen, kärnkraftsolycka, krigsfara eller krig).
+- Fundera i förväg på vad du tar med. Förvara viktiga papper där familjen hittar dem. Följ myndigheternas instruktioner.
+- Vid krig beslutar länsstyrelsen. Vid olycka beslutar räddningstjänsten, vid allvarligt hot polisen.
+- Ta med: mat och vatten för några dagar, id-handlingar, bankkort och kontanter, BankID/bankdosa, nycklar, mediciner,
+  hjälpmedel och recept, radio, varma kläder och regnkläder, hygienartiklar, mobil och laddare, viktiga uppgifter på papper.
+- När du lämnar: berätta för barn och äldre vad som händer, hjälp den som inte kan packa själv, stäng av gas,
+  vatten och el, stäng fönster och lås.
+
+
+=== Höjd beredskap
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/sa-fungerar-vart-forsvar/hojd-beredskap/
+Senast granskad (enligt sidan): 9 november 2026
+
+--- Från källan
+- Regeringen kan besluta om skärpt eller högsta beredskap. Höjd beredskap är ett samlingsbegrepp för dem.
+  I krig råder automatiskt högsta beredskap.
+- Information kommer via radio och tv. Sveriges Radio P4 är beredskapskanal.
+- Beredskapslarm via Hesa Fredrik kan meddela högsta beredskap i hela landet: gå inomhus och lyssna på P4.
+- Under högsta beredskap är totalförsvar all samhällsverksamhet som ska bedrivas då.
+
+
+=== Psykologiskt försvar
+URL: https://www.mcf.se/sv/rad-till-privatpersoner/sa-fungerar-vart-forsvar/psykologiskt-forsvar/
+Senast granskad (enligt sidan): 27 juli 2026
+
+--- Från källan
+- Psykologiskt försvar är samhällets förmåga att upptäcka och stå emot informationspåverkan från främmande makter.
+- Råd (från Myndigheten för psykologiskt försvar): var uppmärksam på innehåll som väcker starka känslor; dela bara
+  information från pålitliga källor; försök bekräfta via flera källor; vid allvarlig händelse, sök bekräftad
+  information från myndigheter (Krisinformation.se).
+
+
+=== Stöd vid oro (Krisinformation.se)
+URL: https://www.krisinformation.se/din-beredskap/stod-vid-oro-och-kris/
+
+--- Från källan
+- Information för den som känner oro eller vill ta hand om sin egen och andras psykiska hälsa.
+  Undersidor: stödlinjer och hjälp, om du varit med om en allvarlig händelse, möta människor i kris, prata med barn.
+- (Stödlinjernas telefonnummer är inte lästa.)
+
+
+=== Fler sidor (hittade, ännu inte lästa)
+- Beredskap för dina husdjur: https://www.mcf.se/sv/rad-till-privatpersoner/hemberedskap---preppa-for-en-vecka/beredskap-for-dina-husdjur/
+- Broschyren Om krisen eller kriget kommer: https://www.mcf.se/sv/rad-till-privatpersoner/broschyren-om-krisen-eller-kriget-kommer/ladda-ner-broschyren-om-krisen-eller-kriget-kommer/

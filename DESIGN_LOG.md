@@ -1,0 +1,196 @@
+# Nära – Design log
+
+## Phase 1: Skeleton (2026-12-10)
+
+### Decisions
+- **No router.** The four tabs are switched with React state in `App.tsx`. It is the simplest
+  solution, and the app has no need for deep links. The print view (phase 2) will be a fifth "screen" in the same state.
+- **Phone-width column.** The app is mobile-first. On a wide screen it is shown as a centered
+  column (max 448 px) so the demo looks the same on a laptop projector as on a phone.
+- **Custom map markers.** Markers are Leaflet `divIcon`s with lucide SVGs, which avoids Leaflet's default
+  marker images breaking under Vite. Shelters use a calm slate blue, not alarm colours.
+- **Markers are derived, not stored.** `getMapFeatures()` in `src/logic/mapFeatures.ts` builds all markers
+  from `places.json`. In phase 2 it will take `AppState` as input (see spec section 4).
+- **Fictional neighbourhood placed on a real map.** "Kvarteret Linden" is drawn over central Gothenburg
+  so the map looks realistic. All shelters, addresses and daytime places are invented, and the map shows
+  the label "Demodata – alla platser är fiktiva".
+- **Only layers with data have chips.** Phase 1 shows the chips Skyddsrum and Mina platser. The other
+  layers are added in the phase that gives them data.
+- **Home location in places.json.** The spec does not say where the home position lives. It is
+  static demo data, so it lives in `places.json` together with the other places, not in user state.
+
+### AI coding assistant suggestions
+- Accepted: building the project by hand instead of with the interactive `create-vite` (same result, fewer steps).
+- Accepted: raising Vite's chunk size warning limit. `react-dom/server` (used to render marker SVGs)
+  makes the bundle a bit over 500 kB. This does not matter for a local prototype.
+
+### Known limitations
+- `docs/mcf-underlag.txt` is not in the project yet. It is needed in phase 2 (quest source URLs) and
+  phase 4 (`mcf-knowledge.json`).
+- Map tiles need an internet connection.
+- The polygon tint is a fixed light green for now. The area indicator comes in phase 3.
+
+### Testing
+- `npm run build` (typecheck + build) passes.
+- Checked in headless Edge: the map renders with 6 shelters (3 inside the visible area at start),
+  the home marker, the neighbourhood polygon, filter chips, the demo label and the bottom navigation.
+
+## Phase 2: Household, targets, quests and dynamic map (2026-12-10)
+
+### Decisions
+- **MCF notes collected by the coding assistant.** The team gave one start URL. The assistant read it, followed
+  the related links at the bottom of the page, and found the shelter and fire safety pages via "Råd till privatpersoner".
+  It then wrote `docs/mcf-underlag.txt` with "Från källan" / "För vårt projekt" sections and exact URLs.
+  The vatten and mat pages could only be read through a summary and are marked [SAMMANFATTAD]. **The team should check
+  the notes against mcf.se.** Their numbers (3–5 liter, en vecka) match the spec.
+- **Real MCF URLs.** The spec's example URL (`/hemberedskap---preppa-for-en-vecka/...` without `/sv/rad-till-privatpersoner/`)
+  is not the current path. All quests use the full URLs found on mcf.se. No URLs were invented.
+- **Hemberedskap and quests merged** to avoid double registration: the inventory field ("Hur mycket har ni?")
+  is shown both in the target card and in the connected quest card. It is the same value in state, so it only has to be entered once.
+- **Three-layer target model.** Layer 1 (base value calculated in code from `config.ts`) and layer 3 (the user edits
+  the value, source tag "Eget värde", "Återställ till grundvärdet") are built. Layer 2 (AI) comes in phase 4.
+  We do not let the AI calculate targets on its own: small local models make arithmetic errors, answers vary between runs,
+  and the demo must work without Ollama.
+- **The fixed plan line is not stored.** "Vid flyglarm går var och en genast till närmaste skydd. Vi letar inte efter varandra."
+  is always rendered above the user's text and in the print view, so it cannot be deleted by mistake (or by the AI in phase 4).
+  The line is kept because it matches MCF's advice: at an air raid alert you go to the nearest shelter *immediately*, and you
+  do not belong to a particular shelter. Searching for family members would delay this.
+  Note: the second sentence is the team's wording. MCF's exact phrasing should be checked (probably in the brochure *Om krisen eller kriget kommer*).
+- **Shelter highlight only after the quest.** The nearest shelters to home and to the daytime place are highlighted
+  on the map only when "Hitta närmaste skyddsrum" is marked Klar. The quest card already shows them as a list, so the map is not the only source.
+- **Medicine target only when relevant.** The medicine target (and its partial progress) only exists if
+  "Receptbelagd medicin" is ticked. Otherwise the husapotek quest counts as 0 or 1.
+- **Hints by household.** Quests can show extra hints for pets, private well and children (e.g. "Husdjur får inte följa med in
+  i skyddsrum" from MCF's shelter page). This is data in `quests.json`, not code.
+- **Default demo state:** 1 adult, 0 children, lägenhet, nothing done. This way the audience sees the water target change from 21 to 63 liters in demo step 2.
+- **Start tab via URL hash** (`#karta`, `#beredskap`, `#gemenskap`, `#guide`, `#utskrift`). Useful for demos and screenshots. It is not a router.
+- **Home marker drawn as one SVG** (ring + disc + house). A version with nested HTML elements rendered as a blank white circle in Leaflet.
+
+### AI coding assistant suggestions
+- Accepted: reading the MCF subpages automatically instead of asking the team to copy them by hand.
+- Rejected (by the environment): downloading an extra test runner (`tsx`). The logic was tested by bundling a small
+  script with the already installed `rolldown` and running it with Node.
+
+### Known limitations
+- `docs/mcf-underlag.txt` must be checked by the team, especially the two [SAMMANFATTAD] pages.
+- "Samla viktiga papper" has no dedicated MCF page. Its source is the shelter page (id documents in the checklist)
+  plus the payments page (cash kept with the passport). This support is weak.
+- The pet page on mcf.se (Beredskap för dina husdjur) is linked but was not read.
+- Progress shows how much of the checklist is done. It does not measure safety.
+
+### Testing
+- `npm run build` (typecheck + build) passes.
+- Logic test (pure functions, Node):
+  - Default water target is 21 l.
+  - With 2 adults and 1 child, water is 63 l (range 63–137) and cash is 2 000 kr. Medicine is 30 days when ticked, and hidden otherwise.
+  - 40 l of water gives 63 % in the Vatten category. Pressing Klar gives 100 %.
+  - With Jobbet chosen, the nearest shelters are Lindgatan 8 (174 m from home) and Kontorshuset Norra (111 m from Jobbet).
+    They are highlighted only after the shelter quest is completed.
+  - Toggling a quest three times leaves no duplicates.
+- Headless Edge screenshots: Min beredskap, the print view and the map (home marker with ring) render correctly.
+- Not yet tested by clicking in a real browser: the Klar animation, reload persistence, reset, and window.print().
+
+## Phase 3: Gemenskap (2026-12-11)
+
+### Decisions
+- **Sources.** MCF's page "Grannsamarbete i kris" (H1: "Lär känna dina grannar och öka din beredskap") was read and added to
+  `docs/mcf-underlag.txt`. Its knowledge inventory lists exactly the competencies the spec uses, plus odling, juridik, scouting and
+  friluftsliv, which are left out for now. Första hjälpen and Språkkunskaper are labelled "Förslag från Nära".
+- **One pre-joined community.** BRF Linden has 10 simulated members, shown by first name or apartment number only (spec 8).
+- **Map unlocking is pure data.** `places.json → unlockables[]` has `unlockedByQuest`. `getUnlockedFeatures(state)` only filters on
+  `completedQuestIds`, so undo removes the marker and duplicates cannot occur.
+- **Resources are grouped per spot.** One marker per predefined spot (Gården, Föreningslokalen, Cykelrummet, Tvättstugan) shows a
+  count badge and lists its items, instead of many overlapping markers. The user's own items are marked "(du)".
+- **Competencies are aggregated for the whole area.** One marker with the total and the count per competency. No names, no
+  per-person positions.
+- **"Planera stöd för grannar som behöver extra hjälp"** only counts towards community progress. It never adds a marker or a
+  name. The card says that Nära never shows who needs support.
+- **Area indicator.** The text "N förberedelser genomförda · M kompetenser delade" is shown under the filter chips and in the
+  polygon tooltip. The polygon fill uses one muted green, slightly stronger with more activity. There are no
+  traffic-light colours and no words like "säker".
+  "Förberedelser" = the simulated members' preparations + all quests the user has completed.
+- **Gathering point wording.** The marker text reminds that at an air raid alert everyone goes directly to the nearest shelter, so
+  the gathering point is for information and support, not protection.
+- **Print view** shows the gathering point once it is unlocked.
+
+### Known limitations
+- The members, their resources and their preparations are static. Only the user's actions change the numbers.
+- MCF's subpages on extra support (sight, hearing, mobility, etc.) are linked but not read.
+
+### Testing
+- `npm run build` passes.
+- Logic test (Node):
+  - Sharing Körkort raises its count from 1 to 2. Sharing Gasolkök at Gården raises the resources from 8 to 9 and the Gården badge
+    from 2 to 3.
+  - Completing "Identifiera en gemensam samlingsplats" adds exactly one marker, and undo removes it. Redo gives one marker again,
+    and all marker ids are unique. The print view gets the gathering point.
+  - The extra-support quest adds no marker. Collective quests do not change household progress.
+  - Removing the user's resource lowers the badge again.
+- Headless Edge screenshots: the Gemenskap page and the map (resource badges, competency marker, area text) render correctly.
+- Not yet clicked through in a real browser.
+
+## Phase 4: AI – Guide, target suggestions and plan help (2026-12-11)
+
+### Decisions
+- **More MCF pages read** for the Guide-only topics: Hesa Fredrik (exact signals and test times), Om du behöver utrymma,
+  Höjd beredskap and Psykologiskt försvar, plus Krisinformation.se's "Stöd vid oro". `mcf-knowledge.json` has the 16 entries the spec asks for,
+  written only from "Från källan". Advice from other authorities is attributed in the text (Socialstyrelsen, Riksbanken,
+  Myndigheten för psykologiskt försvar via MCF). The "Oro" entry links to Krisinformation.se and is labelled as such.
+- **Guide step A (no AI)**:
+  - The rule-based recommender (`recommend.ts`) picks quests from the lowest-progress categories first, then individual before
+    collective, then file order.
+  - The simulated guide answers the five chips from templates + derived data. Free text is matched to a chip by keywords, otherwise
+    to the best-matching MCF entry, otherwise it suggests the chips.
+- **Guide step B (Ollama)**:
+  - The app checks `/api/tags` on load with a 2 s timeout. If the check fails, the simulated guide is used and the AI buttons are hidden.
+  - `buildContext` sends a Swedish text summary, not raw JSON: household, targets with source, progress, quests, recommendations,
+    shelters and community. Up to 4 MCF entries are picked by keyword/category. Each answer lists them as "Baserat på: …".
+- **Model fallback.** The spec's default model is `llama3.2:3b`, but this machine only has `gemma4:12b`. The app therefore uses
+  the configured model if it is installed, and otherwise the first installed model. The model name is always shown.
+- **Streaming answers.** `gemma4:12b` generates slowly on the test machine (~75–110 s for a full answer), but the first token
+  arrives in under 1 s. Guide answers are streamed so the user sees the text being written, with a 60 s idle timeout instead of a
+  total timeout. `think: false` is sent so that reasoning models do not spend time "thinking". If the AI fails mid-answer, the
+  simulated answer is shown with a note.
+- **Target suggestions (layer 2)**:
+  - The AI must return `{value, reason}`. The request uses Ollama's JSON-schema `format`, which is stricter than `format: "json"`.
+  - Code validates the answer: it must parse, `value` must be a finite number inside the valid range, and `reason` must be non-empty.
+    Otherwise the card says "Förslaget kunde inte användas – grundvärdet gäller."
+  - A valid suggestion is shown in a suggestion card, and nothing changes until the user picks "Använd förslaget" or "Behåll grundvärdet".
+- **Plan help.** "Hjälp mig formulera" rewrites the user's notes. The suggestion is editable before it is used. The fixed MCF line
+  is not part of the stored text, so the AI cannot remove or change it. If the AI repeats the line, the code strips it from the suggestion.
+- **AI is visually distinct.** AI content has a soft blue background and an "AI-förslag"/"AI-svar" tag. The simulated guide has its own tag.
+- **Chat history is UI state**, kept in `AiContext` so it survives tab switches. It is not persisted: only facts go into AppState.
+
+### Why the AI is not trusted to calculate targets on its own (observed)
+With the household 2 vuxna, 1 barn, katt and medicine, `gemma4:12b` suggested:
+- water 137 l (the maximum) on the first try; 105 l after the prompt was tightened
+- cash 3 000 kr while calling it "höjs något från 2 000 kr"
+- food 10 days
+
+The values are inside the valid ranges, so they pass validation, but the reasoning is weak and the arithmetic wording is wrong.
+This supports the three-layer model: the code calculates, the AI only suggests, and the user decides.
+The prompt now says "the upper limit is a guard, not a target" and asks for moderate, household-based changes.
+
+### AI coding assistant suggestions
+- Accepted: streaming for the Guide (not required by the spec, where `stream: false` is fine) because of the slow model.
+- Accepted: JSON-schema `format` instead of `format: "json"`.
+- Recommendation to the team: `ollama pull llama3.2:3b` before the demo. The app will prefer it automatically and it should be much faster.
+
+### Known limitations
+- AI answers in Swedish vary between runs. A small model may still write awkward Swedish or ignore a rule. The UI always shows
+  the sources, and the system prompt tells it to refer to mcf.se / krisinformation.se when unsure.
+- The chat sends up to 6 earlier messages as history. It does not summarise older history.
+- Krisinformation.se's support-line page (phone numbers) was not read, so no phone numbers are given for worry.
+
+### Testing
+- `npm run build` passes.
+- Validation test: 1 valid and 6 invalid AI outputs. Invalid ones were non-JSON, out of range high, out of range low, value as a
+  string, empty reason, and `null`. All 6 were rejected; the valid one was accepted.
+- Live test against `gemma4:12b` (Node, same code as the app):
+  - Target suggestions returned valid JSON (16–62 s each).
+  - "Vad borde jag prioritera härnäst?" gave a friendly answer that named exactly the three recommended quests with their exact titles.
+  - The plan rewrite kept all headings and facts and invented nothing.
+- Headless Edge:
+  - With Ollama running, the Guide header shows "AI: gemma4:12b · körs lokalt via Ollama" and the target cards show "Föreslå anpassning".
+  - With the Ollama port blocked, the Guide shows "Simulerad guide – ingen AI är ansluten" and the AI buttons are hidden.
+- Not yet clicked through in a real browser: the full chat, accepting a suggestion, and the plan suggestion card.
