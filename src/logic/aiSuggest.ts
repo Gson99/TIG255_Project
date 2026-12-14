@@ -39,12 +39,13 @@ const TARGET_SCHEMA = {
 
 export async function suggestTarget(state: AppState, id: TargetId, model: string): Promise<TargetSuggestion> {
   const base = getBaseTarget(state, id);
-  if (!base) return { ok: false };
+  // Medicine is health information: never sent to AI without consent (spec 9).
+  if (!base || (id === "medicine" && !state.consent.sensitive)) return { ok: false };
   const h = state.household;
   const entry = knowledgeById(KNOWLEDGE_FOR_TARGET[id]);
 
   const prompt = `Föreslå ett anpassat mål för "${TARGET_LABELS[id]}" för det här hushållet.
-Hushåll: ${h.adults} vuxna, ${h.children} barn, ${h.housingType}, husdjur: ${h.pets ? "ja" : "nej"}, receptbelagd medicin: ${h.prescriptionMedicine ? "ja" : "nej"}${h.privateWell ? ", egen brunn" : ""}.
+Hushåll: ${h.adults} vuxna, ${h.children} barn, ${h.housingType}, husdjur: ${h.pets ? "ja" : "nej"}, ${state.consent.sensitive ? `receptbelagd medicin: ${h.prescriptionMedicine ? "ja" : "nej"}` : "receptbelagd medicin: uppgift saknas"}${h.privateWell ? ", egen brunn" : ""}.
 Grundvärde enligt MCF: ${base.value} ${base.unit}.
 Tillåtet intervall: ${base.min}–${base.max} ${base.unit}.
 MCF-information: ${entry?.summary ?? ""}

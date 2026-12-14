@@ -58,3 +58,21 @@ export function getUnlockedFeatures(state: AppState): UnlockableFeature[] {
 export function getGatheringPoint(state: AppState): UnlockableFeature | null {
   return getUnlockedFeatures(state).find((f) => f.layer === "gathering") ?? null;
 }
+
+/** What the user shares with the neighbourhood (resources and competencies). Everything is voluntary. */
+export function countShared(state: AppState): number {
+  return state.sharedResources.length + state.sharedCompetencyIds.length;
+}
+
+/** Withdraws every offer at once. Nothing else in the state is touched. */
+export function withdrawAllShared(state: AppState): AppState {
+  return { ...state, sharedResources: [], sharedCompetencyIds: [] };
+}
+
+const STREET_WORD = "(?:gatan|vägen|gränd|torget|allén|backen|stigen)";
+
+/** True if the text looks like a street address or a phone number. A hint to the user, not a guarantee. */
+export function looksLikeAddress(text: string): boolean {
+  // Street word followed by a number (also without a space), or a phone number with dashes or spaces in it.
+  return new RegExp(`\\b${STREET_WORD}\\s*\\d+|\\w${STREET_WORD}\\s*\\d+|\\b0\\d{1,3}[-\\s]?\\d(?:[-\\s]?\\d){5,}|\\+46`, "i").test(text);
+}

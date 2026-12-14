@@ -4,6 +4,7 @@ import { places } from "../data/places";
 import { community, competencies } from "../data/community";
 import type { AppState, MapFeature, MarkerKind } from "../types";
 import { getAllResources, getCompetencyCounts, getUnlockedFeatures } from "./community";
+import { getPlaceOptions, hasCoords } from "./plan";
 import { getHouseholdProgress } from "./progress";
 import { getDayLocation, getMyNearestShelters } from "./shelters";
 
@@ -14,14 +15,21 @@ export const SHELTER_QUEST_ID = "q-skyddsrum";
 
 export function getMapFeatures(state: AppState): MapFeature[] {
   // Shelters nearest to home/daytime place are highlighted once the shelter quest is done.
+  // Quests from the analysis, the AI or an exercise that concern shelters (mapPlace) do the same, also while they are open.
+  const shelterQuests = state.customQuests.filter((q) => q.mapPlace === "shelter");
   const highlightNotes = new Map<string, string[]>();
-  if (state.completedQuestIds.includes(SHELTER_QUEST_ID)) {
+  if (state.completedQuestIds.includes(SHELTER_QUEST_ID) || shelterQuests.length > 0) {
     for (const info of getMyNearestShelters(state.dayLocationId)) {
       const notes = highlightNotes.get(info.shelter.id) ?? [];
       notes.push(`Närmast ${info.from}`);
       highlightNotes.set(info.shelter.id, notes);
     }
   }
+  const questLines = (kind: "meeting" | "backup" | "shelter") =>
+    state.customQuests
+      .filter((q) => q.mapPlace === kind)
+      .map((q) => `${state.completedQuestIds.includes(q.id) ? "Klar" : "Att göra"}: ${q.title}`);
+  const shelterLines = questLines("shelter");
 
   const shelters: MapFeature[] = places.shelters.map((s) => ({
     id: s.id,
@@ -33,6 +41,7 @@ export function getMapFeatures(state: AppState): MapFeature[] {
     popup: SHELTER_POPUP,
     highlighted: highlightNotes.has(s.id),
     note: highlightNotes.get(s.id)?.join(" · "),
+    ...(highlightNotes.has(s.id) && shelterLines.length > 0 ? { lines: shelterLines } : {}),
   }));
 
   const progress = getHouseholdProgress(state).total;
@@ -80,6 +89,27 @@ export function getMapFeatures(state: AppState): MapFeature[] {
       lng: f.lng,
       title: f.name,
       popup: f.description ?? "",
+    });
+  }
+
+  // The group's meeting place and backup meeting place (from the plan), with the quests that concern them.
+  const planPlaces = [
+    { kind: "meeting" as const, label: "Mötesplats", place: state.plan.meetingPlace },
+    { kind: "backup" as const, label: "Reservmötesplats", place: state.plan.backupPlace },
+  ];
+  for (const { kind, label, place } of planPlaces) {
+    // Demo map: only places from the demo data. A place picked on the real map would end up in the wrong town.
+    if (!hasCoords(place) || !getPlaceOptions().some((o) => o.id === place.placeId)) continue;
+    const lines = questLines(kind);
+    features.push({
+      id: `plan-${kind}`,
+      layer: "gathering",
+      kind,
+      lat: place.lat,
+      lng: place.lng,
+      title: `${label}: ${place.name}`,
+      popup: "Gruppens plats efter faran. Vid flyglarm går var och en i stället till närmaste skydd där hen är (MCF).",
+      ...(lines.length > 0 ? { lines } : {}),
     });
   }
 

@@ -39,18 +39,20 @@ export function pickKnowledge(state: AppState, question: string, max = MAX_ENTRI
 
 export function buildContext(state: AppState, entries: KnowledgeEntry[]): string {
   const h = state.household;
+  // Health information (medicine) is only included with consent (spec 9).
+  const consent = state.consent.sensitive;
   const lines: string[] = [];
 
   lines.push(
     `HUSHÅLL: ${h.adults} vuxna, ${h.children} barn, ${h.housingType}, husdjur: ${h.pets ? "ja" : "nej"}, ` +
-      `receptbelagd medicin: ${h.prescriptionMedicine ? "ja" : "nej"}${h.privateWell ? ", egen brunn" : ""}.`,
+      `${consent ? `receptbelagd medicin: ${h.prescriptionMedicine ? "ja" : "nej"}` : "receptbelagd medicin: inget samtycke, uppgiften används inte"}${h.privateWell ? ", egen brunn" : ""}.`,
   );
 
   lines.push("MÅL OCH FÖRRÅD:");
   for (const id of TARGET_IDS) {
     const base = getBaseTarget(state, id);
     const active = getActiveTarget(state, id);
-    if (!base || !active) continue;
+    if (!base || !active || (id === "medicine" && !consent)) continue;
     const have = state.inventory[id];
     lines.push(
       `- ${TARGET_LABELS[id]}: mål ${active.value} ${base.unit} (${SOURCE_TEXT[active.source]}; MCF-grundvärde ${base.value} ${base.unit}). ` +

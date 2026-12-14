@@ -1,17 +1,10 @@
 // Nearest shelter by straight-line distance (haversine). No routing.
 import { places } from "../data/places";
 import type { Place } from "../types";
+import { haversineMeters } from "./shelterGeo";
 
-export function distanceMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371000;
-  const toRad = (d: number) => (d * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(a));
-}
+// The haversine formula lives in shelterGeo.ts, which the backend also uses.
+export const distanceMeters = haversineMeters;
 
 export function getNearestShelter(lat: number, lng: number): Place {
   let best = places.shelters[0];

@@ -9,6 +9,8 @@ import { getHouseholdProgress } from "./progress";
 import { getRecommendedQuests } from "./recommend";
 import { getAllResources, getCommunityProgress } from "./community";
 import { normalize } from "./aiContext";
+import { analyzeGroupShelters, groupPlaces, simulatedShelterAnswer } from "./groupShelters";
+import { getLatestShelterSnapshot } from "./shelterClient";
 
 export const SUGGESTED_QUESTIONS = [
   "Vad borde jag prioritera härnäst?",
@@ -18,7 +20,7 @@ export const SUGGESTED_QUESTIONS = [
   "Vad betyder Hesa Fredrik-signalerna?",
 ];
 
-type Intent = "priority" | "missing" | "together" | "resources" | "signals";
+type Intent = "priority" | "missing" | "together" | "resources" | "signals" | "shelter";
 
 const INTENT_KEYWORDS: Record<Intent, string[]> = {
   priority: ["prioritera", "härnäst", "börja", "viktigast", "nästa", "först"],
@@ -26,16 +28,27 @@ const INTENT_KEYWORDS: Record<Intent, string[]> = {
   together: ["tillsammans", "kvarter", "grann", "gemensam", "förening"],
   resources: ["resurs", "låna", "kompetens", "vem kan", "gemenskap"],
   signals: ["hesa", "fredrik", "signal", "larm", "vma", "siren"],
+  shelter: ["skyddsrum", "närmaste skydd", "skydd", "tillhör"],
 };
 
 export type GuideAnswer = { text: string; sources: KnowledgeEntry[] };
+
+/** True if a word in the text starts with `word` (so "nästa" does not match inside "förnästa"). */
+function startsWord(text: string, word: string): boolean {
+  let i = text.indexOf(word);
+  while (i !== -1) {
+    if (i === 0 || !/[a-zåäö0-9]/.test(text[i - 1])) return true;
+    i = text.indexOf(word, i + 1);
+  }
+  return false;
+}
 
 function matchIntent(question: string): Intent | null {
   const q = normalize(question);
   let best: Intent | null = null;
   let bestScore = 0;
   for (const [intent, words] of Object.entries(INTENT_KEYWORDS) as [Intent, string[]][]) {
-    const score = words.filter((w) => q.includes(w)).length;
+    const score = words.filter((w) => startsWord(q, w)).length;
     if (score > bestScore) {
       best = intent;
       bestScore = score;
@@ -116,6 +129,13 @@ export function simulatedAnswer(state: AppState, question: string): GuideAnswer 
         `\n\nKompetenser bland grannarna: ${comp.join(", ")}.`,
       sources: [knowledgeById("mcf-grannsamarbete")!],
     };
+  }
+
+  if (intent === "shelter") {
+    // Real shelter data if the group's places have been chosen on the map and the shelters have been fetched.
+    const set = getLatestShelterSnapshot(state);
+    const infos = set ? analyzeGroupShelters(groupPlaces(state), set.shelters) : [];
+    return { text: simulatedShelterAnswer(infos, set), sources: [knowledgeById("mcf-skyddsrum")!] };
   }
 
   if (intent === "signals") {

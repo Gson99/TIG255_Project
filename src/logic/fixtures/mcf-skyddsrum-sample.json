@@ -1,0 +1,250 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "US_civilProtectionSite.7917",
+   "geometry": {
+    "type": "MultiPoint",
+    "coordinates": [
+     [
+      11.96495806,
+      57.68988406
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "additionallocationdescription": "Guldheden 10:1",
+    "beginlifespanversion": "20261213",
+    "endlifespanversion": "",
+    "inspireid": "0695bdeb-1263-4a80-b351-1b19394e2fc0",
+    "name": "111125-6",
+    "numberofoccupants": 33,
+    "pointofcontact": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "relatedparty": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "servicelevel": "STA",
+    "servicetype": "civilProtectionSite",
+    "typeofoccupant": "Civilbefolkning",
+    "status": 3,
+    "statustype": "Skyddsrum",
+    "variantid": 1,
+    "variantnamn": "Normal",
+    "id": 7917
+   },
+   "bbox": [
+    11.96495806,
+    57.68988406,
+    11.96495806,
+    57.68988406
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "US_civilProtectionSite.7918",
+   "geometry": {
+    "type": "MultiPoint",
+    "coordinates": [
+     [
+      11.9643623,
+      57.69018434
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "additionallocationdescription": "Guldheden 10:1",
+    "beginlifespanversion": "20261213",
+    "endlifespanversion": "",
+    "inspireid": "e7db0fdf-23dd-4ad9-a0ac-b09577cb6110",
+    "name": "111126-1",
+    "numberofoccupants": 39,
+    "pointofcontact": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "relatedparty": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "servicelevel": "STA",
+    "servicetype": "civilProtectionSite",
+    "typeofoccupant": "Civilbefolkning",
+    "status": 3,
+    "statustype": "Skyddsrum",
+    "variantid": 1,
+    "variantnamn": "Normal",
+    "id": 7918
+   },
+   "bbox": [
+    11.9643623,
+    57.69018434,
+    11.9643623,
+    57.69018434
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "US_civilProtectionSite.7919",
+   "geometry": {
+    "type": "MultiPoint",
+    "coordinates": [
+     [
+      11.96405728,
+      57.69041969
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "additionallocationdescription": "Guldheden 10:1",
+    "beginlifespanversion": "20261213",
+    "endlifespanversion": "",
+    "inspireid": "9f712372-c530-4d71-9faa-3f40cf111465",
+    "name": "111127-7",
+    "numberofoccupants": 43,
+    "pointofcontact": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "relatedparty": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "servicelevel": "STA",
+    "servicetype": "civilProtectionSite",
+    "typeofoccupant": "Civilbefolkning",
+    "status": 3,
+    "statustype": "Skyddsrum",
+    "variantid": 1,
+    "variantnamn": "Normal",
+    "id": 7919
+   },
+   "bbox": [
+    11.96405728,
+    57.69041969,
+    11.96405728,
+    57.69041969
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "US_civilProtectionSite.7920",
+   "geometry": {
+    "type": "MultiPoint",
+    "coordinates": [
+     [
+      11.96561828,
+      57.69001675
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "additionallocationdescription": "Guldheden 11:3",
+    "beginlifespanversion": "20261213",
+    "endlifespanversion": "",
+    "inspireid": "2af3d6c9-fa38-4355-ad24-8d2368c0124e",
+    "name": "111128-2",
+    "numberofoccupants": 33,
+    "pointofcontact": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "relatedparty": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "servicelevel": "STA",
+    "servicetype": "civilProtectionSite",
+    "typeofoccupant": "Civilbefolkning",
+    "status": 3,
+    "statustype": "Skyddsrum",
+    "variantid": 1,
+    "variantnamn": "Normal",
+    "id": 7920
+   },
+   "bbox": [
+    11.96561828,
+    57.69001675,
+    11.96561828,
+    57.69001675
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "US_civilProtectionSite.7921",
+   "geometry": {
+    "type": "MultiPoint",
+    "coordinates": [
+     [
+      11.9645365,
+      57.69070982
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "additionallocationdescription": "Guldheden 11:3",
+    "beginlifespanversion": "20261213",
+    "endlifespanversion": "",
+    "inspireid": "57561a41-78fc-4aea-875f-237fccb463ff",
+    "name": "111129-8",
+    "numberofoccupants": 31,
+    "pointofcontact": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "relatedparty": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "servicelevel": "STA",
+    "servicetype": "civilProtectionSite",
+    "typeofoccupant": "Civilbefolkning",
+    "status": 3,
+    "statustype": "Skyddsrum",
+    "variantid": 1,
+    "variantnamn": "Normal",
+    "id": 7921
+   },
+   "bbox": [
+    11.9645365,
+    57.69070982,
+    11.9645365,
+    57.69070982
+   ]
+  },
+  {
+   "type": "Feature",
+   "id": "US_civilProtectionSite.43474",
+   "geometry": {
+    "type": "MultiPoint",
+    "coordinates": [
+     [
+      11.96224735,
+      57.69700032
+     ]
+    ]
+   },
+   "geometry_name": "geom",
+   "properties": {
+    "additionallocationdescription": "Haga 22:1",
+    "beginlifespanversion": "20261213",
+    "endlifespanversion": "",
+    "inspireid": "42a09693-c76d-4c67-a363-4a7d7a4f1b17",
+    "name": "161178-4",
+    "numberofoccupants": 67,
+    "pointofcontact": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "relatedparty": "The Swedish Civil Defence and Resilience Agency (MCF)",
+    "servicelevel": "STA",
+    "servicetype": "civilProtectionSite",
+    "typeofoccupant": "Civilbefolkning",
+    "status": 7,
+    "statustype": "Tillfällig begränsning",
+    "variantid": 1,
+    "variantnamn": "Normal",
+    "id": 43474
+   },
+   "bbox": [
+    11.96224735,
+    57.69700032,
+    11.96224735,
+    57.69700032
+   ]
+  }
+ ],
+ "numberMatched": 185,
+ "numberReturned": 6,
+ "timeStamp": "2026-12-14T13:59:26.383Z",
+ "links": [
+  {
+   "title": "Next page",
+   "type": "application/geo+json",
+   "rel": "next",
+   "href": "https://inspire.mcf.se/geoserver/skyddsrum/ogc/features/v1/collections/US_civilProtectionSite/items?f=application%2Fgeo%2Bjson&bbox=11.95%2C57.69%2C11.98%2C57.71&limit=100&startIndex=100"
+  },
+  {
+   "title": "This document",
+   "type": "application/geo+json",
+   "rel": "self",
+   "href": "https://inspire.mcf.se/geoserver/skyddsrum/ogc/features/v1/collections/US_civilProtectionSite/items?f=application%2Fgeo%2Bjson"
+  }
+ ]
+}

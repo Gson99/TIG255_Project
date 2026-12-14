@@ -1,11 +1,20 @@
 import { useId, useState } from "react";
 import { Check, HandHeart, Plus, Trash2, Users } from "lucide-react";
 import PageHeader from "../components/PageHeader";
+import OkayCard from "../components/OkayCard";
 import QuestCard from "../components/QuestCard";
+import VemKanVadSection from "../components/VemKanVadSection";
 import ProgressBar from "../components/ui/ProgressBar";
 import { community, competencies, locationName, RESOURCE_TYPES } from "../data/community";
 import { collectiveQuests } from "../data/quests";
-import { getAllResources, getAreaSummary, getCommunityProgress } from "../logic/community";
+import {
+  countShared,
+  getAllResources,
+  getAreaSummary,
+  getCommunityProgress,
+  looksLikeAddress,
+  withdrawAllShared,
+} from "../logic/community";
 import { useApp } from "../state/AppStateContext";
 import type { ResourceType } from "../types";
 
@@ -42,7 +51,7 @@ function ResourceForm() {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        if (!name.trim()) return;
+        if (!name.trim() || looksLikeAddress(name)) return;
         addResource({ name: name.trim(), type, locationId });
         setName("");
       }}
@@ -97,10 +106,17 @@ function ResourceForm() {
           </select>
         </div>
       </div>
-      <p className="text-xs text-ink-soft">{SHARED_LABEL}. Frivilligt – du kan ta bort den när du vill.</p>
+      {looksLikeAddress(name) && (
+        <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" role="status">
+          Det ser ut som en adress eller ett telefonnummer. Skriv inte det här. Välj en plats i listan i stället.
+        </p>
+      )}
+      <p className="text-xs text-ink-soft">
+        {SHARED_LABEL}. Frivilligt – du kan ta bort den när du vill. Skriv inte din adress eller andra personuppgifter.
+      </p>
       <button
         type="submit"
-        disabled={!name.trim()}
+        disabled={!name.trim() || looksLikeAddress(name)}
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-forest-600 font-semibold text-white disabled:opacity-50"
       >
         <Plus size={18} aria-hidden="true" /> Dela resurs
@@ -110,7 +126,7 @@ function ResourceForm() {
 }
 
 export default function CommunityPage() {
-  const { state, toggleCompetency, removeResource } = useApp();
+  const { state, update, toggleCompetency, removeResource } = useApp();
   const progress = getCommunityProgress(state);
   const area = getAreaSummary(state);
   const resources = getAllResources(state);
@@ -123,6 +139,10 @@ export default function CommunityPage() {
   return (
     <div>
       <PageHeader title="Gemenskap" subtitle="Det ni kan göra tillsammans i grannskapet." />
+
+      <Section id="jag-ar-okej" title="Jag är okej">
+        <OkayCard />
+      </Section>
 
       <Section id="oversikt" title={community.name}>
         <div className="rounded-2xl bg-forest-50 p-4">
@@ -149,7 +169,36 @@ export default function CommunityPage() {
         </div>
       </Section>
 
-      <Section id="vem-kan-vad" title="Vem kan vad?">
+      <Section id="var-grupp-kan" title="Vem kan vad i vår grupp?">
+        <VemKanVadSection />
+      </Section>
+
+      <Section id="hjalp-naromradet" title="Hjälp i närområdet">
+        <div className="space-y-2 rounded-2xl border border-sand-200 bg-white p-4 text-sm">
+          <p>
+            MCF skriver att grannar är en viktig del av civilförsvaret och föreslår att grannar frågar sig: Vad kan var och en? Hur kan vi
+            hjälpas åt? (MCF, Grannsamarbete)
+          </p>
+          <ul className="list-disc space-y-1 pl-5 text-ink-soft">
+            <li>Det är helt frivilligt att dela något. Du kan använda appen utan att dela.</li>
+            <li>Grannarna här är påhittade demodata. Inget du delar skickas till riktiga grannar.</li>
+            <li>Appen visar inga exakta adresser. Du väljer en gemensam plats, till exempel gården.</li>
+            <li>Du kan dra tillbaka ett erbjudande när du vill.</li>
+          </ul>
+          <p aria-live="polite">
+            {countShared(state) === 0
+              ? "Du delar just nu ingenting."
+              : `Du delar just nu ${state.sharedResources.length} resurs(er) och ${state.sharedCompetencyIds.length} kompetens(er).`}
+          </p>
+          {countShared(state) > 0 && (
+            <button type="button" onClick={() => update(withdrawAllShared)} className="btn-secondary">
+              Dra tillbaka allt jag delar
+            </button>
+          )}
+        </div>
+      </Section>
+
+      <Section id="vem-kan-vad" title="Vem kan vad bland grannar?">
         <p className="mb-3 text-ink-soft">
           Bygger på MCF:s förslag om kunskapsinventering bland grannar. Antal visas, aldrig namn.
         </p>

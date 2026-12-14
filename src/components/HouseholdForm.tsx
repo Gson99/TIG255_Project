@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
+import { declineConsent, giveConsent, revokeConsent } from "../logic/profile";
 import type { HousingType } from "../types";
+import ConsentCard from "./ConsentCard";
 
 const HOUSING: { id: HousingType; label: string }[] = [
   { id: "lägenhet", label: "Lägenhet" },
@@ -56,8 +59,9 @@ function Toggle(props: { label: string; checked: boolean; onChange: (v: boolean)
 
 /** "Vårt hushåll": the facts that targets and hints are calculated from. */
 export default function HouseholdForm() {
-  const { state, updateHousehold } = useApp();
+  const { state, updateHousehold, update } = useApp();
   const h = state.household;
+  const [askConsent, setAskConsent] = useState(false);
 
   return (
     <div className="space-y-3 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm">
@@ -94,8 +98,37 @@ export default function HouseholdForm() {
       <Toggle
         label="Receptbelagd medicin"
         checked={h.prescriptionMedicine}
-        onChange={(v) => updateHousehold({ prescriptionMedicine: v })}
+        onChange={(v) => {
+          // Medicine is health information: it needs consent before it is saved (spec 9).
+          if (!v) updateHousehold({ prescriptionMedicine: false });
+          else if (state.consent.sensitive) updateHousehold({ prescriptionMedicine: true });
+          else setAskConsent(true);
+        }}
       />
+      {askConsent && (
+        <ConsentCard
+          onAccept={() => {
+            update((s) => ({ ...giveConsent(s), household: { ...s.household, prescriptionMedicine: true } }));
+            setAskConsent(false);
+          }}
+          onDecline={() => {
+            update(declineConsent);
+            setAskConsent(false);
+          }}
+          declineLabel="Nej tack"
+        />
+      )}
+      {state.consent.sensitive && (
+        <button
+          type="button"
+          onClick={() => {
+            if (confirm("Ta tillbaka samtycket? Särskilda behov och medicin raderas.")) update(revokeConsent);
+          }}
+          className="text-sm font-medium text-forest-700 underline underline-offset-2"
+        >
+          Ta tillbaka samtycket för känsliga uppgifter
+        </button>
+      )}
       {h.housingType !== "lägenhet" && (
         <Toggle label="Egen brunn" checked={h.privateWell} onChange={(v) => updateHousehold({ privateWell: v })} />
       )}

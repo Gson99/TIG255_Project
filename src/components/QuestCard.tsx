@@ -5,6 +5,9 @@ import { getActiveTarget, getBaseTarget, formatAmount } from "../logic/targets";
 import type { Household, Quest, QuestHint } from "../types";
 import InventoryField from "./InventoryField";
 import DayLocationPicker from "./DayLocationPicker";
+import AiTag from "./ui/AiTag";
+import SourceTag from "./ui/SourceTag";
+import NextStepCard from "./NextStepCard";
 
 type Props = {
   quest: Quest;
@@ -30,6 +33,8 @@ export default function QuestCard({ quest, onOpenPrint, onOpenPlan, onOpenCompet
   const { state, toggleQuest } = useApp();
   const done = state.completedQuestIds.includes(quest.id);
   const [justDone, setJustDone] = useState(false);
+  // The next-step suggestion stays under the card until the quest is undone.
+  const [showNext, setShowNext] = useState(false);
 
   useEffect(() => {
     if (!justDone) return;
@@ -42,8 +47,13 @@ export default function QuestCard({ quest, onOpenPrint, onOpenPlan, onOpenCompet
   const hints = (quest.hints ?? []).filter((h) => hintApplies(h, state.household));
 
   function handleToggle() {
-    if (!done) setJustDone(true);
-    else setJustDone(false);
+    if (!done) {
+      setJustDone(true);
+      setShowNext(true);
+    } else {
+      setJustDone(false);
+      setShowNext(false);
+    }
     toggleQuest(quest.id);
   }
 
@@ -122,13 +132,36 @@ export default function QuestCard({ quest, onOpenPrint, onOpenPlan, onOpenCompet
         <p className="mt-2">{quest.why}</p>
       </details>
 
-      <p className="mt-3 text-sm text-ink-soft">
-        {quest.sourceType === "mcf" ? "Källa: MCF" : "Förslag från Nära"}
-        {" · "}
-        <a href={quest.sourceUrl} target="_blank" rel="noreferrer" className="text-forest-700 underline">
-          {quest.sourceType === "mcf" ? quest.sourceTitle : `Bakgrund: ${quest.sourceTitle}`}
-        </a>
-      </p>
+      {quest.generated ? (
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+          {quest.generated.origin === "ai" ? (
+            <AiTag label="AI-förslag" />
+          ) : quest.generated.source === "MCF" ? (
+            <SourceTag source="mcf" />
+          ) : (
+            <span className="inline-block rounded-full border border-sand-300 bg-sand-100 px-2 py-0.5 text-xs font-medium">Nära</span>
+          )}
+          <span>
+            {quest.generated.origin === "ai"
+              ? quest.generated.source === "AI-förslag"
+                ? "Inte ett officiellt råd"
+                : `Underlag: ${quest.generated.source}`
+              : quest.generated.source === "MCF"
+                ? "Officiellt råd från MCF"
+                : `Förslag från appens regler · underlag: ${quest.generated.source}`}
+            {quest.sourceTitle && ` · ${quest.sourceTitle}`}
+            {quest.generated.linkedGap && quest.generated.origin === "ai" && ` · Kopplad till: ${quest.generated.linkedGap}`}
+          </span>
+        </p>
+      ) : (
+        <p className="mt-3 text-sm text-ink-soft">
+          {quest.sourceType === "mcf" ? "Källa: MCF" : "Förslag från Nära"}
+          {" · "}
+          <a href={quest.sourceUrl} target="_blank" rel="noreferrer" className="text-forest-700 underline">
+            {quest.sourceType === "mcf" ? quest.sourceTitle : `Bakgrund: ${quest.sourceTitle}`}
+          </a>
+        </p>
+      )}
 
       <button
         type="button"
@@ -150,6 +183,8 @@ export default function QuestCard({ quest, onOpenPrint, onOpenPlan, onOpenCompet
           </>
         )}
       </button>
+
+      {showNext && done && <NextStepCard doneTitle={quest.title} />}
 
       <div aria-live="polite">
         {justDone && done && (

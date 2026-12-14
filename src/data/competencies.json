@@ -8,5 +8,6 @@
   { "id": "brandskydd", "name": "Brandskydd", "sourceType": "mcf" },
   { "id": "matlagning", "name": "Matlagning", "sourceType": "mcf" },
   { "id": "forsta-hjalpen", "name": "Första hjälpen", "sourceType": "nara" },
-  { "id": "sprak", "name": "Språkkunskaper", "sourceType": "nara" }
+  { "id": "sprak", "name": "Språkkunskaper", "sourceType": "nara" },
+  { "id": "teckensprak", "name": "Teckenspråk", "sourceType": "nara" }
 ]

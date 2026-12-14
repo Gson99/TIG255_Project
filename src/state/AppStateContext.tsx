@@ -1,8 +1,8 @@
 // One shared app state for all tabs, persisted to LocalStorage.
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AppState, Household, TargetId, TargetOverride, UserResource } from "../types";
 import { defaultState } from "./defaultState";
-import { loadState, saveState } from "./storage";
+import { clearAllStoredData, loadState, saveState } from "./storage";
 
 type AppActions = {
   updateHousehold: (patch: Partial<Household>) => void;
@@ -15,6 +15,10 @@ type AppActions = {
   addResource: (resource: Omit<UserResource, "id">) => void;
   removeResource: (id: string) => void;
   resetDemo: () => void;
+  /** Changes the whole state with a pure function (see src/logic/profile.ts, interview.ts, proposals.ts). */
+  update: (fn: (s: AppState) => AppState) => void;
+  /** Deletes everything the app has saved in this browser and reloads (spec section 9). */
+  deleteAllData: () => void;
 };
 
 function newId(): string {
@@ -30,7 +34,11 @@ const AppContext = createContext<AppContextValue | null>(null);
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(loadState);
 
-  useEffect(() => saveState(state), [state]);
+  // After "Radera all data" nothing may be written again before the page reloads.
+  const wiping = useRef(false);
+  useEffect(() => {
+    if (!wiping.current) saveState(state);
+  }, [state]);
 
   const actions: AppActions = {
     updateHousehold: (patch) =>
@@ -80,6 +88,14 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setState((s) => ({ ...s, sharedResources: s.sharedResources.filter((r) => r.id !== id) })),
 
     resetDemo: () => setState(defaultState),
+
+    update: (fn) => setState(fn),
+
+    deleteAllData: () => {
+      wiping.current = true;
+      clearAllStoredData();
+      location.reload();
+    },
   };
 
   return <AppContext.Provider value={{ state, ...actions }}>{children}</AppContext.Provider>;

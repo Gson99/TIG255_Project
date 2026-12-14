@@ -2,20 +2,25 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Bot, Loader2, RefreshCw, Send } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
-import { buildContext, pickKnowledge, SYSTEM_PROMPT } from "../logic/aiContext";
-import { simulatedAnswer, SUGGESTED_QUESTIONS } from "../logic/simulatedGuide";
-import { ollamaChatStream, type OllamaMessage } from "../logic/ollama";
-import { sourceLabel } from "../data/knowledge";
+import { SUGGESTED_QUESTIONS } from "../logic/simulatedGuide";
+import { chatWithFallback, type AiMode } from "../logic/ai";
 import type { ChatMessage } from "../types";
 import AiTag from "../components/ui/AiTag";
+import LabelledText from "../components/ui/LabelledText";
+import ProposalCard from "../components/ProposalCard";
 
-const HISTORY_TURNS = 6;
+const MODE_OPTION_LABELS: Record<AiMode, string> = {
+  simulated: "Simulerad AI",
+  ollama: "Ollama (lokal)",
+  claude: "Claude (via server)",
+  artifact: "Claude i artifact (otestat)",
+};
 
 function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function Message({ m }: { m: ChatMessage }) {
+function Message({ m, onDecide }: { m: ChatMessage; onDecide: (proposalId: string, status: "accepted" | "rejected") => void }) {
   if (m.role === "user") {
     return (
       <div className="ml-10 rounded-2xl rounded-br-sm bg-forest-600 p-3 text-white">
@@ -34,18 +39,30 @@ function Message({ m }: { m: ChatMessage }) {
         )}
       </div>
       {m.note && <p className="mb-1 text-sm text-ink-soft">{m.note}</p>}
-      <p className="whitespace-pre-wrap">{m.text}</p>
+      <LabelledText text={m.text} />
       {m.sources && m.sources.length > 0 && (
         <p className="mt-2 border-t border-sand-200 pt-2 text-sm text-ink-soft">
           Baserat på:{" "}
           {m.sources.map((s, i) => (
-            <span key={s.id}>
+            <span key={s.label}>
               {i > 0 && ", "}
-              <a href={s.sourceUrl} target="_blank" rel="noreferrer" className="text-forest-700 underline">
-                {sourceLabel(s)}
-              </a>
+              {s.url ? (
+                <a href={s.url} target="_blank" rel="noreferrer" className="text-forest-700 underline">
+                  {s.label}
+                </a>
+              ) : (
+                s.label
+              )}
             </span>
           ))}
+        </p>
+      )}
+      {m.proposals?.map((p) => (
+        <ProposalCard key={p.proposal.id} item={p} onDecide={(status) => onDecide(p.proposal.id, status)} />
+      ))}
+      {isAi && !m.refusal && m.sources && m.sources.length === 0 && (
+        <p className="mt-2 flex items-center gap-2 border-t border-sand-200 pt-2 text-sm text-ink-soft">
+          <AiTag label="AI-förslag" /> Inga källor – AI-förslag
         </p>
       )}
     </div>
@@ -54,10 +71,11 @@ function Message({ m }: { m: ChatMessage }) {
 
 export default function GuidePage() {
   const { state } = useApp();
-  const { status, model, recheck, messages, setMessages } = useAi();
+  const { status, mode, modeLabel, adapter, availableModes, setMode, recheck, messages, setMessages } = useAi();
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const inputId = useId();
+  const modeId = useId();
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -69,46 +87,33 @@ export default function GuidePage() {
     if (!q || busy) return;
     setInput("");
     const userMsg: ChatMessage = { id: newId(), role: "user", text: q };
-    const history = messages;
+    // Only the user's messages and real AI answers go to Claude, not simulated fallbacks or refusal messages.
+    const history = messages
+      .filter((m) => m.role === "user" || (m.origin === "ai" && !m.refusal))
+      .map((m) => ({ role: m.role, text: m.text }));
     setMessages((prev) => [...prev, userMsg]);
-
-    if (status !== "online" || !model) {
-      const a = simulatedAnswer(state, q);
-      setMessages((prev) => [...prev, { id: newId(), role: "assistant", origin: "simulated", text: a.text, sources: a.sources }]);
-      return;
-    }
-
     setBusy(true);
-    const sources = pickKnowledge(state, q);
-    const chat: OllamaMessage[] = [
-      { role: "system", content: SYSTEM_PROMPT },
-      { role: "system", content: `KONTEXT:\n${buildContext(state, sources)}` },
-      ...history.slice(-HISTORY_TURNS).map((m) => ({ role: m.role, content: m.text }) as OllamaMessage),
-      { role: "user", content: q },
-    ];
-    // The answer message is added at the first token and updated as text streams in.
+
+    // The answer message is added at the first text and replaced as text streams in.
+    // `sources` stays undefined while streaming; the final answer sets it (also when empty).
     const answerId = newId();
+    const streamOrigin = adapter.mode === "simulated" ? "simulated" : "ai";
+    const put = (msg: ChatMessage) =>
+      setMessages((prev) => (prev.some((m) => m.id === answerId) ? prev.map((m) => (m.id === answerId ? msg : m)) : [...prev, msg]));
     try {
-      await ollamaChatStream(model, chat, (textSoFar) => {
-        setMessages((prev) =>
-          prev.some((m) => m.id === answerId)
-            ? prev.map((m) => (m.id === answerId ? { ...m, text: textSoFar } : m))
-            : [...prev, { id: answerId, role: "assistant", origin: "ai", text: textSoFar, sources }],
-        );
+      const answer = await chatWithFallback(adapter, { question: q, history, state }, (textSoFar) =>
+        put({ id: answerId, role: "assistant", origin: streamOrigin, text: textSoFar }),
+      );
+      put({
+        id: answerId,
+        role: "assistant",
+        origin: answer.origin,
+        text: answer.text,
+        sources: answer.sources,
+        note: answer.note,
+        refusal: answer.refusal,
+        proposals: answer.proposals.map((proposal) => ({ proposal, status: "pending" as const })),
       });
-    } catch {
-      const a = simulatedAnswer(state, q);
-      setMessages((prev) => [
-        ...prev.filter((m) => m.id !== answerId),
-        {
-          id: newId(),
-          role: "assistant",
-          origin: "simulated",
-          note: "AI:n svarade inte. Här är den simulerade guidens svar.",
-          text: a.text,
-          sources: a.sources,
-        },
-      ]);
     } finally {
       setBusy(false);
     }
@@ -121,19 +126,35 @@ export default function GuidePage() {
           <Bot size={26} aria-hidden="true" /> Guide
         </h1>
         <div className="mt-1 flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
-          {status === "checking" && <span className="text-ink-soft">Letar efter lokal AI …</span>}
-          {status === "online" && (
-            <span className="rounded-full bg-sky-50 px-2 py-0.5 text-sky-900">
-              AI: {model} · körs lokalt via Ollama
+          {status === "checking" && <span className="text-ink-soft">Letar efter AI …</span>}
+          {status !== "checking" && (
+            <span className={`rounded-full px-2 py-0.5 ${mode === "simulated" ? "bg-sand-100" : "bg-sky-50 text-sky-900"}`}>
+              {modeLabel}
             </span>
           )}
-          {status === "offline" && (
+          {status !== "checking" && availableModes.length > 1 && (
             <>
-              <span className="rounded-full bg-sand-100 px-2 py-0.5">Simulerad guide – ingen AI är ansluten</span>
-              <button type="button" onClick={recheck} className="inline-flex min-h-11 items-center gap-1 text-forest-700 underline">
-                <RefreshCw size={14} aria-hidden="true" /> Försök igen
-              </button>
+              <label htmlFor={modeId} className="sr-only">
+                Välj AI-läge
+              </label>
+              <select
+                id={modeId}
+                value={mode}
+                onChange={(e) => setMode(e.target.value as AiMode)}
+                className="min-h-11 rounded-xl border border-sand-300 bg-white px-2"
+              >
+                {availableModes.map((m) => (
+                  <option key={m} value={m}>
+                    {MODE_OPTION_LABELS[m]}
+                  </option>
+                ))}
+              </select>
             </>
+          )}
+          {status !== "checking" && availableModes.length === 1 && (
+            <button type="button" onClick={recheck} className="inline-flex min-h-11 items-center gap-1 text-forest-700 underline">
+              <RefreshCw size={14} aria-hidden="true" /> Leta efter AI igen
+            </button>
           )}
         </div>
         <p className="mt-1 text-xs text-ink-soft">
@@ -148,7 +169,17 @@ export default function GuidePage() {
           </p>
         )}
         {messages.map((m) => (
-          <Message key={m.id} m={m} />
+          <Message
+            key={m.id}
+            m={m}
+            onDecide={(proposalId, status) =>
+              setMessages((prev) =>
+                prev.map((x) =>
+                  x.id === m.id ? { ...x, proposals: x.proposals?.map((p) => (p.proposal.id === proposalId ? { ...p, status } : p)) } : x,
+                ),
+              )
+            }
+          />
         ))}
         {busy && messages[messages.length - 1]?.role === "user" && (
           <p className="flex items-center gap-2 text-ink-soft" role="status">

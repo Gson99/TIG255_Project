@@ -1,13 +1,20 @@
-import { Printer, RotateCcw } from "lucide-react";
+import { Printer, RotateCcw, Trash2 } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import HouseholdForm from "../components/HouseholdForm";
 import TargetCard from "../components/TargetCard";
 import QuestCard from "../components/QuestCard";
 import PlanEditor from "../components/PlanEditor";
+import ProfileSection from "../components/ProfileSection";
+import TopGaps from "../components/TopGaps";
+import TipsBox from "../components/TipsBox";
+import AnalysisSection from "../components/AnalysisSection";
+import ExerciseSection from "../components/ExerciseSection";
+import HomeAnalysisSection from "../components/HomeAnalysisSection";
 import ProgressRing from "../components/ui/ProgressRing";
 import ProgressBar from "../components/ui/ProgressBar";
 import { CATEGORIES, individualQuests } from "../data/quests";
 import { getCompletedIndividualCount, getHouseholdProgress } from "../logic/progress";
+import { customQuestToQuest } from "../logic/customQuests";
 import { TARGET_IDS } from "../logic/targets";
 import { useApp } from "../state/AppStateContext";
 
@@ -25,7 +32,7 @@ function Section({ id, title, children }: { id?: string; title: string; children
 }
 
 export default function PreparednessPage({ onOpenPrint }: Props) {
-  const { state, resetDemo } = useApp();
+  const { state, resetDemo, update, deleteAllData } = useApp();
   const progress = getHouseholdProgress(state);
   const doneCount = getCompletedIndividualCount(state);
 
@@ -47,6 +54,18 @@ export default function PreparednessPage({ onOpenPrint }: Props) {
         </div>
       </div>
 
+      <TipsBox where="beredskap" />
+
+      <Section title={state.profile.interviewDone ? "Vår profil" : "Kom igång"}>
+        <ProfileSection />
+      </Section>
+
+      {state.profile.interviewDone && (
+        <Section id="viktigast" title="Viktigast just nu">
+          <TopGaps />
+        </Section>
+      )}
+
       <Section title="Vårt hushåll">
         <HouseholdForm />
       </Section>
@@ -62,7 +81,41 @@ export default function PreparednessPage({ onOpenPrint }: Props) {
         </div>
       </Section>
 
-      <Section title="Uppdrag">
+      <Section id="analys" title="Analys av er hemberedskap">
+        <AnalysisSection />
+      </Section>
+
+      <Section id="bostadsanalys" title="Bostadsanalys">
+        <HomeAnalysisSection />
+      </Section>
+
+      {state.customQuests.length > 0 && (
+        <Section title="Uppgifter från analysen">
+          <p className="mb-3 text-ink-soft">Här samlas också uppgifter från planen, övningar och AI-guiden.</p>
+          <div className="space-y-3">
+            {state.customQuests.map((q) => (
+              <div key={q.id}>
+                <QuestCard quest={customQuestToQuest(q)} />
+                <button
+                  type="button"
+                  onClick={() =>
+                    update((s) => ({
+                      ...s,
+                      customQuests: s.customQuests.filter((c) => c.id !== q.id),
+                      completedQuestIds: s.completedQuestIds.filter((id) => id !== q.id),
+                    }))
+                  }
+                  className="mt-1 min-h-11 px-2 text-sm font-medium text-ink-soft underline underline-offset-2"
+                >
+                  Ta bort uppgiften
+                </button>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      <Section id="uppdrag" title="Uppdrag">
         <div className="space-y-8">
           {CATEGORIES.map((cat) => {
             const qs = individualQuests.filter((q) => q.category === cat);
@@ -93,6 +146,10 @@ export default function PreparednessPage({ onOpenPrint }: Props) {
         <PlanEditor />
       </Section>
 
+      <Section id="ova" title="Öva en kris">
+        <ExerciseSection />
+      </Section>
+
       <div className="space-y-3 px-4 pb-10">
         <button
           type="button"
@@ -109,6 +166,21 @@ export default function PreparednessPage({ onOpenPrint }: Props) {
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-sand-300 bg-white font-medium text-ink"
         >
           <RotateCcw size={18} aria-hidden="true" /> Återställ demodata
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (
+              confirm(
+                "Radera ALL sparad data på den här enheten? Profil, förråd, plan, uppgifter, samtycke och AI-läge tas bort och appen laddas om. Det går inte att ångra.",
+              )
+            ) {
+              deleteAllData();
+            }
+          }}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-300 bg-white font-medium text-red-800"
+        >
+          <Trash2 size={18} aria-hidden="true" /> Radera all data
         </button>
       </div>
     </div>

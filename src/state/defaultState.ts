@@ -1,6 +1,9 @@
-import type { AppState } from "../types";
+import type { AppState, GroupPlan, OkayStatus, Profile } from "../types";
 
-/** Fixed first line of "Vår plan" (based on MCF guidance). Never stored, always shown. */
+/**
+ * Suggested first line of "Vår plan". "Vid flyglarm går var och en genast till närmaste skydd" is the group's own
+ * agreement and an AI suggestion, not official advice from MCF or any other authority.
+ */
 export const PLAN_FIXED_LINE =
   "Vid flyglarm går var och en genast till närmaste skydd. Vi letar inte efter varandra.";
 
@@ -17,10 +20,37 @@ export const PLAN_TEMPLATE = [
   "Vem ringer vi?",
   "",
 ].join("\n");
+/** Empty group plan: every field is optional. */
+export const emptyPlan: GroupPlan = {
+  shelterAgreement: "",
+  okayHow: "",
+  networkDown: "",
+  contacts: [],
+  meetingPlace: null,
+  backupPlace: null,
+  ifMeetingUnreachable: "",
+  responsibilities: [],
+  papersLocation: "",
+};
+
+export const emptyOkay: OkayStatus = { me: null, members: {} };
+
+/** Empty profile: every field is optional. */
+export const emptyProfile: Profile = {
+  members: [],
+  floor: "",
+  basement: null,
+  resources: "",
+  medicineNote: "",
+  existingPlans: "",
+  answered: [],
+  skipped: [],
+  interviewDone: false,
+};
 
 /** Starting point for the demo. "Återställ demodata" restores this. */
 export const defaultState: AppState = {
-  version: 1,
+  version: 2,
   household: {
     adults: 1,
     children: 0,
@@ -29,11 +59,18 @@ export const defaultState: AppState = {
     prescriptionMedicine: false,
     privateWell: false,
   },
+  profile: emptyProfile,
+  consent: { sensitive: false, asked: false },
+  customQuests: [],
   dayLocationId: null,
   targetOverrides: {},
   inventory: {},
   householdPlan: PLAN_TEMPLATE,
+  plan: emptyPlan,
+  okay: emptyOkay,
+  phoneBook: {},
   completedQuestIds: [],
   sharedCompetencyIds: [],
   sharedResources: [],
+  dismissedTips: [],
 };

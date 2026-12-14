@@ -3,7 +3,7 @@
 import L from "leaflet";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Briefcase, CalendarDays, GraduationCap, HandHeart, House, Package, Shield, Users } from "lucide-react";
+import { Briefcase, CalendarDays, Flag, GraduationCap, HandHeart, House, MapPinned, Package, Shield, Users } from "lucide-react";
 import type { MapFeature } from "../../types";
 
 function pin(icon: ReactElement, color: string, size: number, extraClass = "", badge?: number): L.DivIcon {
@@ -23,6 +23,8 @@ const DAY_LOCATION = pin(<Briefcase />, "var(--color-forest-400)", 38);
 const GATHERING = pin(<Users />, "var(--color-forest-800)", 40);
 const STORAGE = pin(<Package />, "var(--color-earth)", 38);
 const ACTIVITY = pin(<CalendarDays />, "var(--color-heather)", 38);
+const MEETING = pin(<Flag />, "var(--color-forest-600)", 40);
+const BACKUP = pin(<MapPinned />, "var(--color-forest-400)", 38);
 
 // Markers with a number badge, cached per number.
 const badgeCache = new Map<string, L.DivIcon>();
@@ -82,6 +84,10 @@ export function iconFor(f: MapFeature): L.DivIcon {
       return STORAGE;
     case "activity":
       return ACTIVITY;
+    case "meeting":
+      return MEETING;
+    case "backup":
+      return BACKUP;
     case "resource":
     case "competency":
       return badgeIcon(f.kind, f.badge ?? 0);

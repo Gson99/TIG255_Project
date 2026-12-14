@@ -7,6 +7,7 @@ import { getMapFeatures } from "../logic/mapFeatures";
 import { getAreaSummary } from "../logic/community";
 import { iconFor } from "../components/map/icons";
 import LayerChips, { type LayerOption } from "../components/map/LayerChips";
+import RealShelterMap from "../components/RealShelterMap";
 import { useApp } from "../state/AppStateContext";
 import type { LayerId } from "../types";
 
@@ -20,8 +21,16 @@ const LAYER_OPTIONS: LayerOption[] = [
   { id: "activities", label: "Aktiviteter" },
 ];
 
+type MapMode = "demo" | "real";
+
+const MODES: { id: MapMode; label: string }[] = [
+  { id: "demo", label: "Demoläge" },
+  { id: "real", label: "Riktiga skyddsrum (MCF)" },
+];
+
 export default function MapPage() {
   const { state } = useApp();
+  const [mode, setMode] = useState<MapMode>("demo");
   const [visible, setVisible] = useState<Set<LayerId>>(
     () => new Set(LAYER_OPTIONS.map((o) => o.id)),
   );
@@ -38,9 +47,37 @@ export default function MapPage() {
     });
   }
 
+  const modeSwitch = (
+    <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 pt-2" role="group" aria-label="Kartläge">
+      {MODES.map((m) => (
+        <button
+          key={m.id}
+          type="button"
+          aria-pressed={mode === m.id}
+          onClick={() => setMode(m.id)}
+          className={`min-h-11 shrink-0 rounded-lg border px-4 text-sm font-semibold shadow-sm ${
+            mode === m.id ? "border-slate-shelter bg-slate-shelter text-white" : "border-sand-300 bg-paper text-ink"
+          }`}
+        >
+          {m.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  if (mode === "real") {
+    return (
+      <div className="absolute inset-0 flex flex-col">
+        <div className="z-[1000] bg-paper/95 pb-2 shadow-sm">{modeSwitch}</div>
+        <RealShelterMap />
+      </div>
+    );
+  }
+
   return (
     <div className="absolute inset-0 flex flex-col">
       <div className="z-[1000] bg-paper/95 shadow-sm">
+        {modeSwitch}
         <LayerChips options={LAYER_OPTIONS} visible={visible} onToggle={toggle} />
         <p className="px-4 pb-2 text-sm text-ink-soft" aria-live="polite">
           <span className="font-medium text-forest-800">{places.area.name}:</span> {areaText}
@@ -98,7 +135,7 @@ export default function MapPage() {
         </MapContainer>
 
         <p className="pointer-events-none absolute bottom-6 left-2 z-[1000] rounded-md bg-paper/90 px-2 py-1 text-xs text-ink-soft shadow-sm">
-          Demodata – alla platser är fiktiva
+          Demoläge – alla platser är fiktiva
         </p>
       </div>
     </div>

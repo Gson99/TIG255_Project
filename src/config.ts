@@ -33,3 +33,13 @@ export const OLLAMA_CHECK_TIMEOUT_MS = 2000;
 export const OLLAMA_ANSWER_TIMEOUT_MS = 120000;
 /** Streaming guide answers: abort if no new text arrives for this long. */
 export const OLLAMA_STREAM_IDLE_TIMEOUT_MS = 60000;
+
+/**
+ * Shelters (MCF open data). A usual place with no shelter within this many metres (straight line) is pointed out.
+ * The same value is used by the proactive tips.
+ */
+export const SHELTER_NEAR_RADIUS_METERS = 500;
+/** Margin around the group's places when shelters are fetched, so that the nearest one is not cut off. */
+export const SHELTER_BBOX_MARGIN_METERS = 1500;
+/** Timeout for our own backend /api/shelters before the browser asks MCF directly. */
+export const SHELTER_BACKEND_TIMEOUT_MS = 12000;

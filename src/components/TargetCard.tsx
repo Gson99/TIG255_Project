@@ -21,10 +21,10 @@ export default function TargetCard({ targetId }: { targetId: TargetId }) {
   if (!base || !active) return null;
 
   async function askAi() {
-    if (!ai.model) return;
+    if (!ai.suggestModel) return;
     setPending(true);
     setSuggestion(null);
-    setSuggestion(await suggestTarget(state, targetId, ai.model));
+    setSuggestion(await suggestTarget(state, targetId, ai.suggestModel));
     setPending(false);
   }
 
@@ -65,7 +65,7 @@ export default function TargetCard({ targetId }: { targetId: TargetId }) {
         </button>
       )}
 
-      {ai.status === "online" && (
+      {ai.suggestModel && (
         <button
           type="button"
           onClick={askAi}
