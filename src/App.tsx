@@ -5,6 +5,8 @@ import PreparednessPage from "./pages/PreparednessPage";
 import CommunityPage from "./pages/CommunityPage";
 import GuidePage from "./pages/GuidePage";
 import PrintPage from "./pages/PrintPage";
+import AppearancePage from "./pages/AppearancePage";
+import { AppearanceProvider } from "./state/AppearanceContext";
 import { AppStateProvider } from "./state/AppStateContext";
 import { AiProvider } from "./state/AiContext";
 
@@ -14,6 +16,7 @@ const HASH_TABS: Record<string, TabId> = {
   "#beredskap": "preparedness",
   "#gemenskap": "community",
   "#guide": "guide",
+  "#utseende": "appearance",
 };
 
 export default function App() {
@@ -21,6 +24,7 @@ export default function App() {
   const [printOpen, setPrintOpen] = useState(() => location.hash === "#utskrift");
 
   return (
+    <AppearanceProvider>
     <AppStateProvider>
       <AiProvider>
       {/* Mobile-first: on a wide screen the app is shown as a centered phone-width column. */}
@@ -34,6 +38,7 @@ export default function App() {
               {tab === "preparedness" && <PreparednessPage onOpenPrint={() => setPrintOpen(true)} />}
               {tab === "community" && <CommunityPage />}
               {tab === "guide" && <GuidePage />}
+              {tab === "appearance" && <AppearancePage />}
             </>
           )}
         </main>
@@ -49,5 +54,6 @@ export default function App() {
       </div>
       </AiProvider>
     </AppStateProvider>
+    </AppearanceProvider>
   );
 }

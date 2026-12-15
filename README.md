@@ -15,6 +15,7 @@ Fokus är FÖRE kris. Krisläget från tidigare versioner finns kvar.
 | Karta | Riktiga skyddsrum från MCF för den del av kartan som syns (zooma in om området är för stort), knappen "Visa min position", och närmaste skyddsrum för gruppens platser. |
 | Gemenskap | Vem kan vad i gruppen, vad du själv kan bidra med och hjälp i närområdet, med hänvisning till MCF:s grannsamarbete. Appen har ingen koppling till riktiga grannar: det du markerar sparas bara på enheten. |
 | Guide | Chatt med AI. Lägesväljaren visar vilket AI-läge som används. |
+| Utseende | Tema (ljust, mörkt eller som enheten), färg (skog, hav, ljung, terrakotta), textstorlek, hög kontrast och minskade rörelser. Sparas i LocalStorage under `nara-utseende`. Utskrifter blir alltid ljusa. |
 | Utskrift | Gruppens plan på papper, med telefonnummer. |
 
 Gruppplanen (skydd, hur man säger "jag är okej", kontakter, mötesplatser) finns i Min beredskap och på utskriftssidan.

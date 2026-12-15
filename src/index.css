@@ -40,7 +40,7 @@ body,
 
 body {
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
   color: var(--color-ink);
   background: var(--color-sand-100);
@@ -125,7 +125,7 @@ body {
     gap: 0.5rem;
     border-radius: 0.75rem;
     border: 1px solid var(--color-forest-300);
-    background: white;
+    background: var(--color-white);
     padding: 0 1rem;
     font-weight: 500;
     color: var(--color-forest-800);
@@ -170,4 +170,101 @@ body {
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* ---------- Utseende: färg, mörkt läge, textstorlek, kontrast, rörelser ----------
+   Attributen sätts på <html> av src/logic/appearance.ts. Tailwinds klasser läser färgvariablerna,
+   så när variablerna byts här följer hela appen med. Grundfärgen heter "forest" i koden oavsett vald färg. */
+
+/* Färgskalor (nyans 50–900). Skog är standard och samma som i @theme ovan. */
+html {
+  --p-50: #f1f6f2; --p-100: #dfeae2; --p-200: #bfd5c5; --p-300: #96b9a0; --p-400: #6b977a;
+  --p-500: #4f7d5f; --p-600: #3f6b4f; --p-700: #335640; --p-800: #2a4534; --p-900: #22382b;
+}
+html[data-accent="hav"] {
+  --p-50: #eff5f9; --p-100: #dbe8f1; --p-200: #b8d1e3; --p-300: #8db3cf; --p-400: #6191b6;
+  --p-500: #45769c; --p-600: #375f80; --p-700: #2d4d68; --p-800: #253f55; --p-900: #1e3346;
+}
+html[data-accent="ljung"] {
+  --p-50: #f5f2f8; --p-100: #e9e2f0; --p-200: #d3c5e1; --p-300: #b6a1cc; --p-400: #967bb3;
+  --p-500: #7b5f99; --p-600: #654d80; --p-700: #533f69; --p-800: #443456; --p-900: #382b47;
+}
+html[data-accent="terrakotta"] {
+  --p-50: #fbf3ef; --p-100: #f5e2d8; --p-200: #eac3b1; --p-300: #db9c82; --p-400: #c97757;
+  --p-500: #b05d3d; --p-600: #924b31; --p-700: #773e29; --p-800: #613323; --p-900: #4f2a1d;
+}
+
+/* Ljust läge: skalan används som den är. */
+html[data-accent] {
+  --color-forest-50: var(--p-50); --color-forest-100: var(--p-100); --color-forest-200: var(--p-200);
+  --color-forest-300: var(--p-300); --color-forest-400: var(--p-400); --color-forest-500: var(--p-500);
+  --color-forest-600: var(--p-600); --color-forest-700: var(--p-700); --color-forest-800: var(--p-800);
+  --color-forest-900: var(--p-900);
+}
+
+/* Mörkt läge (bara på skärm, utskrifter blir alltid ljusa). Skalorna vänds: ljusa nyanser blir mörka och
+   tvärtom, så att par som "bg-forest-600 text-white" behåller sin kontrast (ljus knapp, mörk text). */
+@media screen {
+  html[data-theme="dark"] {
+    --surface: #1d2220;
+    --color-forest-50: color-mix(in oklab, var(--p-900) 45%, #121614);
+    --color-forest-100: color-mix(in oklab, var(--p-900) 75%, #121614);
+    --color-forest-200: var(--p-800); --color-forest-300: var(--p-700); --color-forest-400: var(--p-500);
+    --color-forest-500: var(--p-400); --color-forest-600: var(--p-300); --color-forest-700: var(--p-200);
+    --color-forest-800: var(--p-100); --color-forest-900: var(--p-50);
+
+    --color-white: var(--surface);
+    --color-paper: #161a18;
+    --color-sand-100: #101311;
+    --color-sand-200: #2c332f;
+    --color-sand-300: #3d4540;
+    --color-sand-500: #7f8981;
+    --color-ink: #e5e9e6;
+    --color-ink-soft: #a9b2ab;
+
+    --color-amber-50: #2a2112; --color-amber-100: #3a2d14; --color-amber-200: #5e481a;
+    --color-amber-900: #f4dca0; --color-amber-950: #faebc4;
+    --color-sky-50: #13222c; --color-sky-200: #28485d; --color-sky-800: #a8d3ee; --color-sky-900: #c6e3f5;
+    --color-red-50: #2e1616; --color-red-300: #7b3636; --color-red-800: #f2b0b0; --color-red-900: #f7c9c9;
+  }
+
+  /* Kartans popup-rutor och kontroller i mörkt läge. Kartbilden dämpas lite. */
+  html[data-theme="dark"] .leaflet-popup-content-wrapper,
+  html[data-theme="dark"] .leaflet-popup-tip,
+  html[data-theme="dark"] .leaflet-bar a,
+  html[data-theme="dark"] .leaflet-control-attribution {
+    background: var(--surface);
+    color: var(--color-ink);
+  }
+  html[data-theme="dark"] .leaflet-control-attribution a { color: var(--color-forest-700); }
+  html[data-theme="dark"] .leaflet-tile-pane { filter: brightness(0.78) contrast(1.05); }
+}
+
+/* Hög kontrast: mörkare (eller ljusare) text, tydligare kanter. */
+html[data-contrast="high"] {
+  --color-ink: #000;
+  --color-ink-soft: #2b2f2c;
+  --color-sand-200: #8c8473;
+  --color-sand-300: #6f6858;
+}
+@media screen {
+  html[data-theme="dark"][data-contrast="high"] {
+    --color-ink: #fff;
+    --color-ink-soft: #dde3de;
+    --color-sand-200: #8a948d;
+    --color-sand-300: #a3ada5;
+  }
+}
+
+/* Textstorlek: Tailwind räknar i rem, så allt växer med. */
+html[data-text="stor"] { font-size: 112.5%; }
+html[data-text="storst"] { font-size: 125%; }
+
+/* Minska rörelser: inga animationer eller övergångar. */
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
 }

@@ -332,3 +332,11 @@ Sista körning 2026-12-15: `npm run typecheck` utan fel, `npm run build` klar, `
 - 4 nya enhetstester för modellbytet.
 
 **Testat:** `npm run typecheck` utan fel, `npx vitest run`: 29 testfiler, 368 tester gröna. Simulering mot riktiga Gemini: första varvet 10 av 10, därefter tre varv 29 av 30. Reservmodellen räddade 10 anrop där huvudmodellen svarade 503 eller 429. Det enda felet var när båda modellerna var överbelastade samtidigt. Då visar appen "Geminis servrar hos Google är överbelastade just nu".
+
+## 2026-12-15 – Utseende: mörkt läge, färger, textstorlek, kontrast
+
+**Vem:** Olle bad om ett läge där man kan ändra färgerna, mörkt läge "och mer". Claude Code lade till fliken **Utseende** i bottenmenyn med tema (ljust, mörkt, som enheten), fyra färger (skog, hav, ljung, terrakotta), tre textstorlekar, hög kontrast och minskade rörelser.
+
+**Hur det fungerar:** valen sätts som data-attribut på `<html>` (`src/logic/appearance.ts`, `src/state/AppearanceContext.tsx`). CSS:en i `src/index.css` byter färgvariablerna, så alla befintliga Tailwind-klasser följer med utan ändringar i komponenterna. I mörkt läge vänds färgskalorna, så att par som "huvudfärg med vit text" behåller kontrasten. Mörkt läge gäller bara på skärm: utskrifter blir alltid ljusa. Valet sparas i `nara-utseende` och tas bort av "Radera all data". Tema och färg sätts innan appen ritas, så sidan blinkar inte.
+
+**Testat:** `npm run typecheck` utan fel, `npx vitest run`: 30 testfiler, 372 tester gröna (4 nya), `npm run build` klar. Kontrasten är uträknad enligt WCAG för knappar, rubriker, brödtext, varningar och info i alla färger och båda lägena: lägst 6,1:1 (kravet är 4,5:1). **Inte testat:** att klicka igenom i webbläsaren.
