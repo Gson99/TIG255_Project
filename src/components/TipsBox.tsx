@@ -1,56 +1,87 @@
-import { Check, Lightbulb, ListPlus } from "lucide-react";
+import { useId, useState } from "react";
+import { Check, Lightbulb, ListPlus, Loader2, MessageCircleQuestion, RefreshCw } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
+import { useAi } from "../state/AiContext";
+import { useAiTips } from "../state/useAiTips";
 import { addQuestOnce } from "../logic/customQuests";
-import type { PlaceShelterInfo } from "../logic/groupShelters";
-import { dismissTip, proactiveTips, restoreTips, tipsFor, type ProactiveTip, type TipAction, type TipWhere } from "../logic/proactiveTips";
+import { answerTipQuestion, dismissTip, KIND_LABEL, questFromTip, restoreTips, tipsFor, type AiTip, type TipWhere } from "../logic/aiTips";
+import AiTag from "./ui/AiTag";
 import SourceLabelTag from "./ui/SourceLabelTag";
 
-function ActionButton({ action }: { action: TipAction }) {
-  const { state, update } = useApp();
-  if (action.kind === "scroll") {
-    return (
-      <button type="button" onClick={() => document.getElementById(action.targetId)?.scrollIntoView({ behavior: "smooth" })} className="btn-secondary">
-        {action.label}
-      </button>
-    );
-  }
-  const added = state.customQuests.some((q) => q.id === action.quest.id);
+function QuestionForm({ tip }: { tip: AiTip }) {
+  const { update } = useApp();
+  const id = useId();
+  const [answer, setAnswer] = useState("");
   return (
-    <button
-      type="button"
-      disabled={added}
-      onClick={() => update((s) => ({ ...s, customQuests: addQuestOnce(s.customQuests, action.quest) }))}
-      className="btn-secondary disabled:opacity-60"
+    <form
+      className="mt-2 flex gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        update((s) => answerTipQuestion(s, tip, answer));
+      }}
     >
-      {added ? <Check size={16} aria-hidden="true" /> : <ListPlus size={16} aria-hidden="true" />} {added ? "Uppgift tillagd" : action.label}
-    </button>
+      <label htmlFor={id} className="sr-only">
+        Ditt svar
+      </label>
+      <input
+        id={id}
+        value={answer}
+        onChange={(e) => setAnswer(e.target.value)}
+        placeholder="Ditt svar"
+        className="min-h-11 flex-1 rounded-lg border border-sand-300 bg-white px-3"
+      />
+      <button type="submit" disabled={!answer.trim()} className="btn-secondary disabled:opacity-60">
+        Spara
+      </button>
+    </form>
   );
 }
 
-function TipCard({ tip }: { tip: ProactiveTip }) {
-  const { update } = useApp();
+function TipCard({ tip }: { tip: AiTip }) {
+  const { state, update } = useApp();
+  const quest = questFromTip(tip);
+  const added = state.customQuests.some((q) => q.id === quest.id);
+  const isQuestion = tip.kind === "fraga";
   return (
-    <li className="rounded-xl border border-sand-200 bg-white p-3">
+    <li className={`rounded-xl border p-3 ${isQuestion ? "border-sky-200 bg-sky-50/70" : "border-sand-200 bg-white"}`}>
       <div className="flex items-start justify-between gap-2">
-        <p className="font-medium">{tip.text}</p>
-        <SourceLabelTag label={tip.label} />
+        <div>
+          <p className="flex items-center gap-1 text-xs font-medium text-ink-soft">
+            {isQuestion && <MessageCircleQuestion size={14} aria-hidden="true" />} {KIND_LABEL[tip.kind]}
+          </p>
+          <p className="font-medium">{tip.title}</p>
+        </div>
+        <SourceLabelTag label={tip.source} />
       </div>
-      <details className="mt-2 rounded-lg bg-sand-100 px-3 py-2">
-        <summary className="min-h-8 cursor-pointer text-sm font-medium">Varför?</summary>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
-          {tip.why.map((w) => (
-            <li key={w}>{w}</li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs text-ink-soft">Källa: {tip.source}</p>
-        {tip.label === "Ready Together" && (
-          <p className="mt-1 text-xs text-ink-soft">Ready Together är en brittisk källa. Appen visar en sammanfattning, inte ordagranna citat.</p>
-        )}
-      </details>
+      <p className="mt-1 text-sm">{tip.text}</p>
+      {isQuestion ? (
+        <>
+          <QuestionForm tip={tip} />
+          <p className="mt-1 text-xs text-ink-soft">Svaret sparas i er profil på den här enheten. AI:n använder det för nästa tips.</p>
+        </>
+      ) : (
+        tip.why && (
+          <details className="mt-2 rounded-lg bg-sand-100 px-3 py-2">
+            <summary className="min-h-8 cursor-pointer text-sm font-medium">Varför?</summary>
+            <p className="mt-2 text-sm">{tip.why}</p>
+            <p className="mt-2 text-xs text-ink-soft">
+              Källa: {tip.source}
+              {tip.section ? ` · ${tip.section}` : ""}
+            </p>
+          </details>
+        )
+      )}
       <div className="mt-2 flex flex-wrap gap-2">
-        {tip.actions.map((a) => (
-          <ActionButton key={a.label} action={a} />
-        ))}
+        {!isQuestion && (
+          <button
+            type="button"
+            disabled={added}
+            onClick={() => update((s) => ({ ...s, customQuests: addQuestOnce(s.customQuests, quest) }))}
+            className="btn-secondary disabled:opacity-60"
+          >
+            {added ? <Check size={16} aria-hidden="true" /> : <ListPlus size={16} aria-hidden="true" />} {added ? "Uppgift tillagd" : "Gör till uppgift"}
+          </button>
+        )}
         <button type="button" onClick={() => update((s) => dismissTip(s, tip.id))} className="min-h-11 px-3 text-sm font-medium text-ink-soft underline underline-offset-2">
           Inte nu
         </button>
@@ -61,38 +92,70 @@ function TipCard({ tip }: { tip: ProactiveTip }) {
 
 type Props = {
   where: TipWhere;
-  /** Nearest shelter per place, only for real shelter data (null or missing = no shelter tips). */
-  shelterInfo?: PlaceShelterInfo[] | null;
   /** No outer padding (when the box sits inside a padded panel). */
   compact?: boolean;
 };
 
-/** Proactive tips for one view (spec 6). Simulated: the app's own rules. At most a few at a time, each with "Varför?" and "Inte nu". */
-export default function TipsBox({ where, shelterInfo = null, compact = false }: Props) {
+/**
+ * Proactive tips and questions from the AI (spec 6). They come automatically, without the user asking, and are
+ * fetched again when the group's data changes. Each tip has "Varför?", its source and "Inte nu".
+ */
+export default function TipsBox({ where, compact = false }: Props) {
   const { state, update } = useApp();
-  const tips = tipsFor(proactiveTips(state, shelterInfo), where);
-  if (tips.length === 0 && state.dismissedTips.length === 0) return null;
+  const ai = useAi();
+  const { tips: t, refresh } = useAiTips();
+  const result = t.status === "ok" ? t.result : t.status === "loading" || t.status === "error" ? t.previous : null;
+  const shown = result ? tipsFor(result.tips, where, state.dismissedTips) : [];
 
   return (
-    <section aria-labelledby={tips.length > 0 ? `tips-${where}-h` : undefined} className={compact ? "" : "px-4 pb-8"}>
-      {tips.length > 0 && (
-        <>
-          <h2 id={`tips-${where}-h`} className="mb-2 flex items-center gap-2 text-xl font-semibold text-forest-800">
-        <Lightbulb size={20} aria-hidden="true" /> Tips
-        <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs font-normal text-ink">Simulerat: appens egna regler</span>
+    <section aria-labelledby={`tips-${where}-h`} className={compact ? "" : "px-4 pb-8"}>
+      <h2 id={`tips-${where}-h`} className="mb-2 flex items-center gap-2 text-xl font-semibold text-forest-800">
+        <Lightbulb size={20} aria-hidden="true" /> Tips från AI:n
+        <AiTag label="AI" />
       </h2>
-          <ul className="space-y-2">
-          {tips.map((t) => (
-            <TipCard key={t.id} tip={t} />
+      <div aria-live="polite" className="space-y-2">
+        {t.status === "no-ai" && ai.status !== "checking" && (
+          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
+            Tipsen kommer från AI:n via servern ({ai.serverName}, eller Llama lokalt utan internet). Ingen sådan AI är ansluten just nu.
+          </p>
+        )}
+        {t.status === "loading" && (
+          <p className="flex items-center gap-2 text-sm text-ink-soft">
+            <Loader2 size={16} className="animate-spin" aria-hidden="true" /> AI:n tittar på er beredskap …
+          </p>
+        )}
+        {t.status === "error" && (
+          <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950" role="alert">
+            <p>{t.message}</p>
+            <button type="button" onClick={refresh} className="btn-secondary mt-2 inline-flex items-center gap-1">
+              <RefreshCw size={16} aria-hidden="true" /> Försök igen
+            </button>
+          </div>
+        )}
+        {t.status === "ok" && shown.length === 0 && <p className="text-sm text-ink-soft">Inga nya tips här just nu.</p>}
+      </div>
+      {shown.length > 0 && (
+        <ul className="mt-2 space-y-2">
+          {shown.map((tip) => (
+            <TipCard key={tip.id} tip={tip} />
           ))}
-          </ul>
-        </>
+        </ul>
       )}
-      {state.dismissedTips.length > 0 && (
-        <button type="button" onClick={() => update(restoreTips)} className="mt-1 min-h-11 px-1 text-sm text-ink-soft underline underline-offset-2">
-          Visa avfärdade tips igen
-        </button>
+      {result && result.sources.length > 0 && (
+        <p className="mt-2 text-xs text-ink-soft">Baserat på: {[...new Set(result.sources.map((s) => s.label))].join(", ")}</p>
       )}
+      <div className="mt-1 flex flex-wrap gap-2">
+        {t.status === "ok" && (
+          <button type="button" onClick={refresh} className="min-h-11 px-1 text-sm text-ink-soft underline underline-offset-2">
+            Nya tips
+          </button>
+        )}
+        {state.dismissedTips.length > 0 && (
+          <button type="button" onClick={() => update(restoreTips)} className="min-h-11 px-1 text-sm text-ink-soft underline underline-offset-2">
+            Visa avfärdade tips igen
+          </button>
+        )}
+      </div>
     </section>
   );
 }

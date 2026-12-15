@@ -2,7 +2,6 @@ import { ArrowLeft, Printer } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useGroupShelters } from "../state/useGroupShelters";
 import { formatAmount, getActiveTarget, getBaseTarget, TARGET_IDS, TARGET_LABELS } from "../logic/targets";
-import { getGatheringPoint } from "../logic/community";
 import { buildPrintData } from "../logic/printData";
 import type { TargetSource } from "../types";
 
@@ -15,7 +14,6 @@ export default function PrintPage({ onBack }: { onBack: () => void }) {
   const { state, update } = useApp();
   useGroupShelters(state, true); // fetches shelters for the group's places; the page updates when they arrive
   const data = buildPrintData(state);
-  const gathering = getGatheringPoint(state);
 
   function setPhone(id: string, field: "name" | "phone", value: string) {
     update((s) => ({
@@ -40,7 +38,7 @@ export default function PrintPage({ onBack }: { onBack: () => void }) {
       </div>
 
       <h1 className="text-2xl font-bold">Vår beredskapsplan</h1>
-      <p className="text-sm text-ink-soft">Utskriven från Nära. Alla platser är fiktiva demodata.</p>
+      <p className="text-sm text-ink-soft">Utskriven från Nära.</p>
       <p className="mt-2 rounded-lg bg-sand-100 p-2 text-sm print:border print:border-ink/30 print:bg-white">
         Varför på papper? {data.reasonForPaper}
       </p>
@@ -122,15 +120,6 @@ export default function PrintPage({ onBack }: { onBack: () => void }) {
       </ul>
       <p className="mt-1 text-sm">Du tillhör inget särskilt skyddsrum – gå till det som är närmast där du är.</p>
       <p className="mt-1 text-xs text-ink-soft">{data.shelterSource}</p>
-
-      {gathering && (
-        <>
-          <h2 className="print-h2">Grannskapets samlingsplats</h2>
-          <p className="text-sm">
-            {gathering.name}. {gathering.description}
-          </p>
-        </>
-      )}
 
       <h2 className="print-h2">Våra mål för en vecka</h2>
       <table className="w-full text-left text-sm">

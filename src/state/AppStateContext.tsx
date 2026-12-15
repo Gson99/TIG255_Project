@@ -6,7 +6,6 @@ import { clearAllStoredData, loadState, saveState } from "./storage";
 
 type AppActions = {
   updateHousehold: (patch: Partial<Household>) => void;
-  setDayLocation: (id: string | null) => void;
   setTargetOverride: (id: TargetId, override: TargetOverride | null) => void;
   setInventory: (id: TargetId, value: number | null) => void;
   setPlan: (text: string) => void;
@@ -44,7 +43,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     updateHousehold: (patch) =>
       setState((s) => ({ ...s, household: { ...s.household, ...patch } })),
 
-    setDayLocation: (id) => setState((s) => ({ ...s, dayLocationId: id })),
 
     setTargetOverride: (id, override) =>
       setState((s) => {

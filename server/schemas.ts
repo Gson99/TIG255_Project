@@ -108,6 +108,29 @@ export const bostadSchema = obj({
   forbehall: text("Vägledning, inte garanti."),
 });
 
+/** Proaktiva tips och frågor (uppgiften "tips"). */
+export const tipsSchema = obj({
+  tips: list(
+    obj({
+      kategori: {
+        type: "string",
+        enum: ["skydd", "ta-sig", "kop", "plan", "fraga"],
+        description: "skydd = säkra platser och skyddsrum, ta-sig = hur man tar sig dit i en kris, kop = resurser att skaffa före en kris, plan = planering i gruppen, fraga = en fråga om information som saknas.",
+      },
+      titel: text("Kort rubrik, högst 8 ord."),
+      text: text("Själva tipset eller frågan, högst 2 meningar."),
+      varfor: text("Varför tipset gäller just den här gruppen, utifrån deras data."),
+      kalla: KALLA,
+      kalla_avsnitt: text("Avsnitt i kunskapsbasen, till exempel Vatten. Tom om AI-förslag."),
+      sparas_i: {
+        type: "string",
+        enum: ["resurser", "planer", ""],
+        description: "Bara för kategori fraga: resurser om frågan gäller saker gruppen har, planer om den gäller planer. Annars tom.",
+      },
+    }),
+  ),
+});
+
 export interface StructuredTask {
   schema: JsonSchema;
   instruktion: string;
@@ -122,4 +145,11 @@ export const STRUCTURED_TASKS: Record<string, StructuredTask> = {
   ovning: { schema: ovningSchema, instruktion: "Analysera gruppens svar på övningen." },
   "vem-kan-vad": { schema: vemKanVadSchema, instruktion: "Sammanställ vem som kan och har vad i gruppen." },
   bostad: { schema: bostadSchema, instruktion: "Analysera bostaden. Det är vägledning, inte en garanti." },
+  tips: {
+    schema: tipsSchema,
+    instruktion:
+      "Ge gruppen 3 till 5 proaktiva tips utan att de har frågat, och 1 till 2 frågor (kategori fraga) om viktig information som saknas i profilen, till exempel vilka resurser familjen har hemma. " +
+      "Tipsen ska gälla: säkra platser och närmaste skyddsrum för gruppens platser (bara avstånd som finns i kartdatan), hur man tar sig dit i en kris, vilka resurser de bör skaffa före en kris jämfört med det de redan har, och vad de bör planera. " +
+      "Väg in både det som är bra och det som är dåligt i gruppens läge. Ge bara råd som stöds av kunskapsbasen; annars kalla AI-förslag. Hitta aldrig på skyddsrum, avstånd eller platser.",
+  },
 };

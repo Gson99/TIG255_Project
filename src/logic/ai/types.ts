@@ -1,7 +1,8 @@
 // Shared types for the AI adapters (one interface for all modes).
 import type { AppState } from "../../types";
 
-export type AiMode = "simulated" | "ollama" | "claude" | "artifact";
+/** "none" = no AI is connected. The app then says so; it never makes up answers. */
+export type AiMode = "none" | "ollama" | "server";
 
 /** A source shown under an AI answer. Covers both local knowledge entries and backend sources. */
 export type AiSource = { label: string; url?: string };
@@ -30,7 +31,7 @@ export type AiProposal = {
 
 export type AiErrorCode = "no_key" | "refusal" | "api_error" | "bad_request" | "network";
 
-/** Thrown by adapters. "refusal" is shown as-is; everything else triggers the simulated fallback. */
+/** Thrown by adapters. "refusal" is shown as-is; everything else is shown as an error message. */
 export class AiError extends Error {
   code: AiErrorCode;
   constructor(code: AiErrorCode, message: string) {
@@ -54,8 +55,8 @@ export type AiAnswer = {
   text: string;
   sources: AiSource[];
   proposals: AiProposal[];
-  /** "ai" = from a language model, "simulated" = rule-based guide. */
-  origin: "ai" | "simulated";
+  /** "ai" = from a language model, "error" = the AI could not answer (the text says why). */
+  origin: "ai" | "error";
   /** Swedish notice shown above the answer, e.g. when a fallback was used. */
   note?: string;
   /** True when the model refused; the text is then the backend's message, not an answer. */
@@ -66,7 +67,7 @@ export type StructuredResult = { data: unknown; sources: AiSource[] };
 
 export type AiAdapter = {
   mode: AiMode;
-  /** Short Swedish label for the mode, e.g. "Simulerad AI". */
+  /** Short Swedish label for the mode, e.g. "Ollama". */
   label: string;
   /** onText receives the full text so far each time more text arrives. Throws AiError on failure. */
   chat(req: AiRequest, onText: (textSoFar: string) => void): Promise<AiAnswer>;

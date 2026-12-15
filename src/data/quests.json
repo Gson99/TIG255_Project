@@ -147,12 +147,12 @@
     "scope": "individual",
     "category": "Kunskap och planering",
     "title": "Hitta närmaste skyddsrum – hemma och dagtid",
-    "description": "Välj var du brukar vara på dagen och se vilket skyddsrum som ligger närmast – både hemma och där.",
+    "description": "Välj var ni brukar vara (hem, jobb, skola) och se vilket riktigt skyddsrum från MCF som ligger närmast varje plats.",
     "why": "Du tillhör inget särskilt skyddsrum. Vid flyglarm ska du omedelbart bege dig till närmaste skyddsrum eller annat skyddande utrymme, som källare, tunnel eller tunnelbanestation.",
     "sourceType": "mcf",
     "sourceTitle": "Bra att veta om skyddsrum – MCF",
     "sourceUrl": "https://www.mcf.se/sv/rad-till-privatpersoner/skyddsrum-utrymning-och-varningssystem/bra-att-veta-om-skyddsrum/",
-    "mapEffect": "Markerar närmaste skyddsrum till ditt hem och din dagtidsplats.",
+    "mapEffect": "Kartan visar närmaste skyddsrum till varje plats ni har valt.",
     "action": "dayLocation"
   },
   {

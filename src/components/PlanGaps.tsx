@@ -67,7 +67,7 @@ function GapItem({ gap }: { gap: PlanGap }) {
   );
 }
 
-/** Gaps in the plan. The app's own rules (planGaps) always; Claude's review on request in Claude mode. */
+/** Gaps in the plan. The app's own rules (planGaps) always; the AI's review on request in server mode. */
 export default function PlanGaps() {
   const { state, update } = useApp();
   const ai = useAi();
@@ -89,11 +89,11 @@ export default function PlanGaps() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="rounded-full bg-sand-100 px-2 py-0.5">Simulerat: appens egna regler, ingen AI</span>
-        {ai.mode === "claude" && (
+        <span className="rounded-full bg-sand-100 px-2 py-0.5">Appens kontroll av planen, ingen AI</span>
+        {ai.mode === "server" && (
           <button type="button" onClick={review} disabled={busy} className="btn-secondary">
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-            {busy ? "Granskar …" : "Be Claude granska planen"}
+            {busy ? "Granskar …" : `Be ${ai.serverName} granska planen`}
           </button>
         )}
       </div>
@@ -106,7 +106,7 @@ export default function PlanGaps() {
 
       {result?.review && (
         <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3">
-          <AiTag label="Claudes genomgång" />
+          <AiTag label={`${ai.serverName}s genomgång`} />
           {result.review.gaps.length > 0 && (
             <div>
               <p className="text-sm font-medium">Luckor</p>
@@ -138,7 +138,7 @@ export default function PlanGaps() {
               }}
               onReject={() => setResult(null)}
             >
-              <p className="font-medium">Claudes utkast fyller bara i tomma fält. Det ni redan skrivit ändras inte.</p>
+              <p className="font-medium">{ai.serverName}s utkast fyller bara i tomma fält. Det ni redan skrivit ändras inte.</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
                 {draft.applied.map((l) => (
                   <li key={l}>{l}</li>
@@ -151,7 +151,7 @@ export default function PlanGaps() {
       )}
 
       {gaps.length === 0 ? (
-        <p className="rounded-2xl bg-forest-50 p-4 text-forest-900">Inga luckor hittades i planen. Gå gärna igenom den tillsammans och öva i Öva en kris.</p>
+        <p className="rounded-2xl bg-forest-50 p-4 text-forest-900">Inga luckor hittades i planen. Gå gärna igenom den tillsammans och öva i Öva en kris längre ner.</p>
       ) : (
         <ul className="space-y-2">
           {gaps.map((g) => (

@@ -1,4 +1,4 @@
-// Home analysis (spec 4.7): rule-based guidance from the form fields, and the parser for Claude's answer (task "bostad").
+// Home analysis (spec 4.7): rule-based guidance from the form fields, and the parser for the AI's answer (task "bostad").
 // It is guidance, not a guarantee. The texts never say that something is "säkert" (safe).
 import type { CustomQuest, HousingType } from "../types";
 
@@ -24,81 +24,11 @@ export type HomeAnalysis = {
   actions: HomeAction[];
   notSeen: string[];
   disclaimer: string;
-  origin: "ai" | "simulated";
+  origin: "ai" | "rules";
 };
 
 export const HOME_DISCLAIMER = "Detta är vägledning, inte en garanti.";
-export const SIMULATED_NOTE =
-  "Bilderna analyseras bara i Claude-läge. Detta är allmän vägledning från MCF utifrån dina svar.";
-
-const MCF_SOURCES = "MCF: Utomhusvarning och flyglarm, Brandsäkerhet och Värme";
-
-/** First whole number in the floors field, or null. */
-function floorCount(floors: string): number | null {
-  const m = floors.match(/\d+/);
-  const n = m ? Number(m[0]) : NaN;
-  return Number.isInteger(n) && n >= 1 && n <= 20 ? n : null;
-}
-
-/** Rule-based guidance from the form. Never interprets pictures. */
-export function simulatedHomeGuidance(form: HomeForm): HomeAnalysis {
-  const windows = form.windows.trim();
-  const floors = floorCount(form.floors);
-
-  const risks: string[] = [
-    "Bostaden kan bli kall snabbt vid strömavbrott på vintern (MCF, Värme).",
-    "Utan brandvarnare, brandsläckare och brandfilt är det svårare att hantera en brand (MCF, Brandsäkerhet).",
-  ];
-  if (windows) risks.push("Rum med fönster kan ge sämre skydd än rum utan fönster (MCF).");
-
-  const rooms: HomeRoom[] = [
-    {
-      room: "Ett rum utan fönster inomhus",
-      reason:
-        "MCF: inomhus är bättre än utomhus, helst i ett rum utan fönster. Ett sådant rum kan ge bättre skydd, men appen kan inte veta vilket rum hos er som passar.",
-    },
-  ];
-  if (form.basement === "ja") {
-    rooms.push({
-      room: "Källaren",
-      reason: "Källaren kan ge bättre skydd, men appen kan inte bedöma den. MCF nämner källare som en möjlig skyddad plats vid flyglarm.",
-    });
-  }
-
-  const actions: HomeAction[] = [
-    {
-      action:
-        floors && floors > 1
-          ? `Sätt upp en brandvarnare på varje våning (ni har ${floors} våningar) och kontrollera att de fungerar.`
-          : "Sätt upp en brandvarnare på varje våning och kontrollera att den fungerar.",
-      source: "MCF",
-    },
-    { action: "Ha en brandsläckare och en brandfilt hemma, och se till att alla vet var de finns.", source: "MCF" },
-    {
-      action: "Välj ett rum som värmerum vid strömavbrott, häng filtar för fönstren och vädra regelbundet.",
-      source: "MCF",
-    },
-  ];
-
-  const notSeen = [
-    "Byggnadens konstruktion och hur väl den skyddar. Det kan appen inte bedöma.",
-    "Hur rummen faktiskt ser ut: bilderna tolkas inte i det här läget.",
-  ];
-  if (form.basement === "vet ej") notSeen.push("Om det finns en källare. Ta reda på det, till exempel hos hyresvärden eller föreningen.");
-  if (windows) notSeen.push(`Fönstrens storlek och skick. Du har angett: ${windows}.`);
-
-  return {
-    summary: `Allmän vägledning för ${form.housing} utifrån dina svar. ${MCF_SOURCES}.`,
-    risks,
-    rooms,
-    actions,
-    notSeen,
-    disclaimer: HOME_DISCLAIMER,
-    origin: "simulated",
-  };
-}
-
-/** What is sent to Claude besides the pictures (task "bostad"). Only the form fields. */
+/** What is sent to the AI besides the pictures (task "bostad"). Only the form fields. */
 export function homeInput(form: HomeForm): Record<string, string> {
   return {
     uppgift:
@@ -110,7 +40,7 @@ export function homeInput(form: HomeForm): Record<string, string> {
   };
 }
 
-// ---------- Claude's answer ----------
+// ---------- the AI's answer ----------
 
 const SOURCES: ActionSource[] = ["MCF", "Ready Together", "AI-förslag"];
 
@@ -142,7 +72,7 @@ export function claimsSafe(text: string): boolean {
 }
 
 /**
- * Checks Claude's answer against the schema (server/schemas.ts "bostad").
+ * Checks the AI's answer against the schema (server/schemas.ts "bostad").
  * Returns null if something is missing or wrong, or if a text claims that something is "säkert" -
  * the caller then shows the rule-based guidance. The disclaimer is always the app's own.
  */

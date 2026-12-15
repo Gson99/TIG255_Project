@@ -1,26 +1,25 @@
-// Runs the home analysis: in Claude mode with pictures, otherwise (or on failure) the rule-based guidance with a notice.
-// Pictures are only passed through here in memory. Nothing is saved.
+// Runs the home analysis with the AI (text answers and, after consent, pictures). There is no made-up fallback:
+// if the AI cannot answer, the caller shows the error. Pictures are only passed through here in memory. Nothing is saved.
 import type { AppState } from "../types";
-import { buildClaudeContext } from "./ai/context";
+import { buildServerContext } from "./ai/context";
 import { AiError, type AiAdapter, type AiSource } from "./ai/types";
-import { homeInput, parseAiHome, simulatedHomeGuidance, SIMULATED_NOTE, type HomeAnalysis, type HomeForm } from "./homeGuidance";
+import { homeInput, parseAiHome, type HomeAnalysis, type HomeForm } from "./homeGuidance";
 import type { HomeImage } from "./homeImages";
 
-export type HomeResult = { analysis: HomeAnalysis; sources: AiSource[]; note?: string };
+export type HomeResult = { analysis: HomeAnalysis | null; sources: AiSource[]; error?: string };
 
-const FALLBACK = "visar allmän vägledning från MCF utifrån dina svar i stället.";
+export const NO_AI_HOME = "Bostadsanalysen görs av AI:n via servern. Ingen sådan AI är ansluten just nu.";
 
 export async function runHomeAnalysis(adapter: AiAdapter, state: AppState, form: HomeForm, images: HomeImage[]): Promise<HomeResult> {
-  const own = simulatedHomeGuidance(form);
-  if (adapter.mode !== "claude") return { analysis: own, sources: [], note: SIMULATED_NOTE };
+  if (adapter.mode !== "server") return { analysis: null, sources: [], error: NO_AI_HOME };
   try {
-    const res = await adapter.structured("bostad", "bostadsanalys", { ...homeInput(form), bilder: images }, buildClaudeContext(state, "bostadsanalys"));
-    if (!res) return { analysis: own, sources: [], note: SIMULATED_NOTE };
+    const res = await adapter.structured("bostad", "bostadsanalys", { ...homeInput(form), bilder: images }, buildServerContext(state, "bostadsanalys"));
+    if (!res) return { analysis: null, sources: [], error: NO_AI_HOME };
     const analysis = parseAiHome(res.data);
-    if (!analysis) return { analysis: own, sources: [], note: `AI:ns svar kunde inte användas – ${FALLBACK} ${SIMULATED_NOTE}` };
+    if (!analysis) return { analysis: null, sources: [], error: "AI:ns svar hade fel format. Försök igen." };
     return { analysis, sources: res.sources };
   } catch (e) {
-    const why = e instanceof AiError && e.code === "refusal" ? `${e.message} Nu ${FALLBACK}` : `Claude kunde inte nås – ${FALLBACK}`;
-    return { analysis: own, sources: [], note: `${why.charAt(0).toUpperCase()}${why.slice(1)} ${SIMULATED_NOTE}` };
+    if (e instanceof AiError && e.code === "refusal") return { analysis: null, sources: [], error: e.message };
+    return { analysis: null, sources: [], error: `AI:n kunde inte svara just nu: ${e instanceof Error ? e.message : "okänt fel"}` };
   }
 }

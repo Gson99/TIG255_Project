@@ -17,8 +17,8 @@ export type Shelter = {
   dataDate: string | null;
 };
 
-/** "mcf" = real data from MCF. "exempel" = made-up example data, NOT real shelters. */
-export type ShelterSource = "mcf" | "exempel";
+/** Always "mcf": the app only shows real shelters from MCF, never made-up ones. */
+export type ShelterSource = "mcf";
 
 export type ShelterResponse = {
   source: ShelterSource;
@@ -33,9 +33,8 @@ export const MAX_BBOX_DEGREES = 0.2;
 const SWEDEN: Bbox = [10, 55, 25, 70];
 
 export const MCF_SOURCE_LABEL = "MCF, öppna data om skyddsrum";
-export const EXAMPLE_SOURCE_LABEL = "Exempeldata – inte riktiga skyddsrum";
-export const EXAMPLE_NOTE =
-  "Det här är exempeldata, inte riktiga skyddsrum. Riktiga uppgifter från MCF kunde inte hämtas just nu.";
+/** Shown when MCF could not be reached. No made-up shelters are shown instead. */
+export const SHELTER_ERROR_TEXT = "Skyddsrummen kunde inte hämtas från MCF just nu. Försök igen om en stund.";
 
 // ---------- Distance ----------
 
@@ -225,39 +224,8 @@ export function bboxesAround(points: { lat: number; lng: number }[], marginMeter
   return boxes.map(roundBbox);
 }
 
-// ---------- Example data (used only when the real data cannot be fetched) ----------
-
-// Offsets in metres from the centre of the box: east, north.
-const EXAMPLE_OFFSETS: [number, number][] = [
-  [150, -200],
-  [-400, 300],
-  [700, 100],
-  [-900, -600],
-  [1200, 800],
-  [-1300, 900],
-];
-
-/** Made-up shelters around the middle of the box. The ids start with "exempel-" and the capacity is invented. */
-export function exampleShelters(bbox: Bbox): Shelter[] {
-  const c = bboxCenter(bbox);
-  const mPerLng = METERS_PER_DEGREE_LAT * Math.cos((c.lat * Math.PI) / 180);
-  return EXAMPLE_OFFSETS.map(([east, north], i) => ({
-    id: `exempel-${i + 1}`,
-    lat: c.lat + north / METERS_PER_DEGREE_LAT,
-    lng: c.lng + east / mPerLng,
-    capacity: 50 + i * 25,
-    description: "Exempeldata",
-    dataDate: null,
-  }));
-}
-
-export function exampleResponse(bbox: Bbox, now: Date = new Date()): ShelterResponse {
-  return { source: "exempel", fetchedAt: now.toISOString(), shelters: exampleShelters(bbox), note: EXAMPLE_NOTE };
-}
-
-/** Text such as "MCF, öppna data om skyddsrum (uppgifter från 2026-12-13)" or "Exempeldata – inte riktiga skyddsrum". */
-export function sourceText(r: Pick<ShelterResponse, "source" | "fetchedAt" | "shelters">): string {
-  if (r.source === "exempel") return EXAMPLE_SOURCE_LABEL;
+/** Text such as "MCF, öppna data om skyddsrum (uppgifter från 2026-12-13)". */
+export function sourceText(r: Pick<ShelterResponse, "fetchedAt" | "shelters">): string {
   const dates = r.shelters.map((s) => s.dataDate).filter((d): d is string => d !== null);
   const latest = dates.length > 0 ? dates.reduce((a, b) => (a > b ? a : b)) : r.fetchedAt.slice(0, 10);
   return `${MCF_SOURCE_LABEL} (uppgifter från ${latest})`;

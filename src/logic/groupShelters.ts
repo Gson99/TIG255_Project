@@ -91,10 +91,9 @@ export function missingText(info: PlaceShelterInfo, radiusMeters: number = SHELT
  * places (they are address-like) and not the shelters' positions or property designations, which would reveal
  * about where the person is. The members' names and place descriptions are already part of the profile.
  */
-export function shelterAiContext(infos: PlaceShelterInfo[], set: Pick<ShelterResponse, "source" | "fetchedAt" | "shelters">, radiusMeters: number = SHELTER_NEAR_RADIUS_METERS) {
+export function shelterAiContext(infos: PlaceShelterInfo[], set: Pick<ShelterResponse, "fetchedAt" | "shelters">, radiusMeters: number = SHELTER_NEAR_RADIUS_METERS) {
   return {
     kalla: sourceText(set),
-    ...(set.source === "exempel" ? { varning: "Exempeldata. Det är inte riktiga skyddsrum." } : {}),
     avstand_ar: "fågelvägen, inte gångavstånd",
     paminnelse: SHELTER_REMINDER,
     obs: SHELTER_USE_NOTE,
@@ -111,30 +110,4 @@ export function shelterAiContext(infos: PlaceShelterInfo[], set: Pick<ShelterRes
       inget_skyddsrum_inom_meter: i.missing ? radiusMeters : null,
     })),
   };
-}
-
-// ---------- Simulated answer ----------
-
-/** Rule-based answer for questions about shelters. `infos` is empty if no place has a point on the map. */
-export function simulatedShelterAnswer(infos: PlaceShelterInfo[], set: ShelterResponse | null, radiusMeters: number = SHELTER_NEAR_RADIUS_METERS): string {
-  const parts: string[] = [];
-  if (infos.length === 0 || set === null) {
-    parts.push(
-      "Jag vet inte var era vanliga platser ligger än. Lägg till en plats på kartan för varje gruppmedlem (Min beredskap, Gruppmedlemmar, Välj på kartan) så visar jag närmaste skyddsrum för var och en.",
-    );
-  } else {
-    if (set.source === "exempel") parts.push("OBS: Exempeldata – inte riktiga skyddsrum. Riktiga uppgifter från MCF kunde inte hämtas.");
-    parts.push("Närmaste skyddsrum:");
-    for (const info of infos) parts.push(`- ${placeTitle(info.place)}: ${nearestText(info)}.`);
-    const missing = placesWithoutShelter(infos);
-    if (missing.length > 0) {
-      parts.push(`OBS, inget skyddsrum närmare än ${radiusMeters} meter fågelvägen: ${missing.map((m) => placeTitle(m.place)).join(", ")}. Prata om vad ni gör där, till exempel vilket annat skyddande utrymme som finns.`);
-    }
-    parts.push(`${DISTANCE_NOTE} Källa: ${sourceText(set)}.`);
-  }
-  parts.push(SHELTER_REMINDER);
-  parts.push(SHELTER_CONTENT_NOTE);
-  parts.push(`Ta med till skyddsrummet (ett urval enligt MCF): ${SHELTER_BRING_LIST}.`);
-  parts.push(SHELTER_USE_NOTE);
-  return parts.join("\n\n");
 }

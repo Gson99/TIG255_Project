@@ -7,7 +7,7 @@ import { runAiAnalysis, type AiAnalysisResult } from "../logic/analysisRunner";
 import AiTag from "./ui/AiTag";
 import GapCard from "./GapCard";
 
-/** Full analysis: the app's own calculation (always), plus Claude's analysis in Claude mode. */
+/** Full analysis: the app's own calculation (always), plus the AI's analysis in server mode. */
 export default function AnalysisSection() {
   const { state } = useApp();
   const ai = useAi();
@@ -15,7 +15,7 @@ export default function AnalysisSection() {
   const [busy, setBusy] = useState(false);
   const [aiResult, setAiResult] = useState<AiAnalysisResult | null>(null);
 
-  async function askClaude() {
+  async function askServer() {
     setBusy(true);
     setAiResult(await runAiAnalysis(ai.adapter, state));
     setBusy(false);
@@ -27,16 +27,16 @@ export default function AnalysisSection() {
   return (
     <div className="space-y-3">
       <p className="text-ink-soft">
-        Vi jämför det ni har med MCF:s mål för sju dagar hemma, och visar uträkningen steg för steg. Fyll i ert förråd under Hushållets mål för
+        Vi jämför det ni har med MCF:s mål för sju dagar hemma, och visar uträkningen steg för steg. Fyll i ert förråd under fliken Hushåll för
         ett bättre resultat.
       </p>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        {isAi ? <AiTag label="AI-analys (Claude)" /> : <span className="rounded-full bg-sand-100 px-2 py-0.5">Simulerat: appen räknar, ingen AI</span>}
-        {ai.mode === "claude" && (
-          <button type="button" onClick={askClaude} disabled={busy} className="btn-secondary">
+        {isAi ? <AiTag label={`AI-analys (${ai.serverName})`} /> : <span className="rounded-full bg-sand-100 px-2 py-0.5">Appens uträkning mot MCF:s mål, ingen AI</span>}
+        {ai.mode === "server" && (
+          <button type="button" onClick={askServer} disabled={busy} className="btn-secondary">
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-            {busy ? "Analyserar …" : isAi ? "Analysera igen med Claude" : "Analysera med Claude"}
+            {busy ? "Analyserar …" : isAi ? `Analysera igen med ${ai.serverName}` : `Analysera med ${ai.serverName}`}
           </button>
         )}
         {isAi && (

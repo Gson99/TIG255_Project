@@ -6,7 +6,7 @@ import { knowledgeToSource } from "./labels";
 
 const HISTORY_TURNS = 6;
 
-/** The chat messages sent to a local model (also reused by the artifact adapter). */
+/** The chat messages sent to a local model. */
 export function buildLocalMessages(req: AiRequest): { messages: OllamaMessage[]; sources: ReturnType<typeof pickKnowledge> } {
   const sources = pickKnowledge(req.state, req.question);
   const messages: OllamaMessage[] = [

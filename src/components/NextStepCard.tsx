@@ -16,7 +16,7 @@ export default function NextStepCard({ doneTitle }: { doneTitle: string }) {
   const [aiStep, setAiStep] = useState<AiNextStep | null>(null);
   const [failed, setFailed] = useState(false);
 
-  async function askClaude() {
+  async function askServer() {
     setBusy(true);
     setFailed(false);
     const r = await askNextStepAi(ai.adapter, state, doneTitle);
@@ -25,13 +25,13 @@ export default function NextStepCard({ doneTitle }: { doneTitle: string }) {
     setBusy(false);
   }
 
-  if (!step && ai.mode !== "claude") return null;
+  if (!step && ai.mode !== "server") return null;
 
   return (
     <div className="feedback-in mt-3 rounded-xl border border-forest-200 bg-white p-3">
       <p className="flex items-center gap-2 font-semibold text-forest-900">
         <ArrowRight size={16} aria-hidden="true" /> Nästa steg
-        <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs font-normal">Simulerat: appens egna regler</span>
+        <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs font-normal">Appens uträkning, ingen AI</span>
       </p>
       {step ? (
         <>
@@ -51,15 +51,15 @@ export default function NextStepCard({ doneTitle }: { doneTitle: string }) {
         <p className="mt-1 text-sm">Inget mer att föreslå just nu.</p>
       )}
 
-      {ai.mode === "claude" && (
+      {ai.mode === "server" && (
         <div className="mt-2">
           {!aiStep && (
-            <button type="button" onClick={askClaude} disabled={busy} className="btn-secondary">
+            <button type="button" onClick={askServer} disabled={busy} className="btn-secondary">
               {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-              {busy ? "Frågar Claude …" : "Fråga Claude om nästa steg"}
+              {busy ? `Frågar ${ai.serverName} …` : `Fråga ${ai.serverName} om nästa steg`}
             </button>
           )}
-          {failed && <p className="mt-1 text-sm text-ink-soft">Claude kunde inte nås. Förslaget ovan är appens eget.</p>}
+          {failed && <p className="mt-1 text-sm text-ink-soft">{ai.serverName} kunde inte nås. Förslaget ovan är appens eget.</p>}
           {aiStep && (
             <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
               <AiTag label="AI-svar" />

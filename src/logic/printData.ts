@@ -1,6 +1,5 @@
 // Data for the printed plan (spec 7.5). Pure, so it can be tested.
 // Phone numbers are only what the group has typed in. The one number the app knows is 112 (acute danger to life).
-import { getMyNearestShelters } from "./shelters";
 import { analyzeGroupShelters, groupPlaces, placeTitle } from "./groupShelters";
 import { getLatestShelterSnapshot } from "./shelterClient";
 import { roundMeters, sourceText } from "./shelterGeo";
@@ -41,7 +40,7 @@ export type PrintData = {
   reasonForPaper: string;
 };
 
-/** Real MCF data if the group's places are on the map and the shelters are fetched, otherwise the demo shelters. */
+/** Real MCF data if the group's places are on the map and the shelters are fetched. Otherwise an empty list. */
 function printShelters(state: AppState): Pick<PrintData, "shelters" | "shelterSource"> {
   const set = getLatestShelterSnapshot(state);
   const infos = set ? analyzeGroupShelters(groupPlaces(state), set.shelters) : [];
@@ -52,7 +51,7 @@ function printShelters(state: AppState): Pick<PrintData, "shelters" | "shelterSo
           ? [
               {
                 from: placeTitle(i.place),
-                name: [set.source === "exempel" ? "Exempel (inte riktigt)" : "Skyddsrum", i.nearest.shelter.description && set.source === "mcf" ? `fastighet ${i.nearest.shelter.description}` : null, i.nearest.shelter.capacity === null ? null : `${i.nearest.shelter.capacity} platser`]
+                name: ["Skyddsrum", i.nearest.shelter.description ? `fastighet ${i.nearest.shelter.description}` : null, i.nearest.shelter.capacity === null ? null : `${i.nearest.shelter.capacity} platser`]
                   .filter(Boolean)
                   .join(", "),
                 meters: roundMeters(i.nearest.meters),
@@ -64,8 +63,8 @@ function printShelters(state: AppState): Pick<PrintData, "shelters" | "shelterSo
     };
   }
   return {
-    shelters: getMyNearestShelters(state.dayLocationId).map((s) => ({ from: s.from, name: s.shelter.name, meters: s.meters })),
-    shelterSource: "Demodata: platserna är fiktiva. Välj vanliga platser på kartan under Min beredskap för riktiga skyddsrum.",
+    shelters: [],
+    shelterSource: "Inga skyddsrum hämtade. Välj vanliga platser på kartan under Min beredskap (Gruppmedlemmar), så skrivs närmaste skyddsrum från MCF ut här.",
   };
 }
 

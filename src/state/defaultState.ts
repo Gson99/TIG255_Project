@@ -48,7 +48,7 @@ export const emptyProfile: Profile = {
   interviewDone: false,
 };
 
-/** Starting point for the demo. "Återställ demodata" restores this. */
+/** Empty starting point. "Börja om från början" restores this. */
 export const defaultState: AppState = {
   version: 2,
   household: {

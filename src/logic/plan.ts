@@ -1,8 +1,7 @@
 // The group's plan (skill gruppplan, spec 4.3). Everything here is pure so it can be tested.
-// The rule-based gap finder planGaps() is used in simulated mode and as the fallback when Claude fails.
-import { community } from "../data/community";
-import { places } from "../data/places";
+// The rule-based gap finder planGaps() checks the plan against MCF's advice without any AI.
 import { emptyPlan } from "../state/defaultState";
+import { groupPlaces, placeTitle } from "./groupShelters";
 import type { AppState, GroupPlan, MapPlaceKind, PlanContact, PlanPlace, PlanResponsibility } from "../types";
 
 /** The group's own agreement for flyglarm. An AI suggestion that the group chooses (or not), never an MCF rule. */
@@ -10,7 +9,7 @@ export const AGREEMENT_SUGGESTION = "Vid flyglarm går vi var och en till närma
 /** MCF's advice (Skyddsrum, Hesa Fredrik). Shown as fixed text above the group's own agreement. */
 export const MCF_SHELTER_LINE =
   "Vid flyglarm: gå omedelbart till närmaste skyddsrum eller annat skyddande utrymme där du är. Du tillhör inget särskilt skyddsrum.";
-export const OKAY_SUGGESTION = "Vi trycker på Jag är okej i Nära, så att gruppen ser att vi mår bra.";
+export const OKAY_SUGGESTION = "Vi skickar ett sms till gruppen med texten \"Jag är okej\" så snart vi kan.";
 export const NETWORK_SUGGESTION =
   "Vi går inte ut för att leta efter varandra. Vi lyssnar på batteriradion och försöker igen vid nästa fasta tid. Papperslistan med telefonnummer finns som reserv.";
 
@@ -28,26 +27,23 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 
 export type PlaceOption = { id: string; name: string; lat: number; lng: number };
 
-/** Known places a meeting place can be picked from: home, daytime places, the area's shared places and the gathering point. */
-export function getPlaceOptions(): PlaceOption[] {
-  const all = [
-    places.home,
-    ...places.dayLocations,
-    ...community.locations,
-    ...places.unlockables.filter((f) => f.layer === "gathering"),
-  ];
-  return all.map((p) => ({ id: p.id, name: p.name, lat: p.lat, lng: p.lng }));
+/** Places a meeting place can be picked from: the group members' own usual places that have a point on the map. */
+export function getPlaceOptions(state: AppState): PlaceOption[] {
+  return groupPlaces(state).map((p, i) => ({
+    id: `member-${p.memberId}-${i}`,
+    name: p.description ? `${placeTitle(p)} (${p.description})` : placeTitle(p),
+    lat: p.lat,
+    lng: p.lng,
+  }));
 }
 
 export function placeFromOption(o: PlaceOption): PlanPlace {
   return { name: o.name, placeId: o.id, lat: o.lat, lng: o.lng };
 }
 
-/** A name that matches a known place gets its coordinates, any other text is kept as a name only. */
+/** A place given only by name (for example from the AI). It gets a point on the map when the group picks one. */
 export function placeFromName(name: string): PlanPlace {
-  const trimmed = name.trim();
-  const known = getPlaceOptions().find((o) => same(o.name, trimmed));
-  return known ? placeFromOption(known) : { name: trimmed };
+  return { name: name.trim() };
 }
 
 export function placeFromCoords(lat: number, lng: number, name = "Vald plats på kartan"): PlanPlace {
@@ -124,7 +120,7 @@ export function toAiPlan(plan: GroupPlan): Record<string, unknown> {
   };
 }
 
-// ---------- Gaps (simulated mode and fallback) ----------
+// ---------- Gaps (the app's own rules) ----------
 
 export type PlanGapSource = "MCF" | "Ready Together" | "AI-förslag";
 
@@ -342,20 +338,20 @@ export function planGapQuestId(gapId: string): string {
   return `plan-${gapId}`;
 }
 
-// ---------- Claude's plan (task "plan") ----------
+// ---------- the AI's plan (task "plan") ----------
 
 function strings(v: unknown): v is string {
   return typeof v === "string";
 }
 
 export type AiPlanReview = {
-  /** The plan as Claude wrote it, in the same format as uppdatera_plan. */
+  /** The plan as the AI wrote it, in the same format as uppdatera_plan. */
   changes: Record<string, unknown>;
   gaps: string[];
   suggestions: string[];
 };
 
-/** Checks Claude's answer against the "plan" schema. Returns null if something is missing or has the wrong type. */
+/** Checks the AI's answer against the "plan" schema. Returns null if something is missing or has the wrong type. */
 export function parseAiPlan(data: unknown): AiPlanReview | null {
   if (!isRecord(data)) return null;
   const okay = data.jag_ar_okej;
@@ -390,7 +386,7 @@ type TextKey = "shelterAgreement" | "okayHow" | "networkDown" | "ifMeetingUnreac
 /**
  * Merges the "andringar" object of an uppdatera_plan proposal into the plan. Field names follow the "plan" schema
  * (skydd_vid_flyglarm, jag_ar_okej, kontaktschema, motesplats ...). Unknown fields are ignored.
- * Lists are added to, not replaced. keepExisting = fill only what is empty (used for Claude's whole draft).
+ * Lists are added to, not replaced. keepExisting = fill only what is empty (used for the AI's whole draft).
  */
 export function applyPlanChanges(state: AppState, andringar: unknown, opts: { keepExisting?: boolean } = {}): ApplyPlanResult {
   let raw: unknown = andringar;

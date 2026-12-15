@@ -2,18 +2,24 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Bot, Loader2, RefreshCw, Send } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
-import { SUGGESTED_QUESTIONS } from "../logic/simulatedGuide";
-import { chatWithFallback, type AiMode } from "../logic/ai";
+import { chatSafely, NO_AI_TEXT, type AiMode } from "../logic/ai";
 import type { ChatMessage } from "../types";
 import AiTag from "../components/ui/AiTag";
 import LabelledText from "../components/ui/LabelledText";
 import ProposalCard from "../components/ProposalCard";
 
+const SUGGESTED_QUESTIONS = [
+  "Vad borde jag prioritera härnäst?",
+  "Vad saknar jag i min hemberedskap?",
+  "Vad kan vi göra tillsammans i mitt kvarter?",
+  "Var är närmaste skyddsrum?",
+  "Vad betyder Hesa Fredrik-signalerna?",
+];
+
 const MODE_OPTION_LABELS: Record<AiMode, string> = {
-  simulated: "Simulerad AI",
+  none: "Ingen AI",
   ollama: "Ollama (lokal)",
-  claude: "Claude (via server)",
-  artifact: "Claude i artifact (otestat)",
+  server: "Server-AI (via server)",
 };
 
 function newId() {
@@ -30,12 +36,12 @@ function Message({ m, onDecide }: { m: ChatMessage; onDecide: (proposalId: strin
   }
   const isAi = m.origin === "ai";
   return (
-    <div className={`mr-6 rounded-2xl rounded-bl-sm border p-3 ${isAi ? "border-sky-200 bg-sky-50/70" : "border-sand-200 bg-white"}`}>
+    <div className={`mr-6 rounded-2xl rounded-bl-sm border p-3 ${isAi ? "border-sky-200 bg-sky-50/70" : "border-amber-200 bg-amber-50"}`}>
       <div className="mb-1">
         {isAi ? (
           <AiTag label="AI-svar" />
         ) : (
-          <span className="inline-block rounded-full bg-sand-100 px-2 py-0.5 text-xs font-medium">Simulerad guide</span>
+          <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-950">Inget svar</span>
         )}
       </div>
       {m.note && <p className="mb-1 text-sm text-ink-soft">{m.note}</p>}
@@ -71,7 +77,7 @@ function Message({ m, onDecide }: { m: ChatMessage; onDecide: (proposalId: strin
 
 export default function GuidePage() {
   const { state } = useApp();
-  const { status, mode, modeLabel, adapter, availableModes, setMode, recheck, messages, setMessages } = useAi();
+  const { status, mode, modeLabel, adapter, availableModes, setMode, recheck, messages, setMessages, serverName } = useAi();
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const inputId = useId();
@@ -87,7 +93,7 @@ export default function GuidePage() {
     if (!q || busy) return;
     setInput("");
     const userMsg: ChatMessage = { id: newId(), role: "user", text: q };
-    // Only the user's messages and real AI answers go to Claude, not simulated fallbacks or refusal messages.
+    // Only the user's messages and real AI answers go to the AI, not error messages or refusal messages.
     const history = messages
       .filter((m) => m.role === "user" || (m.origin === "ai" && !m.refusal))
       .map((m) => ({ role: m.role, text: m.text }));
@@ -97,12 +103,11 @@ export default function GuidePage() {
     // The answer message is added at the first text and replaced as text streams in.
     // `sources` stays undefined while streaming; the final answer sets it (also when empty).
     const answerId = newId();
-    const streamOrigin = adapter.mode === "simulated" ? "simulated" : "ai";
     const put = (msg: ChatMessage) =>
       setMessages((prev) => (prev.some((m) => m.id === answerId) ? prev.map((m) => (m.id === answerId ? msg : m)) : [...prev, msg]));
     try {
-      const answer = await chatWithFallback(adapter, { question: q, history, state }, (textSoFar) =>
-        put({ id: answerId, role: "assistant", origin: streamOrigin, text: textSoFar }),
+      const answer = await chatSafely(adapter, { question: q, history, state }, (textSoFar) =>
+        put({ id: answerId, role: "assistant", origin: "ai", text: textSoFar }),
       );
       put({
         id: answerId,
@@ -128,7 +133,7 @@ export default function GuidePage() {
         <div className="mt-1 flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
           {status === "checking" && <span className="text-ink-soft">Letar efter AI …</span>}
           {status !== "checking" && (
-            <span className={`rounded-full px-2 py-0.5 ${mode === "simulated" ? "bg-sand-100" : "bg-sky-50 text-sky-900"}`}>
+            <span className={`rounded-full px-2 py-0.5 ${mode === "none" ? "bg-amber-100 text-amber-950" : "bg-sky-50 text-sky-900"}`}>
               {modeLabel}
             </span>
           )}
@@ -145,13 +150,13 @@ export default function GuidePage() {
               >
                 {availableModes.map((m) => (
                   <option key={m} value={m}>
-                    {MODE_OPTION_LABELS[m]}
+                    {m === "server" ? `${serverName} (via server)` : MODE_OPTION_LABELS[m]}
                   </option>
                 ))}
               </select>
             </>
           )}
-          {status !== "checking" && availableModes.length === 1 && (
+          {status !== "checking" && availableModes.length <= 1 && (
             <button type="button" onClick={recheck} className="inline-flex min-h-11 items-center gap-1 text-forest-700 underline">
               <RefreshCw size={14} aria-hidden="true" /> Leta efter AI igen
             </button>
@@ -163,7 +168,12 @@ export default function GuidePage() {
       </header>
 
       <div className="flex-1 space-y-3 px-4 py-4">
-        {messages.length === 0 && (
+        {messages.length === 0 && status !== "checking" && mode === "none" && (
+          <p className="rounded-2xl bg-amber-50 p-4 text-amber-950" role="status">
+            {NO_AI_TEXT}
+          </p>
+        )}
+        {messages.length === 0 && mode !== "none" && (
           <p className="rounded-2xl bg-forest-50 p-4 text-forest-900">
             Hej! Fråga mig om din beredskap, eller välj en fråga nedan. Ett steg i taget.
           </p>
@@ -196,7 +206,7 @@ export default function GuidePage() {
               key={q}
               type="button"
               onClick={() => ask(q)}
-              disabled={busy}
+              disabled={busy || mode === "none"}
               className="min-h-11 shrink-0 rounded-full border border-forest-300 bg-white px-3 text-sm text-forest-800 disabled:opacity-50"
             >
               {q}
@@ -217,12 +227,13 @@ export default function GuidePage() {
             id={inputId}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Skriv din fråga …"
+            placeholder={mode === "none" ? "Ingen AI ansluten" : "Skriv din fråga …"}
+            disabled={mode === "none"}
             className="min-h-11 flex-1 rounded-xl border border-sand-300 bg-white px-3"
           />
           <button
             type="submit"
-            disabled={busy || !input.trim()}
+            disabled={busy || !input.trim() || mode === "none"}
             aria-label="Skicka"
             className="flex h-11 w-11 items-center justify-center rounded-xl bg-forest-600 text-white disabled:opacity-50"
           >

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
+import { useAi } from "../state/AiContext";
+import { providerDataNote } from "../logic/ai/modes";
 import { finishInterview } from "../logic/interview";
 import { AiError, type AiAdapter } from "../logic/ai/types";
+import { errorText } from "../logic/ai/chat";
 import type { ProposalItem } from "../types";
 import AiTag from "./ui/AiTag";
 import LabelledText from "./ui/LabelledText";
@@ -13,9 +16,6 @@ type Turn = { id: string; role: "user" | "assistant"; text: string; hidden?: boo
 type Props = {
   adapter: AiAdapter;
   onClose: () => void;
-  /** Called when Claude cannot be reached. The scripted interview takes over. */
-  onFallback: (note: string) => void;
-  onUseScripted: () => void;
 };
 
 const START = "Hej! Jag vill göra intervjun. Ställ den första frågan.";
@@ -24,9 +24,11 @@ function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-/** Interview as a chat with Claude (skill intervju-profil). Changes to the profile are proposals the user approves. */
-export default function AiInterview({ adapter, onClose, onFallback, onUseScripted }: Props) {
+/** Interview as a chat with the AI (skill intervju-profil). Changes to the profile are proposals the user approves. */
+export default function AiInterview({ adapter, onClose }: Props) {
   const { state, update } = useApp();
+  const { serverName } = useAi();
+  const dataNote = providerDataNote(serverName);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,7 +37,7 @@ export default function AiInterview({ adapter, onClose, onFallback, onUseScripte
   async function send(text: string, hidden = false) {
     if (busy) return;
     const user: Turn = { id: newId(), role: "user", text, hidden };
-    // Refusal messages are not Claude's answers and are not sent back as history.
+    // Refusal messages are not the AI's answers and are not sent back as history.
     const history = turns.filter((t) => !t.refusal).map((t) => ({ role: t.role, text: t.text }));
     setTurns((prev) => [...prev, user]);
     setInput("");
@@ -55,11 +57,12 @@ export default function AiInterview({ adapter, onClose, onFallback, onUseScripte
       });
     } catch (e) {
       if (e instanceof AiError && e.code === "refusal") {
-        // Claude declined: show the message as it is. The scripted questions are for when Claude cannot be reached.
+        // The AI declined: show the message as it is.
         put({ id: answerId, role: "assistant", text: e.message, refusal: true });
         return;
       }
-      onFallback("Claude kunde inte nås – nu används de förskrivna frågorna (simulerat).");
+      // No made-up questions: say what went wrong. The user can send the answer again.
+      put({ id: answerId, role: "assistant", text: errorText(serverName, e), refusal: true });
     } finally {
       setBusy(false);
     }
@@ -82,7 +85,8 @@ export default function AiInterview({ adapter, onClose, onFallback, onUseScripte
   return (
     <div className="space-y-3">
       <p className="rounded-lg bg-sky-50 p-2 text-sm text-sky-900" role="status">
-        Intervju med Claude via servern. Det du skriver här skickas till AI-tjänsten, så skriv inget du inte vill dela. Uppgifter i din profil om hälsa och medicin skickas bara om du har gett samtycke. Claude föreslår ändringar i din profil, och inget sparas förrän du godkänner.
+        Intervju med {serverName} via servern. Det du skriver här skickas till AI-tjänsten, så skriv inget du inte vill dela. Uppgifter i din profil om hälsa och medicin skickas bara om du har gett samtycke. {serverName} föreslår ändringar i din profil, och inget sparas förrän du godkänner.
+        {dataNote && ` ${dataNote}`}
       </p>
 
       <div className="space-y-3" aria-live="polite">
@@ -107,7 +111,7 @@ export default function AiInterview({ adapter, onClose, onFallback, onUseScripte
           )}
         {busy && (
           <p className="flex items-center gap-2 text-ink-soft" role="status">
-            <Loader2 size={18} className="animate-spin" aria-hidden="true" /> Claude tänker …
+            <Loader2 size={18} className="animate-spin" aria-hidden="true" /> {serverName} tänker …
           </p>
         )}
       </div>
@@ -142,9 +146,6 @@ export default function AiInterview({ adapter, onClose, onFallback, onUseScripte
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => void send("Hoppa över den frågan.")} className="btn-secondary">
           Hoppa över
-        </button>
-        <button type="button" onClick={onUseScripted} className="btn-secondary">
-          Använd förskrivna frågor i stället
         </button>
         <button
           type="button"

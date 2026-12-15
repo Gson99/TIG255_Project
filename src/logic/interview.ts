@@ -1,6 +1,5 @@
-// The scripted interview (simulated mode and fallback): fixed questions in a fixed order, no AI.
+// The scripted interview (without server AI, and when the AI fails): fixed questions in a fixed order, no AI.
 // One question at a time, every question can be skipped. Pure functions on AppState.
-import { places } from "../data/places";
 import type { AgeGroup, AppState, GroupMember, HousingType, PlaceKind } from "../types";
 import { newId } from "./profile";
 
@@ -32,11 +31,6 @@ const HOUSING_OPTIONS: { value: HousingType; label: string }[] = [
   { value: "lägenhet", label: "Lägenhet" },
   { value: "radhus", label: "Radhus" },
   { value: "villa", label: "Villa" },
-];
-
-const DAY_OPTIONS = [
-  { value: "", label: "Hemma eller på en annan plats" },
-  ...places.dayLocations.map((d) => ({ value: d.id, label: `${d.name} – ${d.description}` })),
 ];
 
 /** All questions for the current state, in order. Member questions appear once members exist. */
@@ -97,7 +91,6 @@ export function getQuestions(state: AppState): InterviewQuestion[] {
       kind: "text",
       sensitive: true,
     },
-    { id: "dagplats", prompt: "Var är du oftast på dagen?", kind: "choice", options: DAY_OPTIONS },
     ...forEachMember((m) => ({
       id: `plats:${m.id}`,
       prompt: `Var är ${m.name} oftast på dagen?`,
@@ -201,8 +194,6 @@ function applyAnswer(state: AppState, id: string, value: AnswerValue): AppState 
       return typeof value === "boolean" ? { ...state, household: { ...state.household, prescriptionMedicine: value } } : state;
     case "medicin-notering":
       return { ...state, profile: { ...state.profile, medicineNote: text } };
-    case "dagplats":
-      return { ...state, dayLocationId: places.dayLocations.some((d) => d.id === value) ? (value as string) : null };
     case "plats": {
       if (typeof value !== "object" || !value.description.trim()) return state;
       const place = { kind: value.kind, description: value.description.trim() };

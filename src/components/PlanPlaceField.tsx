@@ -1,6 +1,7 @@
 import { lazy, Suspense, useId, useState } from "react";
 import { MapPin } from "lucide-react";
 import { getPlaceOptions, hasCoords, placeFromCoords, placeFromOption } from "../logic/plan";
+import { useApp } from "../state/AppStateContext";
 import type { PlanPlace } from "../types";
 
 type Props = {
@@ -13,12 +14,13 @@ const PlaceMapPicker = lazy(() => import("./PlaceMapPicker"));
 
 const CUSTOM = "__custom";
 
-/** Pick a place from the known places, by tapping on a small map, or write a name. Shown as a marker on the main map. */
+/** Pick one of the group's own places, tap on a small map, or write a name. Shown as a marker on the main map. */
 export default function PlanPlaceField({ label, value, onChange }: Props) {
   const selectId = useId();
   const nameId = useId();
   const [mapOpen, setMapOpen] = useState(false);
-  const options = getPlaceOptions();
+  const { state } = useApp();
+  const options = getPlaceOptions(state);
   const selected = value ? (value.placeId && options.some((o) => o.id === value.placeId) ? value.placeId : CUSTOM) : "";
 
   return (
@@ -72,7 +74,7 @@ export default function PlanPlaceField({ label, value, onChange }: Props) {
 
       {mapOpen && (
         <div>
-          <p className="mb-1 text-sm text-ink-soft">Tryck på kartan där platsen ligger. Kartan visar fiktiva demodata.</p>
+          <p className="mb-1 text-sm text-ink-soft">Tryck på kartan där platsen ligger.</p>
           <Suspense fallback={<p className="text-sm text-ink-soft">Laddar kartan …</p>}>
             <PlaceMapPicker
               value={value}

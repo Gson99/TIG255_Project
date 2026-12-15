@@ -1,5 +1,5 @@
-// "Next step" after a quest is done (spec 6). Simulated mode: the next gap or recommended quest,
-// found by the app's own rules (analysis, planGaps, recommend). Claude mode can add a short chat answer on request.
+// "Next step" after a quest is done (spec 6). The app's own rules: the next gap or recommended quest,
+// found by the app's own rules (analysis, planGaps, recommend). Server mode can add a short chat answer on request.
 import { topGaps } from "./analysis";
 import { planGapQuestId, planGaps } from "./plan";
 import { getRecommendedQuests } from "./recommend";
@@ -61,9 +61,9 @@ export function suggestNextStep(state: AppState): NextStep | null {
 
 export type AiNextStep = { text: string; sources: AiSource[] };
 
-/** Optional short chat answer from Claude (skill null). Returns null on any failure, so the simulated step stays. */
+/** Optional short chat answer from the AI (skill null). Returns null on any failure, so the rule-based step stays. */
 export async function askNextStepAi(adapter: AiAdapter, state: AppState, doneTitle: string): Promise<AiNextStep | null> {
-  if (adapter.mode !== "claude") return null;
+  if (adapter.mode !== "server") return null;
   try {
     const answer = await adapter.chat(
       {

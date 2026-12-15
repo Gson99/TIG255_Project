@@ -1,15 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import Anthropic from "@anthropic-ai/sdk";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { AI_DIR, KNOWLEDGE_DIR } from "./config";
 import { loadBasePrompt } from "./skills";
 import { getKnowledge } from "./rag";
 import { chunkMarkdown, KNOWLEDGE_FILES, loadChunks } from "./rag/chunks";
-import { runChat, runStructured, REFUSAL_MESSAGE, type ClaudeClient } from "./claude";
 import { buildSystem } from "./prompt";
 import { NO_HITS_TEXT } from "./tools";
-import type { ToolContext } from "./tools";
 
 const chunks = loadChunks();
 const norm = (s: string) => s.replace(/\*+/g, "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -150,13 +147,6 @@ describe("3. buildSystem", () => {
     }
     expect(buildSystem({ skill: null, profile: { helt: "annan" } })[0].text).toBe(ref);
   });
-  it("cache_control bara på block 1", () => {
-    const sys = buildSystem({ skill: "gruppplan", profile: profA });
-    expect(sys).toHaveLength(2);
-    expect(sys[0].cache_control).toEqual({ type: "ephemeral" });
-    expect(sys[1].cache_control).toBeUndefined();
-    expect("cache_control" in sys[1]).toBe(false);
-  });
   it("profil-JSON har sorterade nycklar; olika nyckelordning ger identiskt block 2", () => {
     const a = buildSystem({ skill: null, profile: profA })[1].text;
     const b = buildSystem({ skill: null, profile: profB })[1].text;
@@ -171,131 +161,5 @@ describe("3. buildSystem", () => {
   });
   it("null-profil ger text, inte krasch", () => {
     expect(buildSystem({ skill: null, profile: undefined })[1].text).toContain("Ingen profil");
-  });
-});
-
-type Msg = Awaited<ReturnType<ClaudeClient["create"]>>;
-function mock(replies: { stop: string; content: unknown[] }[]) {
-  const calls: any[] = [];
-  let i = 0;
-  const client: ClaudeClient = {
-    stream(params) {
-      calls.push(JSON.parse(JSON.stringify(params)));
-      const r = replies[i++];
-      if (!r) throw new Error("för många anrop");
-      return { on: () => {}, abort: () => {}, finalMessage: async () => ({ stop_reason: r.stop, content: r.content }) as unknown as Msg };
-    },
-    create: vi.fn(async (params) => {
-      calls.push(JSON.parse(JSON.stringify(params)));
-      const r = replies[i++];
-      return { stop_reason: r.stop, content: r.content } as unknown as Msg;
-    }),
-  };
-  return { client, calls };
-}
-const ctx: ToolContext = { profile: { a: 1 }, plan: null, map: null, quests: null };
-const { search: S, chunks: C } = getKnowledge();
-const system = buildSystem({ skill: null, profile: null, chunks: C });
-const base = (client: ClaudeClient) => ({
-  client, model: "m", system, messages: [{ role: "user" as const, content: "hej" }], ctx, search: S, effort: "low" as const,
-});
-
-describe("4. Verktygsloopen", () => {
-  it("refusal: inga verktyg körs, stopReason refusal", async () => {
-    const { client, calls } = mock([
-      { stop: "refusal", content: [{ type: "tool_use", id: "t1", name: "uppdatera_profil", input: { andringar: "{}" } }] },
-    ]);
-    const r = await runChat(base(client));
-    expect(r.stopReason).toBe("refusal");
-    expect(r.proposals).toEqual([]);
-    expect(r.sources).toEqual([]);
-    expect(calls).toHaveLength(1);
-  });
-  it("refusal: svenskt meddelande finns att visa (REFUSAL_MESSAGE) och runStructured returnerar det", async () => {
-    expect(REFUSAL_MESSAGE).toMatch(/AI:n kunde inte svara/);
-    const { client } = mock([{ stop: "refusal", content: [] }]);
-    const r = await runStructured({ client, model: "m", skill: null, task: "x", input: {}, schema: { type: "object" }, ctx, search: S });
-    expect(r).toEqual({ ok: false, code: "refusal", message: REFUSAL_MESSAGE });
-  });
-  it("refusal i chatt: text är tom/ingen verktygskörning (kontrollera att svenskt meddelande ges)", async () => {
-    const { client } = mock([{ stop: "refusal", content: [] }]);
-    const r = await runChat(base(client));
-    // Servern (index.ts) ska kunna skicka ett svenskt meddelande vid refusal
-    const idx = fs.readFileSync(path.join(__dirname, "index.ts"), "utf8");
-    expect(r.stopReason).toBe("refusal");
-    expect(idx).toContain("REFUSAL_MESSAGE");
-  });
-  it("max_tokens: inga verktyg körs", async () => {
-    const { client, calls } = mock([
-      { stop: "max_tokens", content: [{ type: "tool_use", id: "t1", name: "skapa_quest", input: { titel: "a", beskrivning: "b", kalla: "MCF", kopplad_brist: "" } }] },
-    ]);
-    const r = await runChat(base(client));
-    expect(r.stopReason).toBe("max_tokens");
-    expect(r.proposals).toEqual([]);
-    expect(calls).toHaveLength(1);
-    expect(r.text).toMatch(/avkortat/);
-  });
-  it("tool_use: alla tool_result i ETT user-meddelande, i ordning", async () => {
-    const { client, calls } = mock([
-      { stop: "tool_use", content: [
-        { type: "text", text: "Jag söker." },
-        { type: "tool_use", id: "a", name: "sok_kunskap", input: { fraga: "vatten" } },
-        { type: "tool_use", id: "b", name: "hamta_profil", input: {} },
-        { type: "tool_use", id: "c", name: "okant", input: {} },
-      ] },
-      { stop: "end_turn", content: [{ type: "text", text: "Klart" }] },
-    ]);
-    const r = await runChat(base(client));
-    expect(r.stopReason).toBe("end_turn");
-    expect(calls).toHaveLength(2);
-    const msgs = calls[1].messages;
-    expect(msgs.map((m: any) => m.role)).toEqual(["user", "assistant", "user"]);
-    const last = msgs[2];
-    expect(Array.isArray(last.content)).toBe(true);
-    expect(last.content.map((b: any) => b.tool_use_id)).toEqual(["a", "b", "c"]);
-    expect(last.content.every((b: any) => b.type === "tool_result")).toBe(true);
-    expect(last.content[2].is_error).toBe(true);
-    expect(r.sources.length).toBeGreaterThan(0);
-  });
-  it("anropsparametrar: betas, fallbacks, effort; inte thinking/temperature/tool_choice", async () => {
-    const { client, calls } = mock([
-      { stop: "tool_use", content: [{ type: "tool_use", id: "a", name: "hamta_plan", input: {} }] },
-      { stop: "end_turn", content: [{ type: "text", text: "ok" }] },
-    ]);
-    await runChat({ ...base(client), effort: "medium" });
-    for (const p of calls) {
-      expect(p.betas).toContain("server-side-fallback-2026-07-01");
-      expect(p.fallbacks).toBe("default");
-      expect(p.output_config.effort).toBe("medium");
-      expect(p).not.toHaveProperty("thinking");
-      expect(p).not.toHaveProperty("temperature");
-      expect(p).not.toHaveProperty("top_p");
-      expect(p).not.toHaveProperty("top_k");
-      expect(p).not.toHaveProperty("tool_choice");
-      expect(p.system[0].cache_control).toEqual({ type: "ephemeral" });
-    }
-  });
-  it("runStructured: samma parametrar", async () => {
-    const { client, calls } = mock([{ stop: "end_turn", content: [{ type: "text", text: "{}" }] }]);
-    await runStructured({ client, model: "m", skill: null, task: "x", input: {}, schema: { type: "object" }, ctx, search: S });
-    const p = calls[0];
-    expect(p.betas).toContain("server-side-fallback-2026-07-01");
-    expect(p.fallbacks).toBe("default");
-    expect(p.output_config.effort).toBeDefined();
-    expect(p).not.toHaveProperty("thinking");
-    expect(p).not.toHaveProperty("temperature");
-    expect(p).not.toHaveProperty("tool_choice");
-  });
-  it("loop-gräns stoppar oändlig verktygsloop", async () => {
-    const rep = Array.from({ length: 3 }, (_, k) => ({ stop: "tool_use", content: [{ type: "tool_use", id: `x${k}`, name: "hamta_plan", input: {} }] }));
-    const { client, calls } = mock(rep);
-    const r = await runChat({ ...base(client), maxTurns: 3 });
-    expect(r.stopReason).toBe("tool_loop_limit");
-    expect(calls).toHaveLength(3);
-  });
-  it("SDK-fel mappas till svenska typade koder", async () => {
-    const { describeError } = await import("./claude");
-    expect(describeError(new Anthropic.AuthenticationError(401, {}, "x", new Headers())).code).toBe("no_key");
-    expect(describeError(new Error("boom")).code).toBe("api_error");
   });
 });

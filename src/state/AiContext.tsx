@@ -5,9 +5,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { checkOllama } from "../logic/ollama";
 import {
   availableModes,
-  checkClaude,
+  checkServerAi,
   getAdapter,
-  isArtifactAvailable,
   loadChosenMode,
   modeLabel,
   resolveMode,
@@ -21,14 +20,16 @@ import type { ChatMessage } from "../types";
 type AiStatus = "checking" | "online" | "offline";
 
 type AiContextValue = {
-  /** Detection state for the whole check (Ollama + Claude backend). */
+  /** Detection state for the whole check (Ollama + the server's AI). */
   status: AiStatus;
-  /** The mode in use (the chosen one, or simulated if it is not available). */
+  /** The mode in use (the chosen one, the first available one, or "none" if no AI is connected). */
   mode: AiMode;
   modeLabel: string;
   adapter: AiAdapter;
   availableModes: AiMode[];
   setMode: (mode: AiMode) => void;
+  /** Name of the server's AI ("Gemini", or "Llama (lokal)"). Use in texts instead of a fixed name. */
+  serverName: string;
   /** Ollama model if Ollama is the active mode, otherwise null. Used by target/plan suggestions. */
   suggestModel: string | null;
   recheck: () => void;
@@ -41,17 +42,17 @@ const AiCtx = createContext<AiContextValue | null>(null);
 export function AiProvider({ children }: { children: ReactNode }) {
   const [checking, setChecking] = useState(true);
   const [ollamaModel, setOllamaModel] = useState<string | null>(null);
-  const [claudeModel, setClaudeModel] = useState<string | null>(null);
-  const [artifact, setArtifact] = useState(false);
+  const [serverModel, setServerModel] = useState<string | null>(null);
+  const [serverName, setServerName] = useState("Gemini");
   const [chosen, setChosen] = useState<AiMode | null>(loadChosenMode);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
   const recheck = useCallback(() => {
     setChecking(true);
-    Promise.all([checkOllama(), checkClaude()]).then(([o, c]) => {
+    Promise.all([checkOllama(), checkServerAi()]).then(([o, c]) => {
       setOllamaModel(o);
-      setClaudeModel(c);
-      setArtifact(isArtifactAvailable());
+      setServerModel(c?.model ?? null);
+      if (c) setServerName(c.name);
       setChecking(false);
     });
   }, []);
@@ -60,15 +61,13 @@ export function AiProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AiContextValue>(() => {
     const available: Availability = {
-      simulated: true,
       ollama: ollamaModel !== null,
-      claude: claudeModel !== null,
-      artifact,
+      server: serverModel !== null,
     };
     const mode = resolveMode(chosen, available);
-    const details = { ollamaModel, claudeModel };
+    const details = { ollamaModel, serverModel, serverName };
     return {
-      status: checking ? "checking" : mode === "simulated" ? "offline" : "online",
+      status: checking ? "checking" : mode === "none" ? "offline" : "online",
       mode,
       modeLabel: modeLabel(mode, details),
       adapter: getAdapter(mode, details),
@@ -77,12 +76,13 @@ export function AiProvider({ children }: { children: ReactNode }) {
         setChosen(m);
         saveChosenMode(m);
       },
+      serverName,
       suggestModel: mode === "ollama" ? ollamaModel : null,
       recheck,
       messages,
       setMessages,
     };
-  }, [checking, ollamaModel, claudeModel, artifact, chosen, messages, recheck]);
+  }, [checking, ollamaModel, serverModel, serverName, chosen, messages, recheck]);
 
   return <AiCtx.Provider value={value}>{children}</AiCtx.Provider>;
 }

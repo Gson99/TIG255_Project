@@ -149,8 +149,8 @@ describe("uppdatera_plan: godkänd ändring mergas in", () => {
     expect(p.okayHow).toBe("Ska skrivas över");
     expect(p.networkDown).toBe("Radio");
     expect(p.contacts).toEqual([{ who: "Anna", contacts: "Erik", when: "kl. 18" }]);
-    expect(p.meetingPlace).toMatchObject({ name: "Gården", placeId: "loc-garden" });
-    expect(typeof p.meetingPlace?.lat).toBe("number");
+    // Ett namn från AI:n blir bara ett namn: platsen får en punkt först när gruppen väljer den på kartan.
+    expect(p.meetingPlace).toEqual({ name: "Gården" });
     expect(p.backupPlace).toEqual({ name: "En park långt bort" });
     expect(p.responsibilities).toEqual([{ person: "Erik", task: "radio" }]);
     expect(p.papersLocation).toBe("I lådan");
@@ -166,7 +166,7 @@ describe("uppdatera_plan: godkänd ändring mergas in", () => {
   });
 
   it("keepExisting fyller bara tomma fält", () => {
-    const r = applyPlanChanges(base, { jag_ar_okej: { sa_gor_vi: "Claudes sätt", om_natet_ar_nere: "Radio" } }, { keepExisting: true });
+    const r = applyPlanChanges(base, { jag_ar_okej: { sa_gor_vi: "AI:ns sätt", om_natet_ar_nere: "Radio" } }, { keepExisting: true });
     expect(r.state.plan.okayHow).toBe("Eget sätt");
     expect(r.state.plan.networkDown).toBe("Radio");
   });
@@ -180,12 +180,12 @@ describe("uppdatera_plan: godkänd ändring mergas in", () => {
 
   it("går att godkänna som förslag från chatten (applyProposal)", () => {
     const r = applyProposal(base, { id: "forslag-1", tool: "uppdatera_plan", input: { andringar: { reservmotesplats: "Föreningslokalen" } } });
-    expect(r.state.plan.backupPlace).toMatchObject({ name: "Föreningslokalen", placeId: "loc-foreningslokalen" });
+    expect(r.state.plan.backupPlace).toEqual({ name: "Föreningslokalen" });
     expect(r.lines).toEqual(["Reservmötesplats: Föreningslokalen"]);
   });
 });
 
-describe("planen till och från Claude", () => {
+describe("planen till och från AI:n", () => {
   it("toAiPlan använder schemats fältnamn", () => {
     const ai = toAiPlan(fullPlan);
     expect(ai.motesplats).toBe("Gården");

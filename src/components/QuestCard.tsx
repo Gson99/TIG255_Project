@@ -4,7 +4,6 @@ import { useApp } from "../state/AppStateContext";
 import { getActiveTarget, getBaseTarget, formatAmount } from "../logic/targets";
 import type { Household, Quest, QuestHint } from "../types";
 import InventoryField from "./InventoryField";
-import DayLocationPicker from "./DayLocationPicker";
 import AiTag from "./ui/AiTag";
 import SourceTag from "./ui/SourceTag";
 import NextStepCard from "./NextStepCard";
@@ -68,7 +67,7 @@ export default function QuestCard({ quest, onOpenPrint, onOpenPlan, onOpenCompet
       <p className="mt-1 text-ink">{quest.description}</p>
       {quest.scope === "collective" && (
         <p className="mt-2 flex items-center gap-1 text-sm text-ink-soft">
-          <Users size={16} aria-hidden="true" /> Görs tillsammans med grannskapet (simulerat)
+          <Users size={16} aria-hidden="true" /> Görs tillsammans med grannskapet
         </p>
       )}
 
@@ -94,7 +93,10 @@ export default function QuestCard({ quest, onOpenPrint, onOpenPlan, onOpenCompet
 
       {quest.action === "dayLocation" && (
         <div className="mt-3 rounded-xl border border-sand-200 bg-paper p-3">
-          <DayLocationPicker />
+          <p className="text-sm">
+            Välj var var och en brukar vara (hem, jobb eller skola) under Gruppmedlemmar i Min beredskap. Kartan visar sedan närmaste skyddsrum
+            från MCF för varje plats.
+          </p>
         </div>
       )}
 

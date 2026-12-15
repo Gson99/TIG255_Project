@@ -107,7 +107,7 @@ describe("radera all data", () => {
   }
 
   it("tar bort nara-state-*, nara-ai-mode och andra nara-nycklar men inte främmande nycklar", () => {
-    const st = fakeStorage({ "nara-state-v1": "{}", "nara-ai-mode": "claude", "nara-framtid": "1", andra: "x" });
+    const st = fakeStorage({ "nara-state-v1": "{}", "nara-ai-mode": "server", "nara-framtid": "1", andra: "x" });
     const removed = clearAllStoredData(st);
     expect(removed.sort()).toEqual(["nara-ai-mode", "nara-framtid", "nara-state-v1"]);
     expect([...st.map.keys()]).toEqual(["andra"]);

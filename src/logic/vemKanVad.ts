@@ -1,5 +1,5 @@
 // "Vem kan vad?" and "Vem har vad?" (skill vem-kan-vad, spec 4.6 and 7.4). Everything here is pure so it can be tested.
-// The rule-based summary is used in simulated mode and as the fallback when Claude fails.
+// The rule-based summary is used without server AI and when the AI fails.
 // Facts only come from "Från källan" in the knowledge base (MCF: Grannsamarbete, Extra stöd;
 // Ready Together: Människor och kunskaper). The division of tasks is the app's own idea.
 import { competencies } from "../data/community";
@@ -299,10 +299,10 @@ export function vemKanVadPlanPatch(rows: Pick<ScheduleRow, "task" | "assignee" |
   return { ansvar, kontaktschema };
 }
 
-// ---------- Claude (task "vem-kan-vad") ----------
+// ---------- AI (task "vem-kan-vad") ----------
 
 /**
- * What is sent as input to Claude. Only members who said "ja" bring their skills and things. Members who have not
+ * What is sent as input to the AI. Only members who said "ja" bring their skills and things. Members who have not
  * decided are sent by name only with empty lists. Members who said "nej" are not sent at all.
  */
 export function toAiVemKanVad(state: AppState): { medlemmar: { namn: string; kan: string[]; har: string[]; delar_uppgifter: "ja" | "nej" | "frågar" }[] } {
@@ -329,7 +329,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const isString = (v: unknown): v is string => typeof v === "string";
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every(isString);
 
-/** Checks Claude's answer against the "vem-kan-vad" schema. Returns null if something is missing or has the wrong type. */
+/** Checks the AI's answer against the "vem-kan-vad" schema. Returns null if something is missing or has the wrong type. */
 export function parseAiVemKanVad(data: unknown): AiVemKanVad | null {
   if (!isRecord(data) || !Array.isArray(data.medlemmar) || !isStrings(data.luckor) || !Array.isArray(data.schema) || !isStrings(data.saknas_i_gruppen)) return null;
   const members: AiVemKanVad["members"] = [];
@@ -347,7 +347,7 @@ export function parseAiVemKanVad(data: unknown): AiVemKanVad | null {
 }
 
 /**
- * Safety net: whatever Claude returns, nothing is shown about a member who has not said "ja" locally, and the
+ * Safety net: whatever the AI returns, nothing is shown about a member who has not said "ja" locally, and the
  * member's sharing choice is the local one.
  */
 export function sanitizeAiVemKanVad(ai: AiVemKanVad, state: AppState): AiVemKanVad {

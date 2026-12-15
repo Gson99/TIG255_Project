@@ -7,7 +7,7 @@ import SourceTag from "./ui/SourceTag";
 
 type Props = {
   gap: Gap;
-  /** Where the gap comes from: the app's own calculation or Claude. */
+  /** Where the gap comes from: the app's own calculation or the AI. */
   origin: "rules" | "ai";
   /** Show the position (1, 2, 3 ...) in front of the title. */
   rank?: number;
@@ -83,7 +83,7 @@ export default function GapCard({ gap, origin, rank }: Props) {
         >
           {added ? (
             <>
-              <Check size={18} aria-hidden="true" /> Uppgift tillagd (se Uppgifter från analysen)
+              <Check size={18} aria-hidden="true" /> Uppgift tillagd (se fliken Uppdrag)
             </>
           ) : (
             <>

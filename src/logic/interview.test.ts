@@ -78,7 +78,7 @@ describe("intervjuflödet", () => {
     expect(s.profile.medicineNote).toBe("Förråd för två veckor");
     const no = answerQuestion(giveConsent(defaultState), "medicin", false);
     expect(getQuestions(no).find((q) => q.id === "medicin-notering")).toBeDefined();
-    expect(id(skipUntil(no, "dagplats"))).toBe("dagplats");
+    expect(id(skipUntil(no, "planer"))).toBe("planer");
   });
 
   it("förrådsfrågorna fyller i förråd som analysen använder", () => {
@@ -95,9 +95,8 @@ describe("intervjuflödet", () => {
     expect(s.profile.members[0].places).toEqual([{ kind: "jobb", description: "Kontoret i centrum" }]);
   });
 
-  it("dagplats kopplas till befintlig dagplatslogik (dayLocationId)", () => {
-    expect(answerQuestion(defaultState, "dagplats", "d-jobbet").dayLocationId).toBe("d-jobbet");
-    expect(answerQuestion(defaultState, "dagplats", "").dayLocationId).toBeNull();
+  it("frågar inte efter påhittade dagplatser", () => {
+    expect(getQuestions(defaultState).some((q) => q.id === "dagplats")).toBe(false);
   });
 
   it("intervjun blir klar när inga frågor återstår, och går att avsluta tidigt", () => {

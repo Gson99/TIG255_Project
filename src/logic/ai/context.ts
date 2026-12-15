@@ -7,9 +7,8 @@ import { planIsEmpty, toAiPlan } from "../plan";
 import { toAiProfile } from "../profile";
 import { analyzeGroupShelters, groupPlaces, shelterAiContext } from "../groupShelters";
 import { getLatestShelterSnapshot } from "../shelterClient";
-import { getDayLocation, getMyNearestShelters } from "../shelters";
 
-export type ClaudeContext = {
+export type ServerContext = {
   profile: Record<string, unknown>;
   plan: unknown;
   map: unknown;
@@ -24,15 +23,14 @@ const NO_PLAN_OR_MAP = new Set(["intervju-profil", "hemberedskapsanalys", "bosta
  * The profile never contains health data, special needs or medicine without consent (see toAiProfile).
  * The plan and the map are left out for skills that do not use them.
  */
-export function buildClaudeContext(
+export function buildServerContext(
   state: AppState,
   skill?: string | null,
   opts: { sheltersTimedOut?: boolean } = {},
-): ClaudeContext {
+): ServerContext {
   const key = skill ?? "";
   const planText = state.householdPlan.trim() === PLAN_TEMPLATE.trim() ? null : state.householdPlan;
   const hasPlan = !planIsEmpty(state.plan) || planText !== null;
-  const day = getDayLocation(state.dayLocationId);
   // Real shelter data (MCF) for the members' places, if they have points on the map and the shelters are fetched.
   const realShelters = getLatestShelterSnapshot(state);
   const realMap = realShelters ? shelterAiContext(analyzeGroupShelters(groupPlaces(state), realShelters.shelters), realShelters) : null;
@@ -52,15 +50,9 @@ export function buildClaudeContext(
             : {}),
           ...(realMap
             ? { skyddsrum: realMap }
-            : {
-                kalla: "Exempeldata i appen (fiktiva platser). Inte verkliga skyddsrum.",
-                dagplats: day ? day.name : null,
-                narmaste_skydd: getMyNearestShelters(state.dayLocationId).map((s) => ({
-                  fran: s.from,
-                  skyddsrum: s.shelter.name,
-                  meter_fagelvagen: s.meters,
-                })),
-              }),
+            : opts.sheltersTimedOut
+              ? {}
+              : { skyddsrum_status: "Inga skyddsrum hämtade för gruppens platser. Ange inga skyddsrum eller avstånd; hänvisa till kartan i appen." }),
           motesplatser: meeting,
         },
     quests: PROFILE_ONLY.has(key)

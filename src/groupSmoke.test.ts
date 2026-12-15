@@ -22,15 +22,14 @@ const saved = {
 };
 
 describe("sidor med gruppplan, Jag är okej, övning och utskrift", () => {
-  it("Gemenskap visar Jag är okej med simulerad delning", () => {
+  it("Gemenskap visar inga påhittade grannar och säger att inget skickas", () => {
     const out = html(h(CommunityPage), saved);
-    expect(out).toContain("Jag är okej");
-    expect(out).toContain("Simulerad delning");
-    expect(out).toContain("Anna");
+    expect(out).toContain("Appen har ingen koppling till riktiga grannar");
+    expect(out).not.toMatch(/simulerad|demodata|BRF Linden|Karin|Ahmed/i);
   });
 
   it("Min beredskap visar planen, luckorna och övningen", () => {
-    const out = html(h(PreparednessPage, { onOpenPrint: () => {} }), saved);
+    const out = html(h(PreparednessPage, { onOpenPrint: () => {}, initialTab: "plan" }), saved);
     expect(out).toContain("Luckor i planen");
     expect(out).toContain("Öva en kris");
     expect(out).toContain("Flyglarm en vardag vid lunch");

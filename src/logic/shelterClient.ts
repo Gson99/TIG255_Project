@@ -1,10 +1,11 @@
-// Loads shelters in the browser: our backend first, then MCF directly (their API allows CORS), then example data.
-// Also keeps the latest result in memory so that the AI context and the simulated guide can use it without waiting.
+// Loads shelters in the browser: our backend first, then MCF directly (their API allows CORS).
+// Only real data from MCF is ever shown. If neither answers, the caller gets an error, never made-up shelters.
+// Also keeps the latest result for the group's places in memory so that the AI context can use it without waiting.
 import { SHELTER_BACKEND_TIMEOUT_MS, SHELTER_BBOX_MARGIN_METERS } from "../config";
 import type { AppState } from "../types";
 import { groupPlaces, placesKey } from "./groupShelters";
 import { fetchMcfShelters, TRUNCATED_NOTE, type FetchLike } from "./mcfShelters";
-import { bboxesAround, EXAMPLE_NOTE, exampleResponse, roundBbox, type Bbox, type Shelter, type ShelterResponse } from "./shelterGeo";
+import { bboxesAround, bboxKey, roundBbox, SHELTER_ERROR_TEXT, type Bbox, type Shelter, type ShelterResponse } from "./shelterGeo";
 
 const defaultFetch: FetchLike = (url, init) => fetch(url, init);
 
@@ -14,7 +15,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** Checks that an answer from our backend has the expected shape. Anything else is treated as "backend not reachable". */
 export function readShelterResponse(value: unknown): ShelterResponse | null {
-  if (!isRecord(value) || (value.source !== "mcf" && value.source !== "exempel") || !Array.isArray(value.shelters)) return null;
+  if (!isRecord(value) || value.source !== "mcf" || !Array.isArray(value.shelters)) return null;
   if (typeof value.fetchedAt !== "string") return null;
   const shelters: Shelter[] = [];
   for (const s of value.shelters) {
@@ -28,20 +29,17 @@ export function readShelterResponse(value: unknown): ShelterResponse | null {
       dataDate: typeof s.dataDate === "string" ? s.dataDate : null,
     });
   }
-  return { source: value.source, fetchedAt: value.fetchedAt, shelters, note: typeof value.note === "string" ? value.note : null };
+  return { source: "mcf", fetchedAt: value.fetchedAt, shelters, note: typeof value.note === "string" ? value.note : null };
 }
 
-/** One box: backend, then MCF directly, then example data (clearly marked). Never throws. */
+/** One box: backend, then MCF directly. Throws an Error with a Swedish message if neither gives real data. */
 export async function loadShelters(bbox: Bbox, fetchFn: FetchLike = defaultFetch): Promise<ShelterResponse> {
   const box = roundBbox(bbox);
-  let fromBackend: ShelterResponse | null = null;
   try {
     const res = await fetchFn(`/api/shelters?bbox=${box.join(",")}`, { signal: AbortSignal.timeout(SHELTER_BACKEND_TIMEOUT_MS) });
     if (res.ok) {
       const parsed = readShelterResponse(await res.json());
-      // The backend answers with example data when it could not reach MCF: then try MCF directly.
-      if (parsed && parsed.source === "mcf") return parsed;
-      fromBackend = parsed;
+      if (parsed) return parsed;
     }
   } catch {
     // The backend is not running or does not answer: ask MCF directly.
@@ -50,14 +48,26 @@ export async function loadShelters(bbox: Bbox, fetchFn: FetchLike = defaultFetch
     const r = await fetchMcfShelters(box, fetchFn);
     return { source: "mcf", fetchedAt: new Date().toISOString(), shelters: r.shelters, note: r.truncated ? TRUNCATED_NOTE : null };
   } catch {
-    return fromBackend ?? exampleResponse(box);
+    throw new Error(SHELTER_ERROR_TEXT);
   }
 }
 
-/**
- * Shelters around all of the group's places. If any area could only be answered with example data, the whole
- * result is marked as example data: real and made-up shelters are never mixed.
- */
+/** Remembered answers per box for the map view, so panning back and forth does not fetch again. */
+const areaCache = new Map<string, ShelterResponse>();
+const AREA_CACHE_MAX = 100;
+
+/** Shelters inside one map area (the visible part of the map). Throws like loadShelters. */
+export async function loadAreaShelters(bbox: Bbox, fetchFn: FetchLike = defaultFetch): Promise<ShelterResponse> {
+  const key = bboxKey(roundBbox(bbox));
+  const hit = areaCache.get(key);
+  if (hit) return hit;
+  const r = await loadShelters(bbox, fetchFn);
+  if (areaCache.size >= AREA_CACHE_MAX) areaCache.delete(areaCache.keys().next().value as string);
+  areaCache.set(key, r);
+  return r;
+}
+
+/** Shelters around all of the group's places. Throws if any area could not be fetched: no half answers. */
 export async function loadGroupShelters(
   points: { lat: number; lng: number }[],
   fetchFn: FetchLike = defaultFetch,
@@ -65,10 +75,6 @@ export async function loadGroupShelters(
   if (points.length === 0) return null;
   const boxes = bboxesAround(points, SHELTER_BBOX_MARGIN_METERS);
   const parts = await Promise.all(boxes.map((b) => loadShelters(b, fetchFn)));
-  if (parts.some((p) => p.source === "exempel")) {
-    const shelters = parts.flatMap((p, i) => (p.source === "exempel" ? p.shelters : exampleResponse(boxes[i]).shelters));
-    return { source: "exempel", fetchedAt: parts[0].fetchedAt, shelters, note: EXAMPLE_NOTE };
-  }
   const byId = new Map<string, Shelter>();
   for (const p of parts) for (const s of p.shelters) byId.set(s.id, s);
   const note = parts.map((p) => p.note).find((n) => n !== null) ?? null;
@@ -77,13 +83,13 @@ export async function loadGroupShelters(
 
 // ---------- Latest result in memory ----------
 
-type Snapshot = { key: string; set: ShelterResponse; at: number };
+type Snapshot = { key: string; set: ShelterResponse };
 
-/** Example data is only kept for a short while: after this a new call tries to fetch real data again. */
-export const EXAMPLE_RETRY_MS = 60_000;
 /** How long the AI chat waits for shelter data before it sends the question without it. */
 export const CHAT_SHELTER_WAIT_MS = 3000;
 let snapshot: Snapshot | null = null;
+/** The places key whose last fetch failed, with the error text. Cleared by a new attempt. */
+let failure: { key: string; message: string } | null = null;
 let pending: { key: string; promise: Promise<ShelterResponse | null> } | null = null;
 const listeners = new Set<() => void>();
 
@@ -97,27 +103,43 @@ export function getShelterSnapshot(key: string): ShelterResponse | null {
   return snapshot !== null && snapshot.key === key ? snapshot.set : null;
 }
 
+/** The error text if the last fetch for these places failed, otherwise null. */
+export function getShelterFailure(key: string): string | null {
+  return failure !== null && failure.key === key ? failure.message : null;
+}
+
 /** The stored result for the group's current places, or null if none has been fetched for them. */
 export function getLatestShelterSnapshot(state: AppState): ShelterResponse | null {
   return getShelterSnapshot(placesKey(groupPlaces(state)));
 }
 
-/** Fetches shelters for the group's places (once per set of places) and remembers them. Null if no place has a point. */
+/**
+ * Fetches shelters for the group's places (once per set of places) and remembers them.
+ * Resolves to null if no place has a point or if MCF could not be reached (see getShelterFailure). Never throws.
+ */
 export function ensureShelterSet(state: AppState, fetchFn?: FetchLike): Promise<ShelterResponse | null> {
   const refs = groupPlaces(state);
   if (refs.length === 0) return Promise.resolve(null);
   const key = placesKey(refs);
   const have = getShelterSnapshot(key);
-  const fresh = snapshot !== null && Date.now() - snapshot.at < EXAMPLE_RETRY_MS;
-  if (have && (have.source === "mcf" || fresh)) return Promise.resolve(have);
+  if (have) return Promise.resolve(have);
   if (pending && pending.key === key) return pending.promise;
-  const promise = loadGroupShelters(refs, fetchFn).then((set) => {
-    if (set) snapshot = { key, set, at: Date.now() };
-    if (pending && pending.key === key) pending = null;
-    listeners.forEach((l) => l());
-    return set;
-  });
+  if (failure?.key === key) failure = null;
+  const promise = loadGroupShelters(refs, fetchFn)
+    .then((set) => {
+      if (set) snapshot = { key, set };
+      return set;
+    })
+    .catch((e: unknown) => {
+      failure = { key, message: e instanceof Error ? e.message : SHELTER_ERROR_TEXT };
+      return null;
+    })
+    .finally(() => {
+      if (pending && pending.key === key) pending = null;
+      listeners.forEach((l) => l());
+    });
   pending = { key, promise };
+  listeners.forEach((l) => l());
   return promise;
 }
 
@@ -146,6 +168,8 @@ export async function ensureShelterSetWithin(
 /** Forget the stored result (tests, and when the user deletes all data). */
 export function clearShelterSnapshot(): void {
   snapshot = null;
+  failure = null;
   pending = null;
+  areaCache.clear();
   listeners.forEach((l) => l());
 }

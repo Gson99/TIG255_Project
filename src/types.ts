@@ -140,7 +140,7 @@ export type GroupPlan = {
   papersLocation: string;
 };
 
-/** "Jag är okej" status (spec 7.2). Time as ISO text. Sharing is simulated: nothing is sent. */
+/** "Jag är okej" status (spec 7.2). Kept for old saved data; the app no longer shows it. */
 export type OkayStatus = { me: string | null; members: Record<string, string> };
 
 /** Phone numbers the group fills in for the printed plan. Stored on this device only, never sent to AI. */
@@ -169,45 +169,14 @@ export type AppState = {
 
 // ---------- Static data ----------
 
-export type Place = {
-  id: string;
-  name: string;
-  lat: number;
-  lng: number;
-  description?: string;
-};
-
-/** A map feature that appears only when a (collective) quest is completed. */
-export type UnlockableFeature = Place & {
-  layer: LayerId;
-  unlockedByQuest: string;
-};
-
-export type PlacesData = {
-  home: Place;
-  area: { id: string; name: string; polygon: LatLng[] };
-  shelters: Place[];
-  dayLocations: Place[];
-  unlockables: UnlockableFeature[];
-};
-
 export type Competency = { id: string; name: string; sourceType: "mcf" | "nara" };
 
-export type CommunityMember = {
-  id: string;
-  displayName: string; // first name or apartment number only
-  preparationsDone: number;
-  competencyIds: string[];
-  resources: UserResource[];
-};
-
+/** Shared community data. Only generic place names to choose from; no members (there are no made-up neighbours). */
 export type CommunityData = {
   id: string;
   name: string;
   description: string;
-  competencyMarker: LatLng;
-  locations: Place[];
-  members: CommunityMember[];
+  locations: { id: string; name: string }[];
 };
 
 export type Category =
@@ -328,8 +297,8 @@ export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   text: string;
-  /** "ai" = answered by a language model, "simulated" = rule-based guide. */
-  origin?: "ai" | "simulated";
+  /** "ai" = answered by a language model, "error" = the AI could not answer. */
+  origin?: "ai" | "error";
   sources?: AiSource[];
   note?: string;
   /** The model refused; the text is the server's message. */

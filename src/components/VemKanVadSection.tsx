@@ -50,7 +50,7 @@ function Missing({ title, items }: { title: string; items: MissingItem[] }) {
   );
 }
 
-/** "Vem kan vad i vår grupp?" Per-member profile, summary and task schedule (rule-based), plus Claude on request. */
+/** "Vem kan vad i vår grupp?" Per-member profile, summary and task schedule (rule-based), plus the AI on request. */
 export default function VemKanVadSection() {
   const { state, update } = useApp();
   const ai = useAi();
@@ -66,10 +66,10 @@ export default function VemKanVadSection() {
   function addToPlan(patch: Record<string, unknown>, set: (msg: string) => void) {
     const { applied } = applyPlanChanges(state, patch);
     update((s) => applyPlanChanges(s, patch).state);
-    set(applied.length > 0 ? `Lade till ${applied.length} rader i Vår plan (Min beredskap). Du kan ändra dem där.` : "Allt fanns redan i planen.");
+    set(applied.length > 0 ? `Lade till ${applied.length} rader i Vår plan (Min beredskap, fliken Plan och övning). Du kan ändra dem där.` : "Allt fanns redan i planen.");
   }
 
-  async function askClaude() {
+  async function askServer() {
     setBusy(true);
     setAiApplied(false);
     setAiResult(await runAiVemKanVad(ai.adapter, state));
@@ -120,7 +120,7 @@ export default function VemKanVadSection() {
       <section aria-labelledby="vkv-summary" className="space-y-3 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm">
         <h3 id="vkv-summary" className="flex flex-wrap items-center gap-2 font-semibold">
           Sammanställning
-          <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs font-normal">Simulerat: appens egna regler, ingen AI</span>
+          <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs font-normal">Sammanställt från er profil, ingen AI</span>
         </h3>
 
         <dl className="space-y-2 text-sm">
@@ -211,11 +211,11 @@ export default function VemKanVadSection() {
         </div>
       </section>
 
-      {ai.mode === "claude" && (
+      {ai.mode === "server" && (
         <div className="space-y-2">
-          <button type="button" onClick={askClaude} disabled={busy} className="btn-secondary">
+          <button type="button" onClick={askServer} disabled={busy} className="btn-secondary">
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-            {busy ? "Frågar Claude …" : "Be Claude sammanställa"}
+            {busy ? `Frågar ${ai.serverName} …` : `Be ${ai.serverName} sammanställa`}
           </button>
           <p className="text-xs text-ink-soft">Bara personer som valt Delar gärna skickas med kunskaper och saker. Övriga skickas med namn, utan uppgifter.</p>
           {aiResult?.note && (
@@ -225,7 +225,7 @@ export default function VemKanVadSection() {
           )}
           {aiResult?.result && (
             <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3">
-              <AiTag label="Claudes sammanställning" />
+              <AiTag label={`${ai.serverName}s sammanställning`} />
               {aiResult.result.gaps.length > 0 && (
                 <div>
                   <p className="text-sm font-medium">Luckor</p>
@@ -270,7 +270,7 @@ export default function VemKanVadSection() {
                   }}
                   onReject={() => setAiResult(null)}
                 >
-                  <p className="font-medium">Vill ni lägga Claudes schema under Vem gör vad i planen? Ni kan ändra det efteråt.</p>
+                  <p className="font-medium">Vill ni lägga {ai.serverName}s schema under Vem gör vad i planen? Ni kan ändra det efteråt.</p>
                 </SuggestionCard>
               )}
               {aiApplied && <p className="text-sm text-forest-800">Schemat är sparat i planen.</p>}

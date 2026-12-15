@@ -1,5 +1,5 @@
 // Home preparedness analysis (skill hemberedskapsanalys). The rule-based version needs no AI and is
-// used in simulated mode AND as the fallback when Claude fails. All figures come from config.ts
+// used without server AI AND when the AI fails (marked as the app's own rules). All figures come from config.ts
 // (MCF, Riksbanken via MCF, Socialstyrelsen via MCF) – nothing is invented here.
 import { TARGETS } from "../config";
 import { knowledgeById } from "../data/knowledge";
@@ -34,7 +34,7 @@ export type Analysis = {
   summary: string;
   calculations: Calculation[];
   gaps: Gap[];
-  /** "rules" = calculated by the app, "ai" = written by Claude (validated). */
+  /** "rules" = calculated by the app, "ai" = written by the AI (validated). */
   origin: "rules" | "ai";
 };
 
@@ -136,7 +136,7 @@ function gapFor(state: AppState, id: TargetId): Gap | null {
     source: "MCF",
     sourceSection: section,
     sourceUrl: knowledgeById(knowledgeId)?.sourceUrl,
-    action: unknown ? `Räkna ert ${label} och skriv in det under Hushållets mål.` : `Skaffa ${nf(active.value - have)} ${base.unit} till.`,
+    action: unknown ? `Räkna ert ${label} och skriv in det under fliken Hushåll.` : `Skaffa ${nf(active.value - have)} ${base.unit} till.`,
     category: CATEGORY[id],
     targetId: id,
   };
@@ -196,7 +196,7 @@ export function topGaps(state: AppState, limit = 3): Gap[] {
     .slice(0, limit);
 }
 
-// ---------- Claude's answer (task "analys") ----------
+// ---------- the AI's answer (task "analys") ----------
 
 const SOURCES: GapSource[] = ["MCF", "Ready Together", "AI-förslag"];
 
@@ -205,7 +205,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Checks Claude's answer against the expected fields (server/schemas.ts "analys") and turns it into an Analysis.
+ * Checks the AI's answer against the expected fields (server/schemas.ts "analys") and turns it into an Analysis.
  * Returns null if anything is missing or has the wrong type – the caller then uses the rule-based analysis.
  */
 export function parseAiAnalysis(data: unknown): Analysis | null {

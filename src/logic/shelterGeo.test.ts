@@ -4,8 +4,6 @@ import { fetchMcfShelters, mcfUrl, type FetchLike } from "./mcfShelters";
 import {
   bboxAround,
   bboxesAround,
-  exampleResponse,
-  exampleShelters,
   haversineMeters,
   nearestShelter,
   parseBbox,
@@ -159,18 +157,7 @@ describe("rutor", () => {
   });
 });
 
-describe("exempeldata", () => {
-  const bbox: Bbox = [11.95, 57.69, 11.98, 57.71];
-  it("är tydligt märkt och ligger i rutan", () => {
-    const r = exampleResponse(bbox, new Date("2026-12-14T10:00:00Z"));
-    expect(r.source).toBe("exempel");
-    expect(r.note).toMatch(/exempeldata, inte riktiga skyddsrum/i);
-    expect(sourceText(r)).toBe("Exempeldata – inte riktiga skyddsrum");
-    for (const s of exampleShelters(bbox)) {
-      expect(s.id.startsWith("exempel-")).toBe(true);
-      expect(Math.abs(s.lat - 57.7)).toBeLessThan(0.02);
-    }
-  });
+describe("källtext", () => {
   it("sourceText för MCF nämner källan och datum", () => {
     const r = { source: "mcf" as const, fetchedAt: "2026-12-14T10:00:00Z", shelters: parseShelterGeoJson(sample).shelters };
     expect(sourceText(r)).toBe("MCF, öppna data om skyddsrum (uppgifter från 2026-12-13)");

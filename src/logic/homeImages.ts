@@ -1,4 +1,4 @@
-// Rules for the pictures in the home analysis (spec 4.7). Shared by the browser and the server (server/claude.ts).
+// Rules for the pictures in the home analysis (spec 4.7). Shared by the browser and the server (server/common.ts).
 // Pictures are only held in memory while the analysis runs. They are never saved in localStorage.
 
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;

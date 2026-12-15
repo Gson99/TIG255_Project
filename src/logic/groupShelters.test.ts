@@ -5,21 +5,29 @@ import sample from "./fixtures/mcf-skyddsrum-sample.json";
 import { migrateState } from "../state/migrate";
 import { defaultState } from "../state/defaultState";
 import type { AppState, GroupMember } from "../types";
-import { buildClaudeContext } from "./ai/context";
+import { buildServerContext } from "./ai/context";
 import {
   analyzeGroupShelters,
   groupPlaces,
   nearestText,
+  placesKey,
   placesWithoutShelter,
   shelterAiContext,
   SHELTER_BRING_LIST,
-  simulatedShelterAnswer,
 } from "./groupShelters";
 import type { FetchLike } from "./mcfShelters";
 import { buildPrintData } from "./printData";
-import { clearShelterSnapshot, ensureShelterSet, ensureShelterSetWithin, EXAMPLE_RETRY_MS, loadGroupShelters, loadShelters, readShelterResponse } from "./shelterClient";
-import { parseShelterGeoJson, type ShelterResponse } from "./shelterGeo";
-import { simulatedAnswer } from "./simulatedGuide";
+import {
+  clearShelterSnapshot,
+  ensureShelterSet,
+  ensureShelterSetWithin,
+  getShelterFailure,
+  loadAreaShelters,
+  loadGroupShelters,
+  loadShelters,
+  readShelterResponse,
+} from "./shelterClient";
+import { parseShelterGeoJson, SHELTER_ERROR_TEXT, type ShelterResponse } from "./shelterGeo";
 
 const shelters = parseShelterGeoJson(sample).shelters;
 const mcfSet: ShelterResponse = { source: "mcf", fetchedAt: "2026-12-14T10:00:00Z", shelters, note: null };
@@ -78,54 +86,16 @@ describe("det som skickas till AI", () => {
       expect(json, secret).not.toContain(secret);
     }
   });
-  it("märker exempeldata", () => {
-    const ex = JSON.stringify(shelterAiContext(infos, { ...mcfSet, source: "exempel" }));
-    expect(ex).toContain("Exempeldata – inte riktiga skyddsrum");
-    expect(ex).toContain("Det är inte riktiga skyddsrum");
-  });
 });
 
-describe("simulerat svar", () => {
-  const infos = analyzeGroupShelters(groupPlaces(stateWith([anna, bo])), shelters);
-  const text = simulatedShelterAnswer(infos, mcfSet);
-  it("har närmaste skydd per medlem, påminnelse och MCF:s förklaring", () => {
-    expect(text).toContain("Anna, hem: ungefär");
-    expect(text).toContain("Du tillhör inget särskilt skyddsrum. Du går till det som är närmast där du är.");
-    expect(text).toContain("vatten, värme, ventilation och toalett, men ingen mat och inga hygienartiklar");
-    expect(text).toContain("två dygn");
-    expect(text).toContain("Bo, jobb: närmaste skyddsrum är längre bort än 1500 meter fågelvägen");
-    expect(text).toContain("inget skyddsrum närmare än 500 meter");
-    expect(text).toContain("MCF, öppna data om skyddsrum (uppgifter från 2026-12-13)");
-  });
-  it("påstår aldrig att skyddsrummet är öppet, i ordning eller säkert", () => {
-    expect(text).toMatch(/vet inte om ett skyddsrum är öppet, i ordning eller tillgängligt/);
-    const withoutDisclaimer = text.replace("vet inte om ett skyddsrum är öppet, i ordning eller tillgängligt", "");
-    expect(withoutDisclaimer).not.toMatch(/är öppet|är säkert|är i ordning|är tillgängligt/i);
-  });
+describe("MCF:s förklaring om skyddsrum", () => {
   it("listan över vad man tar med står ordagrant i kunskapsbasen", () => {
     const md = fs.readFileSync(path.join(__dirname, "../../kunskapsbas/mcf-rad-hemberedskap.md"), "utf8").replace(/\*\*/g, "");
     expect(md).toContain(SHELTER_BRING_LIST);
-    expect(text).toContain(SHELTER_BRING_LIST);
-  });
-  it("märker exempeldata tydligt", () => {
-    expect(simulatedShelterAnswer(infos, { ...mcfSet, source: "exempel" })).toMatch(/Exempeldata – inte riktiga skyddsrum/);
-  });
-  it("utan platser på kartan: säger hur man lägger till dem, men ändå MCF:s förklaring", () => {
-    const none = simulatedShelterAnswer([], null);
-    expect(none).toMatch(/Välj på kartan/);
-    expect(none).toContain("ingen mat och inga hygienartiklar");
-  });
-  it("simulatedAnswer använder skyddsrumsfrågan och riktiga data när de är hämtade", async () => {
-    const state = stateWith([anna]);
-    await ensureShelterSet(state, async () => ({ ok: true, status: 200, json: async () => mcfSet }));
-    const a = simulatedAnswer(state, "Var ligger närmaste skyddsrum för oss?");
-    expect(a.text).toContain("Anna, hem: ungefär");
-    expect(a.sources[0].id).toBe("mcf-skyddsrum");
-    expect(simulatedAnswer(state, "Vad betyder Hesa Fredrik-signalerna?").sources[0].id).toBe("mcf-hesa-fredrik");
   });
 });
 
-describe("väntan och exempeldata i minnet", () => {
+describe("väntan och fel i minnet", () => {
   const state = stateWith([anna]);
   afterEach(() => {
     clearShelterSnapshot();
@@ -135,25 +105,20 @@ describe("väntan och exempeldata i minnet", () => {
     const never: FetchLike = () => new Promise(() => {});
     const r = await ensureShelterSetWithin(state, 20, never);
     expect(r).toEqual({ set: null, timedOut: true });
-    const ctx = JSON.stringify(buildClaudeContext(state, "skydd-och-platser", { sheltersTimedOut: true }).map);
-    expect(ctx).toContain("skyddsrum_status");
-    expect(JSON.stringify(buildClaudeContext(state, "skydd-och-platser").map)).not.toContain("skyddsrum_status");
+    const ctx = JSON.stringify(buildServerContext(state, "skydd-och-platser", { sheltersTimedOut: true }).map);
+    expect(ctx).toContain("hann inte hämtas");
+    expect(JSON.stringify(buildServerContext(state, "skydd-och-platser").map)).not.toContain("hann inte hämtas");
   });
-  it("exempeldata hämtas om efter en stund så att riktiga data kan komma", async () => {
+  it("när MCF är nere sparas ett fel (inga påhittade skyddsrum), och ett nytt försök kan lyckas", async () => {
     const down: FetchLike = async () => {
       throw new Error("nere");
     };
-    const first = await ensureShelterSet(state, down);
-    expect(first?.source).toBe("exempel");
-    // Direkt efteråt återanvänds exempeldatan, utan nytt anrop.
-    const calls: string[] = [];
-    const again = await ensureShelterSet(state, async (url) => (calls.push(url), { ok: true, status: 200, json: async () => mcfSet }));
-    expect(again?.source).toBe("exempel");
-    expect(calls).toHaveLength(0);
-    const later = Date.now() + EXAMPLE_RETRY_MS + 1;
-    vi.spyOn(Date, "now").mockReturnValue(later);
+    const key = placesKey(groupPlaces(state));
+    expect(await ensureShelterSet(state, down)).toBeNull();
+    expect(getShelterFailure(key)).toBe(SHELTER_ERROR_TEXT);
     const real = await ensureShelterSet(state, async () => ({ ok: true, status: 200, json: async () => mcfSet }));
     expect(real?.source).toBe("mcf");
+    expect(getShelterFailure(key)).toBeNull();
   });
 });
 
@@ -181,26 +146,30 @@ describe("laddning med reservvägar (utan nätverk)", () => {
     expect(r.shelters).toHaveLength(6);
     expect(urls[1]).toMatch(/^https:\/\/inspire\.mcf\.se\//);
   });
-  it("frågar MCF direkt om backend själv bara har exempeldata", async () => {
-    const example: ShelterResponse = { ...mcfSet, source: "exempel", note: "x" };
-    const r = await loadShelters(bbox, async (url) => (url.startsWith("/api") ? ok(example) : ok({ ...sample, links: [] })));
+  it("frågar MCF direkt om backend svarar med fel (502)", async () => {
+    const r = await loadShelters(bbox, async (url) => (url.startsWith("/api") ? { ok: false, status: 502, json: async () => ({}) } : ok({ ...sample, links: [] })));
     expect(r.source).toBe("mcf");
   });
-  it("faller tillbaka på tydligt märkt exempeldata om allt är nere", async () => {
-    const r = await loadShelters(bbox, down);
-    expect(r.source).toBe("exempel");
-    expect(r.note).toMatch(/exempeldata, inte riktiga skyddsrum/i);
+  it("ger ett tydligt fel om allt är nere, aldrig påhittade skyddsrum", async () => {
+    await expect(loadShelters(bbox, down)).rejects.toThrow(SHELTER_ERROR_TEXT);
   });
-  it("blandar aldrig riktiga och påhittade skyddsrum", async () => {
+  it("ger fel hellre än ett halvt svar när ett av områdena inte kan hämtas", async () => {
     let n = 0;
     const flaky: FetchLike = async (url) => {
       if (url.startsWith("/api")) throw new Error("ingen backend");
       if (n++ === 0) return ok({ ...sample, links: [] });
       throw new Error("nere");
     };
-    const r = await loadGroupShelters([{ lat: 57.7, lng: 11.95 }, { lat: 59.33, lng: 18.07 }], flaky);
-    expect(r?.source).toBe("exempel");
-    expect(r?.shelters.every((s) => s.id.startsWith("exempel-"))).toBe(true);
+    await expect(loadGroupShelters([{ lat: 57.7, lng: 11.95 }, { lat: 59.33, lng: 18.07 }], flaky)).rejects.toThrow(SHELTER_ERROR_TEXT);
+  });
+  it("kartans område hämtas en gång och återanvänds", async () => {
+    clearShelterSnapshot();
+    const urls: string[] = [];
+    const f: FetchLike = async (url) => (urls.push(url), ok(mcfSet));
+    expect((await loadAreaShelters(bbox, f)).shelters).toHaveLength(6);
+    await loadAreaShelters(bbox, f);
+    expect(urls).toHaveLength(1);
+    clearShelterSnapshot();
   });
   it("inga platser ger null utan anrop", async () => {
     expect(await loadGroupShelters([], down)).toBeNull();
@@ -214,18 +183,20 @@ describe("laddning med reservvägar (utan nätverk)", () => {
 
 describe("kontext, utskrift och sparade data", () => {
   const state = stateWith([anna, bo]);
-  it("hamta_karta: riktiga närmaste skyddsrum när de är hämtade, annars demo", async () => {
-    const before = JSON.stringify(buildClaudeContext(state, "skydd-och-platser").map);
-    expect(before).toContain("Exempeldata i appen (fiktiva platser)");
+  it("hamta_karta: riktiga närmaste skyddsrum när de är hämtade, annars bara att data saknas", async () => {
+    const before = JSON.stringify(buildServerContext(state, "skydd-och-platser").map);
+    expect(before).toContain("Inga skyddsrum hämtade");
+    expect(before).not.toMatch(/fiktiv|exempel/i);
     await ensureShelterSet(state, async () => ({ ok: true, status: 200, json: async () => mcfSet }));
-    const after = JSON.stringify(buildClaudeContext(state, "skydd-och-platser").map);
+    const after = JSON.stringify(buildServerContext(state, "skydd-och-platser").map);
     expect(after).toContain("MCF, öppna data om skyddsrum");
     expect(after).toContain("meter_fagelvagen");
     for (const secret of ["57.6899", "11.9649", "55.6", "Guldheden 10:1"]) expect(after).not.toContain(secret);
-    expect(JSON.stringify(buildClaudeContext(state, "skydd-och-platser").profile)).not.toMatch(/57\.6899|11\.9649|"lat"/);
+    expect(JSON.stringify(buildServerContext(state, "skydd-och-platser").profile)).not.toMatch(/57\.6899|11\.9649|"lat"/);
   });
-  it("utskriften använder riktiga data när de finns, annars demo", async () => {
-    expect(buildPrintData(state).shelterSource).toMatch(/^Demodata/);
+  it("utskriften använder riktiga data när de finns, annars en tom lista", async () => {
+    expect(buildPrintData(state).shelters).toEqual([]);
+    expect(buildPrintData(state).shelterSource).toMatch(/^Inga skyddsrum hämtade/);
     await ensureShelterSet(state, async () => ({ ok: true, status: 200, json: async () => mcfSet }));
     const p = buildPrintData(state);
     expect(p.shelterSource).toMatch(/MCF, öppna data om skyddsrum/);

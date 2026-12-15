@@ -11,10 +11,9 @@ const ctx: ToolContext = {
 };
 
 describe("verktygsdefinitioner", () => {
-  it("är strict med additionalProperties false och alla fält i required", () => {
+  it("har additionalProperties false och alla fält i required", () => {
     expect(TOOL_DEFINITIONS).toHaveLength(7);
     for (const tool of TOOL_DEFINITIONS) {
-      expect(tool.strict).toBe(true);
       const schema = tool.input_schema;
       expect(schema.type).toBe("object");
       expect(schema.additionalProperties).toBe(false);

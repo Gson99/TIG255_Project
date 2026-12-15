@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultState } from "../state/defaultState";
 import type { AppState } from "../types";
-import { buildClaudeContext } from "./ai/context";
+import { buildServerContext } from "./ai/context";
 import { applyProfileChanges, giveConsent, parseAgeGroup, parseAmount, revokeConsent, toAiProfile } from "./profile";
 
 const withSensitive: AppState = {
@@ -39,24 +39,24 @@ describe("samtycke och AI-kontext", () => {
     expect((profile.medlemmar as { namn: string }[])[0].namn).toBe("Morfar");
   });
 
-  it("hela Claude-kontexten är fri från känsliga fält utan samtycke, för alla skills", () => {
+  it("hela server-kontexten är fri från känsliga fält utan samtycke, för alla skills", () => {
     const noConsent: AppState = { ...withSensitive, consent: { sensitive: false, asked: false } };
     for (const skill of [null, "intervju-profil", "hemberedskapsanalys"]) {
-      const text = flat(buildClaudeContext(noConsent, skill));
+      const text = flat(buildServerContext(noConsent, skill));
       expect(text).not.toMatch(/Rörelsehinder|Insulin|receptbelagd_medicin|medicin_notering|sarskilda_behov/);
     }
   });
 
   it("skickar bara det som behövs: intervju utan plan, karta och uppdrag", () => {
-    const c = buildClaudeContext(withSensitive, "intervju-profil");
+    const c = buildServerContext(withSensitive, "intervju-profil");
     expect(c.plan).toBeNull();
     expect(c.map).toBeNull();
     expect(c.quests).toBeNull();
-    const analys = buildClaudeContext(withSensitive, "hemberedskapsanalys");
+    const analys = buildServerContext(withSensitive, "hemberedskapsanalys");
     expect(analys.map).toBeNull();
     expect(analys.quests).not.toBeNull();
-    const chatt = buildClaudeContext(withSensitive, null) as { map: { narmaste_skydd: unknown[] } };
-    expect(chatt.map.narmaste_skydd.length).toBeGreaterThan(0);
+    const chatt = buildServerContext(withSensitive, null) as { map: { skyddsrum_status?: string } };
+    expect(chatt.map.skyddsrum_status).toContain("Inga skyddsrum hämtade");
   });
 
   it("återkallat samtycke raderar de känsliga fälten", () => {

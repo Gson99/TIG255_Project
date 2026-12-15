@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && tsc --noEmit -p server && vite build",
     "preview": "vite preview",
+    "simulate:ai": "tsx scripts/simulate-ai.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p server",
     "server": "tsx server/index.ts",
     "server:watch": "tsx watch server/index.ts",
@@ -14,7 +15,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
+    "@google/genai": "^3.9.0",
     "express": "^5.3.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.89.0",

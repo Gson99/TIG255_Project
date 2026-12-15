@@ -15,11 +15,8 @@ describe("buildSystem", () => {
     }
   });
 
-  it("sätter cache_control bara på block 1", () => {
-    const system = buildSystem({ skill: "gruppplan", profile: null });
-    expect(system).toHaveLength(2);
-    expect(system[0].cache_control).toEqual({ type: "ephemeral" });
-    expect(system[1].cache_control).toBeUndefined();
+  it("ger två block", () => {
+    expect(buildSystem({ skill: "gruppplan", profile: null })).toHaveLength(2);
   });
 
   it("har bas-systemprompt och kunskapsbas i block 1, utan egna kopplingar", () => {

@@ -5,7 +5,6 @@ import type { Chunk } from "./rag/types";
 export interface SystemBlock {
   type: "text";
   text: string;
-  cache_control?: { type: "ephemeral" };
 }
 
 /** JSON med sorterade nycklar, så att samma data alltid ger samma text. */
@@ -62,7 +61,7 @@ export function buildSystem({ skill, profile, chunks = getKnowledge().chunks }: 
   ].join("\n\n");
 
   return [
-    { type: "text", text: block1, cache_control: { type: "ephemeral" } },
+    { type: "text", text: block1 },
     { type: "text", text: block2 },
   ];
 }

@@ -48,7 +48,7 @@ describe("createShelterService", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("ger tydligt märkt exempeldata när MCF inte svarar, och cachar inte felet", async () => {
+  it("ger fel (aldrig påhittade skyddsrum) när MCF inte svarar, och cachar inte felet", async () => {
     let fail = true;
     const { fetchFn } = counting();
     const svc = createShelterService({
@@ -57,10 +57,7 @@ describe("createShelterService", () => {
         return fetchFn(url, init);
       },
     });
-    const bad = await svc.get(bbox);
-    expect(bad.source).toBe("exempel");
-    expect(bad.note).toMatch(/exempeldata/i);
-    expect(bad.shelters.every((s) => s.id.startsWith("exempel-"))).toBe(true);
+    await expect(svc.get(bbox)).rejects.toThrow();
     fail = false;
     expect((await svc.get(bbox)).source).toBe("mcf");
   });

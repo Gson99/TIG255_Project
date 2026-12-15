@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { defaultState } from "../state/defaultState";
 import type { AppState, GroupMember } from "../types";
 import { applyPlanChanges } from "./plan";
-import { buildClaudeContext } from "./ai/context";
-import { simulatedAdapter } from "./ai/simulated";
+import { buildServerContext } from "./ai/context";
+import { noAiAdapter } from "./ai/chat";
 import { AiError, type AiAdapter } from "./ai/types";
 import { toAiProfile } from "./profile";
 import { MAX_TASKS_PER_PERSON, parseAiVemKanVad, sanitizeAiVemKanVad, summarizeVemKanVad, toAiVemKanVad, vemKanVadPlanPatch } from "./vemKanVad";
@@ -130,14 +130,14 @@ describe("vill inte dela utesluts ur AI-kontext", () => {
   });
 
   it("profilen och hela kontexten har bara kunskaper från dem som sagt ja", () => {
-    const json = JSON.stringify(buildClaudeContext(state, "vem-kan-vad"));
+    const json = JSON.stringify(buildServerContext(state, "vem-kan-vad"));
     expect(json).toContain("Elverk");
     expect(json).not.toContain("Matlagning");
     expect(json).not.toContain("Radio");
     expect(toAiProfile(state).medlemmar).toHaveLength(3);
   });
 
-  it("sanitize tömmer det Claude svarar om någon som inte sagt ja", () => {
+  it("sanitize tömmer det AI:n svarar om någon som inte sagt ja", () => {
     const ai = parseAiVemKanVad({
       medlemmar: [
         { namn: "Anna", kan: ["El"], har: [], delar_uppgifter: "ja" },
@@ -206,9 +206,9 @@ describe("parseAiVemKanVad", () => {
   });
 });
 
-describe("runAiVemKanVad (Claude-läge med reserv)", () => {
+describe("runAiVemKanVad (Serverläge med reserv)", () => {
   const state = withMembers([anna]);
-  const claude = (structured: AiAdapter["structured"]): AiAdapter => ({ ...simulatedAdapter, mode: "claude", label: "Claude", structured });
+  const serverAi = (structured: AiAdapter["structured"]): AiAdapter => ({ ...noAiAdapter, mode: "server", label: "Gemini", structured });
   const good = {
     medlemmar: [{ namn: "Anna", kan: ["El"], har: [], delar_uppgifter: "ja" }],
     luckor: [],
@@ -217,13 +217,13 @@ describe("runAiVemKanVad (Claude-läge med reserv)", () => {
   };
 
   it("simulerat läge skickar inget och ger null utan notis", async () => {
-    expect(await runAiVemKanVad(simulatedAdapter, state)).toEqual({ result: null, sources: [] });
+    expect(await runAiVemKanVad(noAiAdapter, state)).toEqual({ result: null, sources: [] });
   });
 
-  it("använder Claudes svar när det följer schemat, och skickar rätt uppgift och skill", async () => {
+  it("använder AI:ns svar när det följer schemat, och skickar rätt uppgift och skill", async () => {
     let seen: unknown[] = [];
     const r = await runAiVemKanVad(
-      claude(async (...args) => {
+      serverAi(async (...args) => {
         seen = args;
         return { data: good, sources: [{ label: "MCF, Grannsamarbete" }] };
       }),
@@ -237,17 +237,17 @@ describe("runAiVemKanVad (Claude-läge med reserv)", () => {
   });
 
   it("fel format ger reserv med notis", async () => {
-    const r = await runAiVemKanVad(claude(async () => ({ data: { fel: true }, sources: [] })), state);
+    const r = await runAiVemKanVad(serverAi(async () => ({ data: { fel: true }, sources: [] })), state);
     expect(r.result).toBeNull();
     expect(r.note).toContain("fel format");
   });
 
   it("nätverksfel och vägran ger reserv med notis", async () => {
-    const net = await runAiVemKanVad(claude(async () => { throw new AiError("network", "x"); }), state);
+    const net = await runAiVemKanVad(serverAi(async () => { throw new AiError("network", "x"); }), state);
     expect(net.result).toBeNull();
-    expect(net.note).toContain("Claude kunde inte nås");
-    const refusal = await runAiVemKanVad(claude(async () => { throw new AiError("refusal", "Claude vill inte svara på det."); }), state);
-    expect(refusal.note).toContain("Claude vill inte svara på det.");
+    expect(net.note).toContain("AI:n kunde inte nås");
+    const refusal = await runAiVemKanVad(serverAi(async () => { throw new AiError("refusal", "AI:n vill inte svara på det."); }), state);
+    expect(refusal.note).toContain("AI:n vill inte svara på det.");
   });
 });
 

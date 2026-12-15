@@ -4,7 +4,6 @@ import { useApp } from "../state/AppStateContext";
 import { giveConsent, newId, declineConsent, revokeConsent } from "../logic/profile";
 import type { AgeGroup, AppState, GroupMember, Profile } from "../types";
 import ConsentCard from "./ConsentCard";
-import DayLocationPicker from "./DayLocationPicker";
 import MemberPlacesEditor from "./MemberPlacesEditor";
 import MemberSkillsEditor from "./MemberSkillsEditor";
 
@@ -147,10 +146,6 @@ export default function ProfileEditor() {
             className={`${inputClass} py-2`}
           />
         </Field>
-        <div>
-          <p className="mb-1 text-sm text-ink-soft">Din dagplats</p>
-          <DayLocationPicker />
-        </div>
       </section>
 
       <section aria-labelledby="pe-sensitive" className="space-y-3">

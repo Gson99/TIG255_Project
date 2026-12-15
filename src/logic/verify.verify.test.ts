@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { chatWithFallback } from "./ai/fallback";
+import { chatSafely } from "./ai/chat";
 import { resolveMode, availableModes, type Availability } from "./ai/modes";
-import { buildClaudeContext } from "./ai/context";
+import { buildServerContext } from "./ai/context";
 import { toAiProfile } from "./profile";
 import { migrateState } from "../state/migrate";
 import { defaultState } from "../state/defaultState";
@@ -48,9 +48,9 @@ describe("6. Samtyckesfilter", () => {
     expect(json).toContain(MED);
     expect(json).toContain("receptbelagd_medicin");
   });
-  it("buildClaudeContext utan samtycke läcker inget känsligt för någon skill", () => {
+  it("buildServerContext utan samtycke läcker inget känsligt för någon skill", () => {
     for (const skill of [null, "intervju-profil", "hemberedskapsanalys", "gruppplan", "skydd-och-platser"]) {
-      const json = JSON.stringify(buildClaudeContext(sensitiveState(false), skill));
+      const json = JSON.stringify(buildServerContext(sensitiveState(false), skill));
       expect(json, `skill ${skill}`).not.toContain(SENS);
       expect(json).not.toContain(MED);
       expect(json).not.toContain("sarskilda_behov");
@@ -58,33 +58,32 @@ describe("6. Samtyckesfilter", () => {
       expect(json).not.toMatch(/"medicin"/);
     }
   });
-  it("buildClaudeContext med samtycke tar med behov", () => {
-    expect(JSON.stringify(buildClaudeContext(sensitiveState(true), "gruppplan"))).toContain(SENS);
+  it("buildServerContext med samtycke tar med behov", () => {
+    expect(JSON.stringify(buildServerContext(sensitiveState(true), "gruppplan"))).toContain(SENS);
   });
 });
 
 const req = (state: AppState = defaultState): AiRequest => ({ question: "hur mycket vatten", history: [], state });
 const failing = (e: unknown): AiAdapter => ({
-  mode: "claude", label: "c", chat: async () => { throw e; }, structured: async () => null,
+  mode: "server", label: "c", chat: async () => { throw e; }, structured: async () => null,
 });
 
-describe("6. Adapter-fallback", () => {
-  it("claude no_key -> simulerat svar med notis", async () => {
-    const a = await chatWithFallback(failing(new AiError("no_key", "saknas")), req(), () => {});
-    expect(a.origin).toBe("simulated");
-    expect(a.note).toMatch(/Claude kunde inte nås/);
-    expect(a.text.length).toBeGreaterThan(0);
+describe("6. Fel från AI ger felmeddelande, aldrig simulerat svar", () => {
+  it("server no_key -> serverns förklaring som fel", async () => {
+    const a = await chatSafely(failing(new AiError("no_key", "saknas")), req(), () => {});
+    expect(a.origin).toBe("error");
+    expect(a.text).toBe("saknas");
     expect(a.refusal).toBeUndefined();
   });
-  it("network och okänt fel -> fallback", async () => {
+  it("network och okänt fel -> felmeddelande", async () => {
     for (const e of [new AiError("network", "x"), new AiError("api_error", "x"), new Error("boom"), "str"]) {
-      const a = await chatWithFallback(failing(e), req(), () => {});
-      expect(a.origin).toBe("simulated");
-      expect(a.note).toBeTruthy();
+      const a = await chatSafely(failing(e), req(), () => {});
+      expect(a.origin).toBe("error");
+      expect(a.text).toMatch(/kunde inte svara/);
     }
   });
-  it("refusal -> ingen fallback, backendens text visas", async () => {
-    const a = await chatWithFallback(failing(new AiError("refusal", "Kan inte svara")), req(), () => {});
+  it("refusal -> backendens text visas", async () => {
+    const a = await chatSafely(failing(new AiError("refusal", "Kan inte svara")), req(), () => {});
     expect(a.origin).toBe("ai");
     expect(a.refusal).toBe(true);
     expect(a.text).toBe("Kan inte svara");
@@ -93,23 +92,22 @@ describe("6. Adapter-fallback", () => {
   });
   it("lyckat svar passerar oförändrat", async () => {
     const ok: AiAdapter = { ...failing(null), chat: async () => ({ text: "hej", sources: [], proposals: [], origin: "ai" }) };
-    expect((await chatWithFallback(ok, req(), () => {})).text).toBe("hej");
+    expect((await chatSafely(ok, req(), () => {})).text).toBe("hej");
   });
 });
 
 describe("6. resolveMode", () => {
-  const av = (o: Partial<Availability>): Availability => ({ simulated: true, ollama: false, claude: false, artifact: false, ...o });
-  it("otillgängligt läge -> simulated", () => {
-    expect(resolveMode("claude", av({}))).toBe("simulated");
-    expect(resolveMode("ollama", av({}))).toBe("simulated");
-    expect(resolveMode("artifact", av({}))).toBe("simulated");
+  const av = (o: Partial<Availability>): Availability => ({ ollama: false, server: false, ...o });
+  it("otillgängligt läge -> none", () => {
+    expect(resolveMode("server", av({}))).toBe("none");
+    expect(resolveMode("ollama", av({}))).toBe("none");
   });
-  it("null -> simulated, tillgängligt läge behålls", () => {
-    expect(resolveMode(null, av({ claude: true }))).toBe("simulated");
-    expect(resolveMode("claude", av({ claude: true }))).toBe("claude");
+  it("null -> första tillgängliga, tillgängligt läge behålls", () => {
+    expect(resolveMode(null, av({ server: true }))).toBe("server");
+    expect(resolveMode("server", av({ server: true }))).toBe("server");
   });
-  it("availableModes har alltid simulated", () => {
-    expect(availableModes(av({ simulated: false }))).toContain("simulated");
+  it("availableModes innehåller aldrig något simulerat läge", () => {
+    expect(availableModes(av({}))).toEqual([]);
   });
 });
 
@@ -152,7 +150,7 @@ describe("6. Migrering", () => {
       expect(Array.isArray(s.profile.members)).toBe(true);
       expect(Array.isArray(s.customQuests)).toBe(true);
       expect(() => toAiProfile(s)).not.toThrow();
-      expect(() => buildClaudeContext(s, null)).not.toThrow();
+      expect(() => buildServerContext(s, null)).not.toThrow();
     }
   });
   describe("loadState", () => {

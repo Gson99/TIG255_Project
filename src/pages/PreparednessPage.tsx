@@ -1,4 +1,5 @@
-import { Printer, RotateCcw, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BarChart3, ClipboardList, Home, LayoutGrid, Printer, RotateCcw, Route, Trash2, type LucideIcon } from "lucide-react";
 import PageHeader from "../components/PageHeader";
 import HouseholdForm from "../components/HouseholdForm";
 import TargetCard from "../components/TargetCard";
@@ -18,7 +19,29 @@ import { customQuestToQuest } from "../logic/customQuests";
 import { TARGET_IDS } from "../logic/targets";
 import { useApp } from "../state/AppStateContext";
 
-type Props = { onOpenPrint: () => void };
+export type SubTab = "oversikt" | "hushall" | "analys" | "uppdrag" | "plan";
+
+const SUB_TABS: { id: SubTab; label: string; icon: LucideIcon }[] = [
+  { id: "oversikt", label: "Översikt", icon: LayoutGrid },
+  { id: "hushall", label: "Hushåll", icon: Home },
+  { id: "analys", label: "Analys", icon: BarChart3 },
+  { id: "uppdrag", label: "Uppdrag", icon: ClipboardList },
+  { id: "plan", label: "Plan och övning", icon: Route },
+];
+
+/** The chosen sub-tab survives switching main tabs (the page unmounts), but not a reload. */
+const SUB_TAB_KEY = "nara-beredskap-flik";
+
+function loadSubTab(): SubTab {
+  try {
+    const v = sessionStorage.getItem(SUB_TAB_KEY);
+    return SUB_TABS.some((t) => t.id === v) ? (v as SubTab) : "oversikt";
+  } catch {
+    return "oversikt";
+  }
+}
+
+type Props = { onOpenPrint: () => void; initialTab?: SubTab };
 
 function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
@@ -31,19 +54,77 @@ function Section({ id, title, children }: { id?: string; title: string; children
   );
 }
 
-export default function PreparednessPage({ onOpenPrint }: Props) {
-  const { state, resetDemo, update, deleteAllData } = useApp();
-  const progress = getHouseholdProgress(state);
-  const doneCount = getCompletedIndividualCount(state);
+function SubTabBar({ active, onSelect }: { active: SubTab; onSelect: (t: SubTab) => void }) {
+  return (
+    <div className="sticky top-0 z-10 mb-6 border-b border-sand-200 bg-paper/95 backdrop-blur">
+      <div role="tablist" aria-label="Delar av Min beredskap" className="flex gap-2 overflow-x-auto px-4 py-2">
+        {SUB_TABS.map(({ id, label, icon: Icon }) => {
+          const selected = id === active;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`flik-${id}`}
+              aria-selected={selected}
+              aria-controls={`panel-${id}`}
+              onClick={() => onSelect(id)}
+              className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors ${
+                selected ? "bg-forest-600 text-white" : "border border-sand-300 bg-white text-ink hover:bg-forest-50"
+              }`}
+            >
+              <Icon size={16} aria-hidden="true" />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
-  function openPlan() {
-    document.getElementById("var-plan")?.scrollIntoView({ behavior: "smooth" });
-  }
+export default function PreparednessPage({ onOpenPrint, initialTab }: Props) {
+  const [tab, setTab] = useState<SubTab>(() => initialTab ?? loadSubTab());
+  const topRef = useRef<HTMLDivElement>(null);
+  const firstRender = useRef(true);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(SUB_TAB_KEY, tab);
+    } catch {
+      // storage unavailable: the choice lasts until the page closes
+    }
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    topRef.current?.scrollIntoView({ block: "start" });
+  }, [tab]);
 
   return (
     <div>
+      <div ref={topRef} />
       <PageHeader title="Min beredskap" subtitle="Ett steg i taget. Allt sparas bara på den här enheten." />
+      <SubTabBar active={tab} onSelect={setTab} />
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`flik-${tab}`}>
+        {tab === "oversikt" && <OverviewPanel onSelect={setTab} onOpenPrint={onOpenPrint} />}
+        {tab === "hushall" && <HouseholdPanel />}
+        {tab === "analys" && <AnalysisPanel />}
+        {tab === "uppdrag" && <QuestsPanel onOpenPrint={onOpenPrint} onOpenPlan={() => setTab("plan")} />}
+        {tab === "plan" && <PlanPanel onOpenPrint={onOpenPrint} />}
+      </div>
+    </div>
+  );
+}
 
+/** Progress, AI tips, profile, what matters most, and shortcuts to the other sub-tabs. */
+function OverviewPanel({ onSelect, onOpenPrint }: { onSelect: (t: SubTab) => void; onOpenPrint: () => void }) {
+  const { state, resetDemo, deleteAllData } = useApp();
+  const progress = getHouseholdProgress(state);
+  const doneCount = getCompletedIndividualCount(state);
+
+  return (
+    <>
       <div className="mx-4 mb-8 flex items-center gap-4 rounded-2xl bg-forest-50 p-4">
         <ProgressRing value={progress.total} label="Hushållets förberedelser" />
         <div>
@@ -66,6 +147,57 @@ export default function PreparednessPage({ onOpenPrint }: Props) {
         </Section>
       )}
 
+      <Section title="Gå vidare">
+        <div className="grid grid-cols-2 gap-2">
+          {SUB_TABS.filter((t) => t.id !== "oversikt").map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onSelect(id)}
+              className="flex min-h-12 items-center gap-2 rounded-xl border border-sand-300 bg-white px-3 text-left font-medium text-ink hover:bg-forest-50"
+            >
+              <Icon size={18} aria-hidden="true" className="shrink-0 text-forest-700" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </Section>
+
+      <div className="space-y-3 px-4 pb-10">
+        <PrintButton onOpenPrint={onOpenPrint} />
+        <button
+          type="button"
+          onClick={() => {
+            if (confirm("Börja om från början? Det du har fyllt i försvinner.")) resetDemo();
+          }}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-sand-300 bg-white font-medium text-ink"
+        >
+          <RotateCcw size={18} aria-hidden="true" /> Börja om från början
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (
+              confirm(
+                "Radera ALL sparad data på den här enheten? Profil, förråd, plan, uppgifter, samtycke och AI-läge tas bort och appen laddas om. Det går inte att ångra.",
+              )
+            ) {
+              deleteAllData();
+            }
+          }}
+          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-300 bg-white font-medium text-red-800"
+        >
+          <Trash2 size={18} aria-hidden="true" /> Radera all data
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Who lives here, and the household's targets (water, food, cash ...). */
+function HouseholdPanel() {
+  return (
+    <>
       <Section title="Vårt hushåll">
         <HouseholdForm />
       </Section>
@@ -80,7 +212,13 @@ export default function PreparednessPage({ onOpenPrint }: Props) {
           ))}
         </div>
       </Section>
+    </>
+  );
+}
 
+function AnalysisPanel() {
+  return (
+    <>
       <Section id="analys" title="Analys av er hemberedskap">
         <AnalysisSection />
       </Section>
@@ -88,7 +226,17 @@ export default function PreparednessPage({ onOpenPrint }: Props) {
       <Section id="bostadsanalys" title="Bostadsanalys">
         <HomeAnalysisSection />
       </Section>
+    </>
+  );
+}
 
+/** Tasks from the analysis, plan, exercises and the guide, then the fixed quests per category. */
+function QuestsPanel({ onOpenPrint, onOpenPlan }: { onOpenPrint: () => void; onOpenPlan: () => void }) {
+  const { state, update } = useApp();
+  const progress = getHouseholdProgress(state);
+
+  return (
+    <>
       {state.customQuests.length > 0 && (
         <Section title="Uppgifter från analysen">
           <p className="mb-3 text-ink-soft">Här samlas också uppgifter från planen, övningar och AI-guiden.</p>
@@ -125,15 +273,13 @@ export default function PreparednessPage({ onOpenPrint }: Props) {
                 <div className="mb-3">
                   <div className="mb-1 flex items-baseline justify-between">
                     <h3 className="text-lg font-semibold">{cat}</h3>
-                    <span className="text-sm text-ink-soft">
-                      {Math.round((p.done / p.total) * 100)} %
-                    </span>
+                    <span className="text-sm text-ink-soft">{Math.round((p.done / p.total) * 100)} %</span>
                   </div>
                   <ProgressBar value={p.done / p.total} label={`Framsteg ${cat}`} size="sm" />
                 </div>
                 <div className="space-y-3">
                   {qs.map((q) => (
-                    <QuestCard key={q.id} quest={q} onOpenPrint={onOpenPrint} onOpenPlan={openPlan} />
+                    <QuestCard key={q.id} quest={q} onOpenPrint={onOpenPrint} onOpenPlan={onOpenPlan} />
                   ))}
                 </div>
               </div>
@@ -141,7 +287,13 @@ export default function PreparednessPage({ onOpenPrint }: Props) {
           })}
         </div>
       </Section>
+    </>
+  );
+}
 
+function PlanPanel({ onOpenPrint }: { onOpenPrint: () => void }) {
+  return (
+    <>
       <Section id="var-plan" title="Vår plan">
         <PlanEditor />
       </Section>
@@ -150,39 +302,21 @@ export default function PreparednessPage({ onOpenPrint }: Props) {
         <ExerciseSection />
       </Section>
 
-      <div className="space-y-3 px-4 pb-10">
-        <button
-          type="button"
-          onClick={onOpenPrint}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest-600 font-semibold text-white hover:bg-forest-700"
-        >
-          <Printer size={20} aria-hidden="true" /> Skriv ut min plan
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (confirm("Återställ all demodata? Det du har fyllt i försvinner.")) resetDemo();
-          }}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-sand-300 bg-white font-medium text-ink"
-        >
-          <RotateCcw size={18} aria-hidden="true" /> Återställ demodata
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (
-              confirm(
-                "Radera ALL sparad data på den här enheten? Profil, förråd, plan, uppgifter, samtycke och AI-läge tas bort och appen laddas om. Det går inte att ångra.",
-              )
-            ) {
-              deleteAllData();
-            }
-          }}
-          className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-red-300 bg-white font-medium text-red-800"
-        >
-          <Trash2 size={18} aria-hidden="true" /> Radera all data
-        </button>
+      <div className="px-4 pb-10">
+        <PrintButton onOpenPrint={onOpenPrint} />
       </div>
-    </div>
+    </>
+  );
+}
+
+function PrintButton({ onOpenPrint }: { onOpenPrint: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpenPrint}
+      className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-forest-600 font-semibold text-white hover:bg-forest-700"
+    >
+      <Printer size={20} aria-hidden="true" /> Skriv ut min plan
+    </button>
   );
 }

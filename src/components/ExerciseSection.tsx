@@ -3,7 +3,7 @@ import { Check, ListPlus, Loader2, Sparkles } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
 import { addQuestOnce, questExists, questFromProposalInput } from "../logic/customQuests";
-import { analyzeAnswer, ASSUMPTION_NOTE, exerciseQuestInput, SCENARIO_LIST, type ExerciseAnalysis, type ExerciseQuest, type Scenario, type ScenarioId } from "../logic/exercise";
+import { exerciseQuestInput, SCENARIO_LIST, type ExerciseAnalysis, type ExerciseQuest, type Scenario, type ScenarioId } from "../logic/exercise";
 import { getScenario, runAiExercise, type ExerciseResult } from "../logic/exerciseRunner";
 import AiTag from "./ui/AiTag";
 import LabelledText from "./ui/LabelledText";
@@ -58,7 +58,7 @@ function QuestSuggestion({ quest, linkedBy }: { quest: ExerciseQuest; linkedBy: 
   );
 }
 
-/** "Öva en kris" (skill krisovning, spec 4.4). Simulated mode uses the app's own scenarios and keyword matching. */
+/** "Öva en kris" (skill krisovning, spec 4.4). The AI writes the scenario for the group and analyses the answer. No AI = no exercise. */
 export default function ExerciseSection() {
   const { state } = useApp();
   const ai = useAi();
@@ -69,7 +69,8 @@ export default function ExerciseSection() {
   const [loading, setLoading] = useState(false);
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ analysis: ExerciseAnalysis; sources: ExerciseResult["sources"]; note?: string } | null>(null);
+  const [result, setResult] = useState<{ analysis: ExerciseAnalysis; sources: ExerciseResult["sources"] } | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | undefined>();
 
   // The scenario is rebuilt when the choice changes, so names and places always match the profile.
   useEffect(() => {
@@ -77,10 +78,11 @@ export default function ExerciseSection() {
     let cancelled = false;
     setLoading(true);
     setResult(null);
+    setAnalysisError(undefined);
     getScenario(ai.adapter, state, scenarioId).then((r) => {
       if (cancelled) return;
       setScenario(r.scenario);
-      setNotice(r.note);
+      setNotice(r.error);
       setLoading(false);
     });
     return () => {
@@ -94,7 +96,8 @@ export default function ExerciseSection() {
     if (!scenario || !answer.trim()) return;
     setBusy(true);
     const r = await runAiExercise(ai.adapter, state, scenario, answer);
-    setResult({ analysis: r.analysis ?? analyzeAnswer(scenario.id, answer, state), sources: r.sources, note: r.note });
+    setResult(r.analysis ? { analysis: r.analysis, sources: r.sources } : null);
+    setAnalysisError(r.error);
     setBusy(false);
   }
 
@@ -106,12 +109,19 @@ export default function ExerciseSection() {
         MCF tycker att man ska öva en påhittad kris med personer som är viktiga för en. Välj ett scenario, skriv vad ni skulle göra, och få en genomgång. Det är en övning, inte en förutsägelse.
       </p>
 
+      {ai.mode !== "server" && ai.status !== "checking" && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950" role="status">
+          Övningen görs av AI:n via servern ({ai.serverName}, eller Llama lokalt utan internet). Ingen sådan AI är ansluten just nu.
+        </p>
+      )}
+
       <div className="grid grid-cols-1 gap-2" role="group" aria-label="Välj scenario">
         {SCENARIO_LIST.map((s) => (
           <button
             key={s.id}
             type="button"
             aria-pressed={scenarioId === s.id}
+            disabled={ai.mode !== "server"}
             onClick={() => {
               setScenarioId(s.id);
               setAnswer("");
@@ -132,20 +142,17 @@ export default function ExerciseSection() {
         </p>
       )}
 
+      {!scenario && !loading && notice && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950" role="alert">
+          {notice}
+        </p>
+      )}
+
       {scenario && !loading && (
         <div className="space-y-3 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
-            {scenario.origin === "ai" ? (
-              <AiTag label="Scenario från Claude" />
-            ) : (
-              <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs">Simulerat: scenariot byggs av appen från er profil</span>
-            )}
+            <AiTag label={`Scenario från ${ai.serverName}`} />
           </div>
-          {notice && (
-            <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" role="status">
-              {notice}
-            </p>
-          )}
           <h3 className="text-lg font-semibold">{scenario.title}</h3>
           <p>{scenario.text}</p>
           {scenario.questions.map((q) => (
@@ -183,20 +190,15 @@ export default function ExerciseSection() {
         </div>
       )}
 
+      {analysisError && (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950" role="alert">
+          {analysisError}
+        </p>
+      )}
+
       {analysis && (
         <div className="space-y-4 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm" aria-live="polite">
-          {analysis.origin === "ai" ? (
-            <AiTag label="AI-analys (Claude)" />
-          ) : (
-            <p className="rounded-lg bg-sand-100 p-2 text-sm">
-              <strong>Simulerat.</strong> {ASSUMPTION_NOTE} Den letar efter vissa ord och jämför med planen och era förråd. Den förstår inte vad ni menar.
-            </p>
-          )}
-          {result?.note && (
-            <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" role="status">
-              {result.note}
-            </p>
-          )}
+          <AiTag label={`AI-analys (${ai.serverName})`} />
           <Findings title="Det här är väl planerat" items={analysis.goodPlanned} />
           <Findings title="Risker ni inte har tänkt på" items={analysis.risks} />
           <Findings title="Resurser som saknas" items={analysis.missingResources} />
@@ -207,12 +209,12 @@ export default function ExerciseSection() {
               <h4 className="font-semibold">Förslag på nya uppgifter</h4>
               <ul className="mt-2 space-y-2">
                 {analysis.newQuests.map((q) => (
-                  <QuestSuggestion key={q.title} quest={q} linkedBy={analysis.origin === "ai" ? "AI-förslag" : "Appens regler"} />
+                  <QuestSuggestion key={q.title} quest={q} linkedBy="AI-förslag" />
                 ))}
               </ul>
             </div>
           )}
-          {analysis.origin === "ai" && result && result.sources.length > 0 && (
+          {result && result.sources.length > 0 && (
             <p className="text-sm text-ink-soft">Baserat på: {result.sources.map((s) => s.label).join(", ")}</p>
           )}
           <p className="text-xs text-ink-soft">Det här är vägledning. Hitta bekräftad information hos myndigheter, till exempel Krisinformation.se.</p>

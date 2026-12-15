@@ -1,12 +1,12 @@
-// Claude via our own backend (/api/...). The browser never holds an API key.
+// The server's AI (Gemini, with a local Llama model as backup) via our own backend (/api/...). The browser never holds an API key.
 import { normalizeProposals } from "../proposals";
 import { ensureShelterSetWithin } from "../shelterClient";
-import { buildClaudeContext } from "./context";
+import { buildServerContext } from "./context";
 import { parseSseBuffer, type SseEvent } from "./sse";
 import { backendSourceToSource, uniqueSources } from "./labels";
 import { AiError, type AiAdapter, type AiAnswer, type AiErrorCode, type BackendSource } from "./types";
 
-export { buildClaudeContext };
+export { buildServerContext };
 
 const STATUS_TIMEOUT_MS = 2500;
 const CHAT_IDLE_TIMEOUT_MS = 60000;
@@ -14,17 +14,21 @@ const CHAT_IDLE_TIMEOUT_MS = 60000;
 const STRUCTURED_TIMEOUT_MS = 90000;
 const HISTORY_TURNS = 10;
 
-export type ClaudeStatus = { claude: boolean; model: string; reason: string | null };
+/** `available`: the server's AI can answer. `name` is the provider, e.g. "Gemini" or "Llama (lokal)". */
+export type ServerStatus = { available: boolean; model: string; name?: string; reason: string | null };
 
-/** Returns the model name if the backend can reach Claude, otherwise null. */
-export async function checkClaude(): Promise<string | null> {
+export type ServerAi = { model: string; name: string };
+
+/** Model and provider name if the backend's AI is available, otherwise null. */
+export async function checkServerAi(): Promise<ServerAi | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), STATUS_TIMEOUT_MS);
   try {
     const res = await fetch("/api/status", { signal: controller.signal });
     if (!res.ok) return null;
-    const data = (await res.json()) as Partial<ClaudeStatus>;
-    return data.claude === true && typeof data.model === "string" ? data.model : null;
+    const data = (await res.json()) as Partial<ServerStatus>;
+    if (data.available !== true || typeof data.model !== "string") return null;
+    return { model: data.model, name: typeof data.name === "string" && data.name ? data.name : "Gemini" };
   } catch {
     return null; // backend not running, or not JSON
   } finally {
@@ -37,6 +41,8 @@ type DonePayload = {
   sources?: BackendSource[];
   stopReason?: string;
   proposals?: unknown;
+  /** Which AI answered, e.g. "Gemini" or "Llama (lokal)". */
+  provider?: string;
 };
 
 const KNOWN_CODES: AiErrorCode[] = ["no_key", "refusal", "api_error", "bad_request"];
@@ -49,10 +55,9 @@ function toErrorCode(code: unknown): AiErrorCode {
  * Applies one SSE event to the running state. Pure (no I/O) so it can be tested.
  * Throws AiError for `error` events.
  */
-export function applySseEvent(
-  acc: { text: string; done: DonePayload | null },
-  ev: SseEvent,
-): { text: string; done: DonePayload | null } {
+export type SseState = { text: string; done: DonePayload | null; note?: string };
+
+export function applySseEvent(acc: SseState, ev: SseEvent): SseState {
   let data: unknown;
   try {
     data = JSON.parse(ev.data);
@@ -63,11 +68,11 @@ export function applySseEvent(
   if (ev.event === "text") {
     return { ...acc, text: acc.text + (typeof obj.delta === "string" ? obj.delta : "") };
   }
-  if (ev.event === "reset") {
-    // Server-side fallback: the first model declined, drop what was shown and keep earlier turns.
-    return { ...acc, text: typeof obj.text === "string" ? obj.text : "" };
-  }
   if (ev.event === "done") return { ...acc, done: obj as DonePayload };
+  if (ev.event === "provider") {
+    // The cloud AI could not be reached: the local model answers. Shown as a notice above the answer.
+    return { ...acc, note: typeof obj.note === "string" && obj.note ? obj.note : acc.note };
+  }
   if (ev.event === "error") {
     throw new AiError(toErrorCode(obj.code), typeof obj.message === "string" ? obj.message : "Okänt fel från servern");
   }
@@ -75,11 +80,11 @@ export function applySseEvent(
 }
 
 /** Turns the final state of a stream into an answer. */
-export function finishClaudeAnswer(acc: { text: string; done: DonePayload | null }): AiAnswer {
+export function finishServerAnswer(acc: SseState): AiAnswer {
   const done = acc.done;
   if (!done && !acc.text.trim()) throw new AiError("api_error", "Tomt svar från servern");
   if (done?.stopReason === "refusal") {
-    throw new AiError("refusal", done.text?.trim() || "Claude kan inte svara på den frågan.");
+    throw new AiError("refusal", done.text?.trim() || "AI:n kan inte svara på den frågan.");
   }
   const text = (done?.text ?? acc.text).trim();
   if (!text) throw new AiError("api_error", "Tomt svar från servern");
@@ -88,6 +93,7 @@ export function finishClaudeAnswer(acc: { text: string; done: DonePayload | null
     sources: uniqueSources((done?.sources ?? []).map(backendSourceToSource)),
     proposals: normalizeProposals(done?.proposals),
     origin: "ai",
+    ...(acc.note ? { note: acc.note } : {}),
   };
 }
 
@@ -100,10 +106,11 @@ async function errorFromResponse(res: Response): Promise<AiError> {
   }
 }
 
-export function createClaudeAdapter(model: string): AiAdapter {
+/** serverName: the server's AI provider ("Gemini", or "Llama (lokal)"). */
+export function createServerAdapter(_model: string, serverName = "Gemini"): AiAdapter {
   return {
-    mode: "claude",
-    label: `Claude: ${model} (via server)`,
+    mode: "server",
+    label: serverName,
     async chat(req, onText) {
       const messages = [
         ...req.history.slice(-HISTORY_TURNS).map((m) => ({ role: m.role, content: m.text })),
@@ -119,7 +126,7 @@ export function createClaudeAdapter(model: string): AiAdapter {
           res = await fetch("/api/chat", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ messages, skill: req.skill ?? null, context: buildClaudeContext(req.state, req.skill, { sheltersTimedOut: shelters.timedOut }) }),
+            body: JSON.stringify({ messages, skill: req.skill ?? null, context: buildServerContext(req.state, req.skill, { sheltersTimedOut: shelters.timedOut }) }),
             signal: controller.signal,
           });
         } catch {
@@ -132,7 +139,7 @@ export function createClaudeAdapter(model: string): AiAdapter {
         const reader = res.body.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
-        let acc: { text: string; done: DonePayload | null } = { text: "", done: null };
+        let acc: SseState = { text: "", done: null };
         try {
           for (;;) {
             const { value, done } = await reader.read();
@@ -154,7 +161,7 @@ export function createClaudeAdapter(model: string): AiAdapter {
           if (e instanceof AiError) throw e;
           throw new AiError("network", "Anslutningen till servern bröts");
         }
-        return finishClaudeAnswer(acc);
+        return finishServerAnswer(acc);
       } finally {
         clearTimeout(timer);
       }

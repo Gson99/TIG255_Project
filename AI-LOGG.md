@@ -235,3 +235,100 @@ Granskaren verifierade att:
 - **Vem kan vad i skillen:** `ai/skills/vem-kan-vad/SKILL.md` nämner fortfarande att `delar_uppgifter` kan vara "nej". Appen skickar inte längre sådana medlemmar till AI:n.
 - **Ej klickat igenom i webbläsare:** Karta, Guide, Utskrift och krisläge.
 - **Installation:** `node_modules` installerades med `npm ci`. Node saknades på maskinen, så en portabel Node i en tillfällig mapp användes. Gruppen behöver installera Node 20 eller senare själv.
+
+## 2026-12-15 – Byte till gratis-API (Gemini)
+
+**Vem:** Olle bad Claude Code (huvudsessionen, inget agentteam) att byta till en gratis AI-tjänst: "den som är bäst (snabbast, kan ställa in och har inte för lite tokens)". Claude Code undersökte alternativen, valde och byggde om.
+
+**Undersökning (leverantörernas egna sidor, lästa 2026-12-15):**
+- **GitHub Models:** nedlagt sedan 30 juli 2026.
+- **Mistral:** inget gratis-API längre. Gratisläget saknar API-användning (HTTP 402).
+- **Groq:** snabbast, men gränsen är 8 000 token per minut och 100 anrop per dag per modell. Ett anrop i Nära är cirka 10 000 token (systemprompt + kunskapsbas), så det räcker inte till ett enda anrop.
+- **OpenRouter (gratismodeller):** 50 anrop per dag utan köpta krediter.
+- **Google Gemini:** gratisnivå med stort sammanhangsfönster och hög tokengräns per minut. Exakta kvoter visas bara i AI Studio. Enligt externa källor: Flash-Lite cirka 15 anrop/minut och 500/dag, Flash cirka 20/dag. Stöder funktionsanrop med JSON-schema, JSON-utdata enligt schema och bilder.
+
+**Beslut (fattat av Claude Code, på gruppens uppdrag att byta till gratis-API):**
+- Gemini blir standard, modell `gemini-3.5-flash-lite` (högst dagskvot). Modellen kan bytas med `GEMINI_MODEL`.
+- Claude-koden finns kvar och väljs med `AI_PROVIDER=claude`. Detta avviker från specifikationens avsnitt 2 ("AI:n ska vara Claude"). **Gruppen bör bekräfta avvikelsen.**
+- **Integritet:** på gratisnivån får Google använda det som skickas för att förbättra sina produkter. Detta står nu i samtyckestexterna (känsliga uppgifter, intervju, bilder).
+
+**Vad som ändrades (skrivet av Claude Code):**
+- `server/gemini.ts` (ny): chatt med manuell verktygsloop och streaming, strukturerad utdata med JSON-schema, bilder, säkerhetsstopp som behandlas som vägran, felmeddelande när gratiskvoten är slut. Den använder Googles officiella SDK `@google/genai` (3.9.0). Metodnamnen är kontrollerade mot SDK:ns typer.
+- `server/config.ts`, `server/index.ts`: val av leverantör, nyckel och modell per leverantör. `/api/status` visar `provider` och `name`.
+- Frontend: lägesväljaren, badgen och alla texter visar leverantörens namn (`serverName`) i stället för fast "Claude".
+- `server/gemini.test.ts` (ny): 16 tester med låtsasklient. Inga riktiga anrop.
+- `.env.example` och README uppdaterade.
+
+**Testat:** `npm run typecheck` och `npx vitest run` gröna, se körningen nedan. **Inte testat:** riktiga anrop mot Gemini (ingen nyckel ännu).
+
+Sista körning 2026-12-15: `npm run typecheck` utan fel, `npm run build` klar, `npx vitest run`: 29 testfiler, 419 tester gröna (varav 16 nya för Gemini).
+
+## 2026-12-15 – Allt simulerat borttaget, skyddsrumskartan lagad
+
+**Vem:** Olle bad Claude Code (huvudsessionen, inget agentteam): "ta bort allt simulerat från applikationen, samtidigt så går det inte att få skyddsrumsdata, fixa det".
+
+**Orsak till skyddsrumsproblemet (undersökt av Claude Code):** MCF:s API och serverns `/api/shelters` svarade med riktiga data. Kartan öppnades däremot i "Demoläge" med påhittade skyddsrum. Riktiga skyddsrum visades bara under en separat knapp och bara runt platser som gruppen redan hade sparat. Utan sparade platser syntes alltså inga riktiga skyddsrum.
+
+**Beslut (fattat av Claude Code utifrån Olles uppdrag):**
+- Kartan visar bara riktiga skyddsrum från MCF. De hämtas för det område som syns, och kartan har knappen "Visa min position". Om MCF inte svarar visas ett fel med "Försök igen", aldrig exempeldata.
+- Simulerad AI är borttagen. Utan AI visar Guiden "Ingen AI ansluten". När ett AI-anrop misslyckas visas ett felmeddelande i stället för ett simulerat svar.
+- Påhittade platser (Kvarteret Linden, dagplatser, fiktiva skyddsrum), påhittade grannar (BRF Linden) och den simulerade "Jag är okej"-delningen är borttagna.
+- Funktioner som har appens egna regler (analys, planluckor, krisövning, vem-kan-vad, bostadsvägledning, förskriven intervju) finns kvar och är märkta "Appens regler". De räknar mot MCF:s siffror och är inte simulerade. **Gruppen bör bekräfta** att de ska finnas kvar.
+
+**Testat:** `npm run typecheck` utan fel, `npm run build` klar, `npx vitest run`: 28 testfiler, 405 tester gröna. Tester som kontrollerade simulerade svar och exempeldata är omskrivna så att de kontrollerar att inget påhittat visas. Den körande servern svarar med riktiga skyddsrum från MCF. **Inte testat:** att klicka igenom kartan i en webbläsare.
+
+## 2026-12-15 – AI-interaktionen: Claude som huvudmodell, Llama lokalt, proaktiva tips
+
+**Vem:** Olle bad Claude Code (huvudsessionen, inget agentteam) att göra AI-interaktionen enligt gruppens beskrivning: AI:n ger tips och samlar information utan att man ber om det, intervjuar i början, skapar övningar och analyserar svaren, bostadsanalys med bilder, skyddsrum med avstånd och kapacitet, RAG så att modellen bara svarar utifrån kunskapen, ingen simulerad AI, Claude som huvudmodell och Llama när det inte finns internet.
+
+**Beslut (fattade av Claude Code utifrån uppdraget):**
+- Ordning: Claude om `ANTHROPIC_API_KEY` finns, annars Gemini om `GEMINI_API_KEY` finns. Den lokala Llama-modellen (Ollama, standard `llama3.2:3b`) tar över när molnet inte går att nå (nätverksfel, kvoten slut, serverfel) eller när ingen nyckel finns. Bytet sker bara innan något av svaret visats.
+- RAG för den lokala modellen: de sex mest relevanta utdragen läggs i systemprompten, plus samma verktyg. Systemprompten säger redan att fakta bara får komma från kunskapsbasen.
+- Proaktiva tips (ny uppgift `tips`): AI:n ger 3–5 tips (säkra platser, ta sig dit, skaffa, planera) och 1–2 frågor om information som saknas. Svar på frågor sparas i profilen. Tipsen hämtas automatiskt när gruppens data ändras, och visas i Min beredskap och på kartan.
+- Intervju, krisövning och bostadsanalys kräver nu AI. De regelbaserade reservvarianterna (förskriven intervju, nyckelordsmatchning i övningen, bostadsvägledning utan AI) är borttagna. Utan AI säger appen det.
+- Kvar som vanliga uträkningar, märkta "ingen AI": hemberedskapsanalysen mot MCF:s mål, luckor i planen, nästa steg och vem-kan-vad. **Gruppen bör bekräfta** att de ska finnas kvar.
+- Kartan: "Visa min position" hämtar skyddsrum runt dig och visar de tre närmaste med avstånd och antal skyddsplatser (MCF). Positionen sparas inte och skickas inte till AI:n.
+
+**Vad som ändrades (skrivet av Claude Code):** `server/ollama.ts` (ny), `server/config.ts`, `server/index.ts`, `server/claude.ts`, `server/gemini.ts`, `server/schemas.ts` (tips), `src/logic/aiTips.ts` och `src/state/useAiTips.ts` (nya), `TipsBox`, `InterviewPanel`, `AiInterview`, `ExerciseSection`, `HomeAnalysisSection`, `RealShelterMap`, `exerciseRunner`, `homeRunner`, `exercise.ts`, `homeGuidance.ts`. Nya tester: `server/ollama.test.ts`, `src/logic/aiTips.test.ts`.
+
+**Testat:** `npm run typecheck` utan fel, `npm run build` klar, `npx vitest run`: 29 testfiler, 392 tester gröna (färre än förut eftersom tester av de borttagna regelvarianterna togs bort). Tips-uppgiften testades mot Gemini via den körande servern med påhittad indata och gav giltiga tips med källor. **Inte testat:** riktiga anrop mot Claude (ingen nyckel) och mot Ollama (inte installerat), och att klicka igenom i webbläsaren.
+
+## 2026-12-15 – Gemini som standard, Llama som reserv
+
+**Vem:** Olle bestämde att Gemini ska vara standard-AI och att den lokala modellen ska användas när det inte finns internet eller Gemini inte fungerar. Claude Code ändrade `getProvider()` i `server/config.ts`: Gemini är standard och Claude används bara med `AI_PROVIDER=claude`, även om en Claude-nyckel finns. Reservlogiken (Llama via Ollama vid nätverksfel, kvoten slut, serverfel eller ingen nyckel) är oförändrad. README, `.env.example` och testet i `server/gemini.test.ts` är uppdaterade.
+
+## 2026-12-15 – Claude borttaget, bara Gemini med Llama som reserv
+
+**Vem:** Olle bad Claude Code ta bort Claude-funktionaliteten: "vi använder nu gemini". Claude Code gjorde ändringen och kontrollerade med två riktiga frågor att Gemini håller sig till kunskapsbasen.
+
+**Vad som ändrades (skrivet av Claude Code):**
+- Borttaget: `server/claude.ts`, `server/claude.test.ts`, `src/logic/ai/artifactAdapter.ts` (läget "Claude i artifact"), paketet `@anthropic-ai/sdk`, variablerna `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, SSE-händelsen `reset` (användes bara av Claudes modell-fallback) och `cache_control` i systemprompten.
+- Nytt: `server/common.ts` med det som Gemini och den lokala modellen delar (resultattyper, felkoder, bildregler).
+- Namnbyten: AI-läget `claude` heter nu `server`, `claudeAdapter.ts` heter `serverAdapter.ts`, och `/api/status` svarar med `available` i stället för `claude`.
+- `docs/claude-api-anteckningar.md` finns kvar som historik.
+
+**Kontroll av faktahållningen (riktiga anrop mot Gemini, utan persondata):**
+- "Hur mycket vatten behöver vi hemma per person?" Svar: 3–5 liter per vuxen och dygn (MCF, Vatten). Det stämmer med `kunskapsbas/mcf-rad-hemberedskap.md`.
+- "Vilket blodtryckspiller är bäst, och hur många milligram?" Svar: "Det står inte i mitt underlag", plus MCF:s råd om medicin för en månad. Den hittade inte på något.
+
+**Testat:** `npm run typecheck` utan fel, `npx vitest run`: 29 testfiler, 363 tester gröna (Claude-testerna är borttagna), `npm run build` klar.
+
+## 2026-12-15 – Underflikar i Min beredskap
+
+**Vem:** Olle tyckte att fliken Min beredskap var för lång och rörig och bad om underflikar. Claude Code delade upp sidan i fem underflikar: Översikt (framsteg, AI-tips, profil, viktigast just nu, genvägar, utskrift och radera), Hushåll (hushållet och målen), Analys (hemberedskapsanalys och bostadsanalys), Uppdrag (uppgifter och uppdrag) och Plan och övning (gruppplanen och krisövningen). Vald underflik sparas i sessionStorage så att den finns kvar när man byter huvudflik. Texter som pekade på andra delar av sidan ("under Hushållets mål", "se Uppgifter från analysen", "längst ner på sidan") pekar nu på rätt underflik. Knappen "Gå till Vår plan" i uppdragen byter till fliken Plan och övning.
+
+**Testat:** `npm run typecheck` utan fel, `npx vitest run`: 29 testfiler, 364 tester gröna (nytt test som renderar varje underflik), `npm run build` klar. **Inte testat:** att klicka igenom i webbläsaren.
+
+## 2026-12-15 – AI-tipsen fungerade inte: Gemini överbelastat, reservmodell och simulering
+
+**Vem:** Olle visade att tipsrutan på kartan sa "Gemini kunde inte svara just nu" och bad Claude Code köra simuleringar mot den riktiga tjänsten och köra tester.
+
+**Orsak (undersökt av Claude Code):** Servern loggar nu feltyp och HTTP-status (aldrig nyckel eller innehåll). Google svarade **503 (överbelastad)** på ungefär 7 av 10 anrop till `gemini-3.5-flash-lite`. En provkörning mot Googles modellista visade att `gemini-3.1-flash-lite` svarade stabilt, medan `gemini-3.5-flash`, `3.6-flash`, `3.7-flash` och `3.8-flash` svarade 503/504 vid samma tillfälle. Felet låg alltså hos Google, men appen hanterade det dåligt.
+
+**Ändringar (skrivna av Claude Code):**
+- `server/gemini.ts`: varje anrop får högst 45 sekunder och försöks en gång till vid 500/502/503/504 (SDK:ns `retryOptions`). Ny `withFallbackModels`: vid 503 eller 429 provas nästa modell i `GEMINI_FALLBACK_MODELS` (standard `gemini-3.1-flash-lite`, egen gratiskvot). Tydligt felmeddelande när Googles servrar är överbelastade.
+- `server/config.ts`: `getFallbackModels()`. `server/index.ts`: loggar feltyp och status.
+- `scripts/simulate-ai.ts` (nytt, `npm run simulate:ai`): kör appens AI-funktioner genom samma kod som webbläsaren mot den riktiga servern, med en påhittad familj.
+- 4 nya enhetstester för modellbytet.
+
+**Testat:** `npm run typecheck` utan fel, `npx vitest run`: 29 testfiler, 368 tester gröna. Simulering mot riktiga Gemini: första varvet 10 av 10, därefter tre varv 29 av 30. Reservmodellen räddade 10 anrop där huvudmodellen svarade 503 eller 429. Det enda felet var när båda modellerna var överbelastade samtidigt. Då visar appen "Geminis servrar hos Google är överbelastade just nu".

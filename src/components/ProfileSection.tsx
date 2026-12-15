@@ -80,7 +80,7 @@ export default function ProfileSection() {
         </>
       )}
       <p className="text-xs text-ink-soft">
-        Uppgifterna sparas bara på den här enheten. Du kan ändra eller radera dem när du vill, längst ner på sidan finns en knapp som raderar allt.
+        Uppgifterna sparas bara på den här enheten. Du kan ändra eller radera dem när du vill, längst ner på fliken Översikt finns en knapp som raderar allt.
       </p>
     </div>
   );

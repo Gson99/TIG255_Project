@@ -1,4 +1,9 @@
-import type Anthropic from "@anthropic-ai/sdk";
+/** Ett verktyg som AI:n kan anropa. input_schema är ett JSON-schema för argumenten. */
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  input_schema: { type: "object"; properties: Record<string, unknown>; required: string[]; additionalProperties: false };
+}
 import { toSource, type KnowledgeSearch, type Source } from "./rag/types";
 import { formatChunk, stableStringify } from "./prompt";
 
@@ -37,11 +42,10 @@ function strictTool(
   name: string,
   description: string,
   properties: Record<string, unknown>,
-): Anthropic.Beta.BetaTool {
+): ToolDefinition {
   return {
     name,
     description,
-    strict: true,
     input_schema: {
       type: "object",
       properties,
@@ -51,8 +55,8 @@ function strictTool(
   };
 }
 
-/** Fast ordning (viktigt för prompt caching). */
-export const TOOL_DEFINITIONS: Anthropic.Beta.BetaTool[] = [
+/** Fast ordning. */
+export const TOOL_DEFINITIONS: ToolDefinition[] = [
   strictTool(
     "sok_kunskap",
     "Söker i kunskapsbasen (MCF och Ready Together) och returnerar de bästa utdragen med källa. Anropa innan du ger faktabaserade råd.",

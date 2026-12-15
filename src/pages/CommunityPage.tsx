@@ -1,24 +1,16 @@
 import { useId, useState } from "react";
-import { Check, HandHeart, Plus, Trash2, Users } from "lucide-react";
+import { Check, HandHeart, Plus, Trash2 } from "lucide-react";
 import PageHeader from "../components/PageHeader";
-import OkayCard from "../components/OkayCard";
 import QuestCard from "../components/QuestCard";
 import VemKanVadSection from "../components/VemKanVadSection";
 import ProgressBar from "../components/ui/ProgressBar";
 import { community, competencies, locationName, RESOURCE_TYPES } from "../data/community";
 import { collectiveQuests } from "../data/quests";
-import {
-  countShared,
-  getAllResources,
-  getAreaSummary,
-  getCommunityProgress,
-  looksLikeAddress,
-  withdrawAllShared,
-} from "../logic/community";
+import { countShared, getAllResources, getCommunityProgress, looksLikeAddress, withdrawAllShared } from "../logic/community";
 import { useApp } from "../state/AppStateContext";
 import type { ResourceType } from "../types";
 
-const SHARED_LABEL = "Delas med grannskapet";
+const SHARED_LABEL = "Sparas bara på den här enheten";
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -57,7 +49,7 @@ function ResourceForm() {
       }}
       className="space-y-3 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm"
     >
-      <h3 className="font-semibold">Dela en resurs</h3>
+      <h3 className="font-semibold">Lägg till något du kan dela</h3>
       <div>
         <label htmlFor={ids.name} className="mb-1 block text-sm text-ink-soft">
           Vad vill du dela?
@@ -119,7 +111,7 @@ function ResourceForm() {
         disabled={!name.trim() || looksLikeAddress(name)}
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-forest-600 font-semibold text-white disabled:opacity-50"
       >
-        <Plus size={18} aria-hidden="true" /> Dela resurs
+        <Plus size={18} aria-hidden="true" /> Lägg till
       </button>
     </form>
   );
@@ -128,7 +120,6 @@ function ResourceForm() {
 export default function CommunityPage() {
   const { state, update, toggleCompetency, removeResource } = useApp();
   const progress = getCommunityProgress(state);
-  const area = getAreaSummary(state);
   const resources = getAllResources(state);
   const competencyTotal = Object.values(progress.competencies).reduce((a, b) => a + b, 0);
 
@@ -140,16 +131,12 @@ export default function CommunityPage() {
     <div>
       <PageHeader title="Gemenskap" subtitle="Det ni kan göra tillsammans i grannskapet." />
 
-      <Section id="jag-ar-okej" title="Jag är okej">
-        <OkayCard />
-      </Section>
-
-      <Section id="oversikt" title={community.name}>
+      <Section id="oversikt" title="Översikt">
         <div className="rounded-2xl bg-forest-50 p-4">
-          <p className="flex items-center gap-2 text-ink">
-            <Users size={18} aria-hidden="true" /> {community.members.length} medlemmar och du
+          <p className="text-sm text-ink">
+            Appen har ingen koppling till riktiga grannar. Det du markerar här sparas bara på den här enheten och skickas inte till någon. Använd det som
+            underlag när ni pratar med varandra i grannskapet.
           </p>
-          <p className="mt-1 text-xs text-ink-soft">Medlemmarna är simulerade. De visas bara med förnamn eller lägenhetsnummer.</p>
 
           <div className="mt-4">
             <div className="mb-1 flex justify-between text-sm">
@@ -161,10 +148,9 @@ export default function CommunityPage() {
             <ProgressBar value={progress.collectiveDone / progress.collectiveTotal} label="Gemensamma uppdrag" />
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2">
-            <Stat value={progress.resourceCount} label="delade resurser" />
-            <Stat value={competencyTotal} label="delade kompetenser" />
-            <Stat value={area.preparations} label="förberedelser i kvarteret" />
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Stat value={progress.resourceCount} label="saker du kan dela" />
+            <Stat value={competencyTotal} label="kompetenser du kan bidra med" />
           </div>
         </div>
       </Section>
@@ -181,7 +167,7 @@ export default function CommunityPage() {
           </p>
           <ul className="list-disc space-y-1 pl-5 text-ink-soft">
             <li>Det är helt frivilligt att dela något. Du kan använda appen utan att dela.</li>
-            <li>Grannarna här är påhittade demodata. Inget du delar skickas till riktiga grannar.</li>
+            <li>Inget du markerar skickas till någon. Det sparas bara på den här enheten.</li>
             <li>Appen visar inga exakta adresser. Du väljer en gemensam plats, till exempel gården.</li>
             <li>Du kan dra tillbaka ett erbjudande när du vill.</li>
           </ul>
@@ -198,14 +184,13 @@ export default function CommunityPage() {
         </div>
       </Section>
 
-      <Section id="vem-kan-vad" title="Vem kan vad bland grannar?">
+      <Section id="vem-kan-vad" title="Vad kan du bidra med?">
         <p className="mb-3 text-ink-soft">
-          Bygger på MCF:s förslag om kunskapsinventering bland grannar. Antal visas, aldrig namn.
+          Bygger på MCF:s förslag om kunskapsinventering bland grannar. Markera det du kan bidra med, så har du en lista att utgå från när ni pratar.
         </p>
         <ul className="grid grid-cols-1 gap-2">
           {competencies.map((c) => {
             const mine = state.sharedCompetencyIds.includes(c.id);
-            const count = progress.competencies[c.id] ?? 0;
             return (
               <li
                 key={c.id}
@@ -214,9 +199,6 @@ export default function CommunityPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="font-semibold">{c.name}</p>
-                    <p className="text-sm text-ink-soft">
-                      {count} {count === 1 ? "granne" : "grannar"}
-                    </p>
                     {c.sourceType === "nara" && (
                       <span className="mt-1 inline-block rounded-full bg-sand-100 px-2 py-0.5 text-xs">Förslag från Nära</span>
                     )}
@@ -240,7 +222,8 @@ export default function CommunityPage() {
         <p className="mt-2 text-xs text-ink-soft">{SHARED_LABEL}. Frivilligt.</p>
       </Section>
 
-      <Section id="delade-resurser" title="Delade resurser">
+      <Section id="delade-resurser" title="Saker du kan dela">
+        {resources.length === 0 && <p className="mb-3 text-sm text-ink-soft">Du har inte lagt till något än.</p>}
         <ul className="mb-4 space-y-2">
           {resources.map((r) => (
             <li key={r.id} className="flex items-center gap-3 rounded-xl border border-sand-200 bg-white p-3">
@@ -248,7 +231,7 @@ export default function CommunityPage() {
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{r.name}</p>
                 <p className="text-sm text-ink-soft">
-                  {RESOURCE_TYPES.find((t) => t.id === r.type)?.label} · {locationName(r.locationId)} · {r.ownerLabel}
+                  {RESOURCE_TYPES.find((t) => t.id === r.type)?.label} · {locationName(r.locationId)}
                 </p>
               </div>
               {r.isMine && (
@@ -269,7 +252,7 @@ export default function CommunityPage() {
 
       <Section id="gemensamma-uppdrag" title="Gemensamma uppdrag">
         <p className="mb-3 text-ink-soft">
-          I prototypen markerar du uppdragen som klara för hela grannskapets räkning.
+          Uppdrag att göra tillsammans med grannarna. Markera dem som klara när ni har gjort dem.
         </p>
         <div className="space-y-3">
           {collectiveQuests.map((q) => (

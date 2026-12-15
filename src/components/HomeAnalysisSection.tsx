@@ -2,11 +2,11 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Check, ImagePlus, ListPlus, Loader2, Sparkles, X } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
+import { providerCompany, providerDataNote } from "../logic/ai/modes";
 import { addQuestOnce } from "../logic/customQuests";
 import {
   homeActionQuestId,
   questFromHomeAction,
-  simulatedHomeGuidance,
   type Basement,
   type HomeAction,
   type HomeForm,
@@ -56,7 +56,7 @@ function ActionRow({ action, origin }: { action: HomeAction; origin: "rules" | "
         >
           {added ? (
             <>
-              <Check size={18} aria-hidden="true" /> Uppgift tillagd (se Uppgifter från analysen)
+              <Check size={18} aria-hidden="true" /> Uppgift tillagd (se fliken Uppdrag)
             </>
           ) : (
             <>
@@ -83,7 +83,7 @@ function List({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-/** "Bostadsanalys": pictures + form. Pictures stay in memory and are sent to Claude only when the user presses Analysera. */
+/** "Bostadsanalys": pictures + form. Pictures stay in memory and are sent to the AI only when the user presses Analysera. */
 export default function HomeAnalysisSection() {
   const { state } = useApp();
   const ai = useAi();
@@ -106,7 +106,7 @@ export default function HomeAnalysisSection() {
   // Free the preview URLs when the section is closed.
   useEffect(() => () => picturesRef.current.forEach((p) => URL.revokeObjectURL(p.url)), []);
 
-  const isClaude = ai.mode === "claude";
+  const isServerAi = ai.mode === "server";
   const patch = (p: Partial<HomeForm>) => setForm((f) => ({ ...f, ...p }));
 
   async function addFiles(files: FileList | null) {
@@ -146,14 +146,14 @@ export default function HomeAnalysisSection() {
 
   async function analyse() {
     setBusy(true);
-    // Pictures are only sent in Claude mode and only after consent. Otherwise nothing leaves the device.
-    const send = isClaude && consent ? pictures.map((p) => p.image) : [];
+    // Pictures are only sent in server mode and only after consent. Otherwise nothing leaves the device.
+    const send = isServerAi && consent ? pictures.map((p) => p.image) : [];
     setResult(await runHomeAnalysis(ai.adapter, state, form, send));
     setBusy(false);
   }
 
-  const shown = result?.analysis ?? simulatedHomeGuidance(form);
-  const canAnalyse = !busy && (pictures.length === 0 || !isClaude || consent);
+  const shown = result?.analysis ?? null;
+  const canAnalyse = !busy && isServerAi && (pictures.length === 0 || consent);
 
   return (
     <div className="space-y-4">
@@ -264,12 +264,13 @@ export default function HomeAnalysisSection() {
         <p className="text-sm text-ink-soft">Bilderna sparas inte. De finns bara i minnet medan du är här och försvinner när du laddar om sidan.</p>
 
         {pictures.length > 0 && (
-          isClaude ? (
+          isServerAi ? (
             <label htmlFor={ids.consent} className="flex items-start gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
               <input id={ids.consent} type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-5 w-5 shrink-0" />
               <span>
-                Jag samtycker till att bilderna skickas till Claude (Anthropic) via appens server när jag trycker Analysera. De skickas inte förrän
-                då. Jag har undvikit personer och personuppgifter i bilderna.
+                Jag samtycker till att bilderna skickas till {ai.serverName} ({providerCompany(ai.serverName)}) via appens server när jag trycker
+                Analysera. De skickas inte förrän då. Jag har undvikit personer och personuppgifter i bilderna.
+                {providerDataNote(ai.serverName) && ` ${providerDataNote(ai.serverName)}`}
               </span>
             </label>
           ) : (
@@ -286,22 +287,19 @@ export default function HomeAnalysisSection() {
           {busy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}
           {busy ? "Analyserar …" : "Analysera"}
         </button>
-        {pictures.length > 0 && isClaude && !consent && <p className="text-xs text-ink-soft">Kryssa i samtycket för att kunna analysera med bilderna.</p>}
+        {pictures.length > 0 && isServerAi && !consent && <p className="text-xs text-ink-soft">Kryssa i samtycket för att kunna analysera med bilderna.</p>}
       </div>
 
-      {(result?.note || (!result && !isClaude)) && (
+      {(result?.error || (!result && !isServerAi && ai.status !== "checking")) && (
         <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" role="status">
-          {result?.note ?? "Bilderna analyseras bara i Claude-läge. Detta är allmän vägledning från MCF utifrån dina svar."}
+          {result?.error ?? `Bostadsanalysen görs av AI:n via servern (${ai.serverName}, eller Llama lokalt utan internet). Ingen sådan AI är ansluten just nu.`}
         </p>
       )}
 
+      {shown && (
       <div className="space-y-3" aria-live="polite">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          {shown.origin === "ai" ? (
-            <AiTag label="Analys av bostaden (Claude)" />
-          ) : (
-            <span className="rounded-full bg-sand-100 px-2 py-0.5">Simulerat: regler utifrån dina svar, ingen bildtolkning</span>
-          )}
+          <AiTag label={`Analys av bostaden (${ai.serverName})`} />
         </div>
         <p className="rounded-2xl bg-forest-50 p-4 text-forest-900">{shown.summary}</p>
         <List title="Möjliga riskfaktorer" items={shown.risks} />
@@ -323,7 +321,7 @@ export default function HomeAnalysisSection() {
             <h4 className="font-semibold">Förebyggande åtgärder</h4>
             <ul className="mt-1 space-y-2">
               {shown.actions.map((a, i) => (
-                <ActionRow key={`${i}-${a.action}`}action={a} origin={shown.origin === "ai" ? "ai" : "rules"} />
+                <ActionRow key={`${i}-${a.action}`} action={a} origin="ai" />
               ))}
             </ul>
           </div>
@@ -332,6 +330,7 @@ export default function HomeAnalysisSection() {
         <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 font-medium text-amber-950">{shown.disclaimer}</p>
         {result && result.sources.length > 0 && <p className="text-sm text-ink-soft">Baserat på: {result.sources.map((s) => s.label).join(", ")}</p>}
       </div>
+      )}
     </div>
   );
 }

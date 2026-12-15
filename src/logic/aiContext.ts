@@ -1,14 +1,15 @@
 // Builds a compact Swedish text summary of the user's situation for the AI (spec 9.2).
 // Also picks relevant MCF entries by keyword/category – no vector search.
 import { CATEGORIES, quests } from "../data/quests";
-import { community, competencies } from "../data/community";
+import { competencies } from "../data/community";
 import { knowledge, knowledgeById, sourceLabel } from "../data/knowledge";
 import type { AppState, KnowledgeEntry } from "../types";
 import { getActiveTarget, getBaseTarget, TARGET_IDS, TARGET_LABELS } from "./targets";
 import { getHouseholdProgress } from "./progress";
 import { getRecommendedQuests } from "./recommend";
-import { getAllResources, getCommunityProgress, getGatheringPoint } from "./community";
-import { getMyNearestShelters } from "./shelters";
+import { getAllResources, getCommunityProgress } from "./community";
+import { analyzeGroupShelters, groupPlaces, nearestText, placeTitle } from "./groupShelters";
+import { getLatestShelterSnapshot } from "./shelterClient";
 
 const MAX_ENTRIES = 4;
 const SOURCE_TEXT = { mcf: "MCF-grundvärde", ai: "AI-förslag som användaren godkänt", user: "eget värde" };
@@ -78,10 +79,14 @@ export function buildContext(state: AppState, entries: KnowledgeEntry[]): string
       .join(" ")}`,
   );
 
-  const shelters = getMyNearestShelters(state.dayLocationId)
-    .map((s) => `närmast ${s.from}: ${s.shelter.name}`)
-    .join(", ");
-  lines.push(`SKYDDSRUM (fiktiva platser): ${shelters}.`);
+  // Only real shelters from MCF, and only if they have been fetched for the group's places.
+  const real = getLatestShelterSnapshot(state);
+  const infos = real ? analyzeGroupShelters(groupPlaces(state), real.shelters) : [];
+  lines.push(
+    infos.length > 0
+      ? `SKYDDSRUM (MCF, fågelvägen): ${infos.map((i) => `${placeTitle(i.place)}: ${nearestText(i)}`).join("; ")}.`
+      : "SKYDDSRUM: inga uppgifter. Ange inga skyddsrum eller avstånd; hänvisa till kartan i appen.",
+  );
 
   const cp = getCommunityProgress(state);
   const resources = getAllResources(state).map((r) => r.name);
@@ -89,12 +94,9 @@ export function buildContext(state: AppState, entries: KnowledgeEntry[]): string
     .filter((c) => cp.competencies[c.id] > 0)
     .map((c) => `${c.name} ${cp.competencies[c.id]}`)
     .join(", ");
-  const gathering = getGatheringPoint(state);
   lines.push(
-    `GEMENSKAP: ${community.name}, ${community.members.length} simulerade medlemmar. ` +
-      `Gemensamma uppdrag klara: ${cp.collectiveDone} av ${cp.collectiveTotal}. ` +
-      `Delade resurser: ${resources.join(", ")}. Kompetenser (antal personer): ${comp}.` +
-      (gathering ? ` Samlingsplats: ${gathering.name}.` : ""),
+    `GEMENSKAP: Gemensamma uppdrag klara: ${cp.collectiveDone} av ${cp.collectiveTotal}. ` +
+      `Det användaren delar: resurser: ${resources.join(", ") || "inga"}; kompetenser: ${comp || "inga"}.`,
   );
 
   lines.push("MCF-INFORMATION (officiella råd, använd bara detta för myndighetsråd):");
@@ -110,5 +112,5 @@ Regler:
 - Rekommendera bara uppdrag som finns i listan, med exakt titel.
 - Använd hushållets mål och siffror från kontexten. Om du föreslår en annan mängd, säg att det är ett förslag som användaren kan ändra.
 - Säg tydligt när du är osäker och hänvisa till mcf.se eller krisinformation.se.
-- Lova aldrig en plats i ett skyddsrum. Platserna i appen är fiktiva.
+- Lova aldrig en plats i ett skyddsrum. Du tillhör inget särskilt skyddsrum, man går till det närmaste.
 - Var lugn och uppmuntrande, aldrig skrämmande.`;
