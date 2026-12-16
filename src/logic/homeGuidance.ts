@@ -6,7 +6,8 @@ export type Basement = "ja" | "nej" | "vet ej";
 export type ActionSource = "MCF" | "Ready Together" | "AI-förslag";
 
 export type HomeForm = {
-  housing: HousingType;
+  /** null until the user has chosen. */
+  housing: HousingType | null;
   /** Number of floors, free text ("2", "markplan och vind"). */
   floors: string;
   /** Number and direction of windows, free text. */
@@ -33,7 +34,7 @@ export function homeInput(form: HomeForm): Record<string, string> {
   return {
     uppgift:
       "Analysera bostaden utifrån bilderna och uppgifterna. Peka ut möjliga risker, möjliga rum med bättre skydd och förebyggande åtgärder. Det är vägledning, inte en garanti.",
-    bostadstyp: form.housing,
+    bostadstyp: form.housing ?? "okänd",
     vaningsplan: form.floors.trim() || "ej angivet",
     fonster: form.windows.trim() || "ej angivet",
     kallare: form.basement,

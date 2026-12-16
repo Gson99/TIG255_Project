@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MessageCircleQuestion, Pencil, RotateCcw } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { restartInterview } from "../logic/interview";
+import { housingText } from "../logic/targets";
 import InterviewPanel from "./InterviewPanel";
 import ProfileEditor from "./ProfileEditor";
 
@@ -11,7 +12,7 @@ function summaryLines(state: ReturnType<typeof useApp>["state"]): string[] {
   const { household: h, profile: p } = state;
   const lines = [`Hushåll: ${h.adults} ${h.adults === 1 ? "vuxen" : "vuxna"} och ${h.children} barn`];
   if (p.members.length > 0) lines.push(`Grupp: ${p.members.map((m) => m.name || "(namnlös)").join(", ")}`);
-  lines.push(`Bostad: ${h.housingType}${p.floor ? `, våning ${p.floor}` : ""}${p.basement === true ? ", källare" : ""}`);
+  lines.push(`Bostad: ${housingText(h)}${p.floor ? `, våning ${p.floor}` : ""}${p.basement === true ? ", källare" : ""}`);
   if (h.pets) lines.push("Husdjur: ja");
   if (p.resources) lines.push(`Utrustning: ${p.resources}`);
   if (p.existingPlans) lines.push(`Befintliga planer: ${p.existingPlans}`);

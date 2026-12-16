@@ -57,7 +57,8 @@ function Section({ id, title, children }: { id?: string; title: string; children
 function SubTabBar({ active, onSelect }: { active: SubTab; onSelect: (t: SubTab) => void }) {
   return (
     <div className="sticky top-0 z-10 mb-6 border-b border-sand-200 bg-paper/95 backdrop-blur">
-      <div role="tablist" aria-label="Delar av Min beredskap" className="flex gap-2 overflow-x-auto px-4 py-2">
+      {/* Wraps instead of scrolling sideways, so every tab stays visible with large text. */}
+      <div role="tablist" aria-label="Delar av Min beredskap" className="flex flex-wrap gap-2 px-4 py-2">
         {SUB_TABS.map(({ id, label, icon: Icon }) => {
           const selected = id === active;
           return (

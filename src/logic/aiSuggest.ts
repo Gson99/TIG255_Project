@@ -3,7 +3,7 @@
 import { knowledgeById } from "../data/knowledge";
 import { PLAN_FIXED_LINE } from "../state/defaultState";
 import type { AppState, BaseTarget, TargetId } from "../types";
-import { getBaseTarget, TARGET_LABELS } from "./targets";
+import { getBaseTarget, housingText, TARGET_LABELS } from "./targets";
 import { ollamaChat } from "./ollama";
 
 const KNOWLEDGE_FOR_TARGET: Record<TargetId, string> = {
@@ -45,7 +45,7 @@ export async function suggestTarget(state: AppState, id: TargetId, model: string
   const entry = knowledgeById(KNOWLEDGE_FOR_TARGET[id]);
 
   const prompt = `Föreslå ett anpassat mål för "${TARGET_LABELS[id]}" för det här hushållet.
-Hushåll: ${h.adults} vuxna, ${h.children} barn, ${h.housingType}, husdjur: ${h.pets ? "ja" : "nej"}, ${state.consent.sensitive ? `receptbelagd medicin: ${h.prescriptionMedicine ? "ja" : "nej"}` : "receptbelagd medicin: uppgift saknas"}${h.privateWell ? ", egen brunn" : ""}.
+Hushåll: ${h.adults} vuxna, ${h.children} barn, ${housingText(h)}, husdjur: ${h.pets ? "ja" : "nej"}, ${state.consent.sensitive ? `receptbelagd medicin: ${h.prescriptionMedicine ? "ja" : "nej"}` : "receptbelagd medicin: uppgift saknas"}${h.privateWell ? ", egen brunn" : ""}.
 Grundvärde enligt MCF: ${base.value} ${base.unit}.
 Tillåtet intervall: ${base.min}–${base.max} ${base.unit}.
 MCF-information: ${entry?.summary ?? ""}

@@ -75,16 +75,16 @@ export default function HouseholdForm() {
             <label
               key={id}
               className={`flex min-h-11 cursor-pointer items-center justify-center rounded-xl border text-sm font-medium has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-forest-400 ${
-                h.housingType === id ? "border-forest-600 bg-forest-600 text-white" : "border-sand-300 bg-white"
+                h.housingKnown && h.housingType === id ? "border-forest-600 bg-forest-600 text-white" : "border-sand-300 bg-white"
               }`}
             >
               <input
                 type="radio"
                 name="housing"
                 value={id}
-                checked={h.housingType === id}
+                checked={h.housingKnown && h.housingType === id}
                 onChange={() =>
-                  updateHousehold({ housingType: id, privateWell: id === "lägenhet" ? false : h.privateWell })
+                  updateHousehold({ housingType: id, housingKnown: true, privateWell: id === "lägenhet" ? false : h.privateWell })
                 }
                 className="sr-only"
               />

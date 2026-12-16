@@ -6,6 +6,7 @@ import { providerDataNote } from "../logic/ai/modes";
 import { finishInterview } from "../logic/interview";
 import { AiError, type AiAdapter } from "../logic/ai/types";
 import { errorText } from "../logic/ai/chat";
+import { applyProposal, previewProposal } from "../logic/proposals";
 import type { ProposalItem } from "../types";
 import AiTag from "./ui/AiTag";
 import LabelledText from "./ui/LabelledText";
@@ -82,6 +83,16 @@ export default function AiInterview({ adapter, onClose }: Props) {
     );
   }
 
+  // Proposals still waiting for an answer. They are easy to miss, and finishing without saving them loses them.
+  const pending = turns.flatMap((t) =>
+    (t.proposals ?? []).filter((p) => p.status === "pending" && previewProposal(state, p.proposal).canApply).map((p) => ({ turnId: t.id, item: p })),
+  );
+
+  function saveAllPending() {
+    update((s) => pending.reduce((acc, { item }) => applyProposal(acc, item.proposal).state, s));
+    for (const { turnId, item } of pending) decide(turnId, item.proposal.id, "accepted");
+  }
+
   return (
     <div className="space-y-3">
       <p className="rounded-lg bg-sky-50 p-2 text-sm text-sky-900" role="status">
@@ -142,6 +153,19 @@ export default function AiInterview({ adapter, onClose }: Props) {
           <Send size={18} aria-hidden="true" />
         </button>
       </form>
+
+      {pending.length > 0 && (
+        <div className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="status">
+          <p>
+            {pending.length === 1
+              ? "1 ändring i profilen är inte sparad. Den försvinner om du avslutar utan att spara."
+              : `${pending.length} ändringar i profilen är inte sparade. De försvinner om du avslutar utan att spara.`}
+          </p>
+          <button type="button" onClick={saveAllPending} className="btn-secondary">
+            Spara alla ändringar
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={busy} onClick={() => void send("Hoppa över den frågan.")} className="btn-secondary">

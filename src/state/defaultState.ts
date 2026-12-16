@@ -55,6 +55,7 @@ export const defaultState: AppState = {
     adults: 1,
     children: 0,
     housingType: "lägenhet",
+    housingKnown: false,
     pets: false,
     prescriptionMedicine: false,
     privateWell: false,

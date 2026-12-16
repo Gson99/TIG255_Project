@@ -117,7 +117,7 @@ export function toAiProfile(state: AppState): Record<string, unknown> {
     })),
     husdjur: h.pets ? ["husdjur finns"] : [],
     bostad: {
-      typ: h.housingType,
+      typ: h.housingKnown ? h.housingType : "okänd",
       vaning: p.floor,
       kallare: p.basement === null ? "vet ej" : p.basement ? "ja" : "nej",
       egen_brunn: h.privateWell ? "ja" : "nej",
@@ -304,9 +304,9 @@ export function applyProfileChanges(state: AppState, andringar: unknown): ApplyR
   const bostad = isRecord(andringar.bostad) ? andringar.bostad : null;
   if (bostad) {
     const typ = parseHousing(bostad.typ);
-    if (typ && typ !== next.household.housingType) {
+    if (typ && (typ !== next.household.housingType || !next.household.housingKnown)) {
       set({
-        household: { ...next.household, housingType: typ, privateWell: typ === "lägenhet" ? false : next.household.privateWell },
+        household: { ...next.household, housingType: typ, housingKnown: true, privateWell: typ === "lägenhet" ? false : next.household.privateWell },
       });
       applied.push(`Bostad: ${typ}`);
     }

@@ -13,6 +13,8 @@ export type Household = {
   adults: number;
   children: number;
   housingType: HousingType;
+  /** False until the user has chosen the housing type. Until then housingType is only a placeholder and is not sent to the AI. */
+  housingKnown: boolean;
   pets: boolean;
   prescriptionMedicine: boolean;
   privateWell: boolean; // only shown for radhus/villa

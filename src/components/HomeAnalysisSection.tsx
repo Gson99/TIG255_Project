@@ -90,7 +90,7 @@ export default function HomeAnalysisSection() {
   const ids = { floors: useId(), windows: useId(), file: useId(), consent: useId() };
   const nextId = useRef(1);
   const [form, setForm] = useState<HomeForm>({
-    housing: state.household.housingType,
+    housing: state.household.housingKnown ? state.household.housingType : null,
     floors: state.profile.floor ?? "",
     windows: "",
     basement: state.profile.basement === true ? "ja" : state.profile.basement === false ? "nej" : "vet ej",
@@ -153,7 +153,7 @@ export default function HomeAnalysisSection() {
   }
 
   const shown = result?.analysis ?? null;
-  const canAnalyse = !busy && isServerAi && (pictures.length === 0 || consent);
+  const canAnalyse = !busy && isServerAi && form.housing !== null && (pictures.length === 0 || consent);
 
   return (
     <div className="space-y-4">
@@ -287,6 +287,7 @@ export default function HomeAnalysisSection() {
           {busy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}
           {busy ? "Analyserar …" : "Analysera"}
         </button>
+        {form.housing === null && <p className="text-xs text-ink-soft">Välj typ av bostad ovan för att kunna analysera.</p>}
         {pictures.length > 0 && isServerAi && !consent && <p className="text-xs text-ink-soft">Kryssa i samtycket för att kunna analysera med bilderna.</p>}
       </div>
 

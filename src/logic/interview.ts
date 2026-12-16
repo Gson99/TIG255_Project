@@ -172,7 +172,7 @@ function applyAnswer(state: AppState, id: string, value: AnswerValue): AppState 
     case "bostad": {
       const type = HOUSING_OPTIONS.find((o) => o.value === value)?.value;
       return type
-        ? { ...state, household: { ...state.household, housingType: type, privateWell: type === "lägenhet" ? false : state.household.privateWell } }
+        ? { ...state, household: { ...state.household, housingType: type, housingKnown: true, privateWell: type === "lägenhet" ? false : state.household.privateWell } }
         : state;
     }
     case "vaning":

@@ -4,7 +4,7 @@ import { CATEGORIES, quests } from "../data/quests";
 import { competencies } from "../data/community";
 import { knowledge, knowledgeById, sourceLabel } from "../data/knowledge";
 import type { AppState, KnowledgeEntry } from "../types";
-import { getActiveTarget, getBaseTarget, TARGET_IDS, TARGET_LABELS } from "./targets";
+import { getActiveTarget, getBaseTarget, housingText, TARGET_IDS, TARGET_LABELS } from "./targets";
 import { getHouseholdProgress } from "./progress";
 import { getRecommendedQuests } from "./recommend";
 import { getAllResources, getCommunityProgress } from "./community";
@@ -45,7 +45,7 @@ export function buildContext(state: AppState, entries: KnowledgeEntry[]): string
   const lines: string[] = [];
 
   lines.push(
-    `HUSHÅLL: ${h.adults} vuxna, ${h.children} barn, ${h.housingType}, husdjur: ${h.pets ? "ja" : "nej"}, ` +
+    `HUSHÅLL: ${h.adults} vuxna, ${h.children} barn, ${housingText(h)}, husdjur: ${h.pets ? "ja" : "nej"}, ` +
       `${consent ? `receptbelagd medicin: ${h.prescriptionMedicine ? "ja" : "nej"}` : "receptbelagd medicin: inget samtycke, uppgiften används inte"}${h.privateWell ? ", egen brunn" : ""}.`,
   );
 

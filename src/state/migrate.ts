@@ -129,6 +129,13 @@ export function migrateState(raw: unknown): AppState {
     phoneBook: cleanPhoneBook(raw.phoneBook),
     dismissedTips: strings(raw.dismissedTips),
   };
+  // Saved before housingKnown existed: only "lägenhet" was ambiguous (it was the default), unless the interview asked.
+  if (!isRecord(raw.household) || typeof raw.household.housingKnown !== "boolean") {
+    state.household = {
+      ...state.household,
+      housingKnown: state.household.housingType !== "lägenhet" || state.profile.answered.includes("bostad"),
+    };
+  }
   // Without consent no sensitive data can exist (same as revokeConsent, but `asked` is left alone so the user is asked).
   if (!consent.sensitive) {
     const inventory = { ...state.inventory };

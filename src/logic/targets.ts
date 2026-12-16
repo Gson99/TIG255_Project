@@ -69,3 +69,8 @@ export function getActiveTarget(state: AppState, id: TargetId): ActiveTarget | n
 export function formatAmount(value: number, unit: string): string {
   return `${value.toLocaleString("sv-SE")} ${unit}`;
 }
+
+/** Housing type for AI prompts and summaries. Says "okänd" until the user has chosen, so the default is never presented as fact. */
+export function housingText(h: Pick<AppState["household"], "housingType" | "housingKnown">): string {
+  return h.housingKnown ? h.housingType : "bostadstyp okänd";
+}
