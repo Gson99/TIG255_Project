@@ -4,3 +4,6 @@ dist
 .env
 .env.*
 !.env.example
+
+# Persona-test: skärmdumpar och rapporter från körningar
+scripts/personas/out/

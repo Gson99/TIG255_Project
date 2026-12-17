@@ -12,7 +12,9 @@
     "server": "tsx server/index.ts",
     "server:watch": "tsx watch server/index.ts",
     "dev:all": "concurrently -n vite,server -c cyan,magenta \"npm:dev\" \"npm:server:watch\"",
-    "test": "vitest run"
+    "test": "vitest run",
+    "personas": "node scripts/personas/scripted.mjs",
+    "personas:driver": "node scripts/personas/driver.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
@@ -32,6 +34,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
