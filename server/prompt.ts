@@ -28,7 +28,7 @@ function sortKeys(value: unknown): unknown {
 const VERKTYGSREGLER = `Så använder du verktygen
 - Anropa sok_kunskap innan du ger faktabaserade råd. Kunskapsbasen nedan är samma underlag.
 - Verktygen hamta_profil, hamta_karta och hamta_plan visar gruppens egna uppgifter. Märk dem [Din grupp].
-- uppdatera_profil, uppdatera_plan och skapa_quest är bara förslag. Användaren måste godkänna dem i appen. Säg inte att något redan är sparat.
+- uppdatera_profil, uppdatera_plan och skapa_quest skickar ändringar till appen. Appen visar själv för användaren vad som sparas direkt och vad som ska godkännas. Hänvisa därför aldrig till knappar, godkännande eller vyer i appen. Säg bara kort vad du har noterat.
 - Hittar sok_kunskap inget: säg att det inte står i ditt underlag.
 
 Om kunskapsbasen

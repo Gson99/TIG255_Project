@@ -227,7 +227,8 @@ export function skipQuestion(state: AppState, id: string): AppState {
   return markAnswered(state, id, true);
 }
 
-const NUMBER_WORDS: Record<string, number> = { en: 1, ett: 1, två: 2, tre: 3, fyra: 4, fem: 5, sex: 6 };
+const NUMBER_WORDS: Record<string, number> = { en: 1, ett: 1, två: 2, tre: 3, fyra: 4, fem: 5, sex: 6, sju: 7, åtta: 8, nio: 9, tio: 10, tjugo: 20 };
+const NUM = "\\d+|en|ett|två|tre|fyra|fem|sex|sju|åtta|nio|tio|tjugo";
 
 function num(word: string): number | null {
   const n = Number(word);
@@ -247,7 +248,7 @@ export function readFreeTextAnswer(state: AppState, text: string): { state: AppS
   const adultsWord = /(\d+|två|tre|fyra|fem|sex)\s+vuxna/.exec(t);
   let adults: number | null = adultsWord ? num(adultsWord[1]) : null;
   if (adults === null && /(bor|är)\s+(helt\s+)?ensam|bara jag/.test(t)) adults = 1;
-  if (adults === null && /(jag|vi) och (min|mitt) (fru|man|sambo|partner|make|maka|flickvän|pojkvän)|(min|mitt) (fru|man|sambo|partner|make|maka) och jag/.test(t)) adults = 2;
+  if (adults === null && /(jag|vi) och (min |mitt )?(fru|frun|man|mannen|sambo|sambon|partner|make|maken|maka|makan|flickvän|pojkvän)\b|(min |mitt )?(fru|frun|man|mannen|sambo|sambon|partner|make|maken|maka|makan) och jag/.test(t)) adults = 2;
   if (adults !== null) {
     s = answerQuestion(s, "vuxna", adults);
     understood.push(`${adults} ${adults === 1 ? "vuxen" : "vuxna"}`);
@@ -261,6 +262,32 @@ export function readFreeTextAnswer(state: AppState, text: string): { state: AppS
   if (housing) {
     s = answerQuestion(s, "bostad", housing);
     understood.push(housing === "villa" ? "villa eller eget hus" : housing);
+  }
+  const pets = /inga (hus)?djur|inga husdjur/.test(t) ? false : /\b(hund|hundar|katt|katter|kanin|kaniner|husdjur|marsvin)\b/.test(t) ? true : null;
+  if (pets !== null) {
+    s = answerQuestion(s, "husdjur", pets);
+    understood.push(pets ? "husdjur" : "inga husdjur");
+  }
+  if (/egen brunn/.test(t)) {
+    s = answerQuestion(s, "brunn", true);
+    understood.push("egen brunn");
+  }
+  const water = new RegExp(`(?<![a-zåäö0-9])(${NUM})\\s*(liter|l)(?![a-zåäö])`).exec(t);
+  const litres = water ? num(water[1]) : null;
+  if (litres !== null && /vatten|flask|dunk/.test(t)) {
+    s = answerQuestion(s, "lager-vatten", litres);
+    understood.push(`${litres} liter vatten`);
+  }
+  const cash = /(\d[\d\s]*)\s*(kr|kronor|spänn)(?![a-zåäö])/.exec(t);
+  if (cash && /kontant|sedlar|cash|hemma/.test(t)) {
+    const kr = Number(cash[1].replace(/\s/g, ""));
+    s = answerQuestion(s, "lager-kontanter", kr);
+    understood.push(`${kr} kr i kontanter`);
+  }
+  const basement = /(ingen |inte (någon |en )?|saknar )källare/.test(t) ? false : /källare/.test(t) ? true : null;
+  if (basement !== null) {
+    s = answerQuestion(s, "kallare", basement);
+    understood.push(basement ? "källare" : "ingen källare");
   }
   return { state: s, understood };
 }

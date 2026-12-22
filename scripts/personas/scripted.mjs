@@ -167,7 +167,7 @@ const PERSONAS = [
       await t.sub("Analys");
       await t.read(page.getByRole("heading", { name: /^1\./ }).first(), "Viktigast enligt regelanalysen");
       // AI-analysen startar av sig själv när fliken öppnas (2026-12-17).
-      await t.step("Väntar på den automatiska AI-analysen", () => page.getByText(/^AI-analys$|AI:n kunde inte nås|AI:ns svar hade fel format/).first().waitFor({ timeout: Number(process.env.AI_TIMEOUT_MS) || 90000 }));
+      await t.step("Väntar på den automatiska AI-analysen", () => page.getByText(/^\s*AI-analys\s*$|AI:n kunde inte nås|AI:ns svar hade fel format/).filter({ visible: true }).first().waitFor({ timeout: Number(process.env.AI_TIMEOUT_MS) || 90000 }));
       await t.read(t.section("Analys av er hemberedskap"), "AI-analysen", 900);
       await t.shotFull("analys");
       await t.step("Gör första luckan till uppgift", () => page.getByRole("button", { name: "Gör till uppgift" }).first().click());
@@ -240,7 +240,7 @@ const PERSONAS = [
       });
       await t.shotFull("intervju-forslag");
       // Intervjun sparar direkt med "Ångra" (2026-12-17). NOSAVE=1 ångrar den senaste ändringen.
-      await t.read(page.getByText("Sparat i profilen:").last(), "Sparat från intervjun");
+      await t.read(page.getByText(/Sparat i profilen:|Appen förstod och sparade direkt:/).last().locator(".."), "Sparat från intervjun");
       if (process.env.NOSAVE) await t.step("Ångrar den senaste ändringen", () => page.getByRole("button", { name: "Ångra" }).click());
       await t.step("Avslutar intervjun", () => page.getByRole("button", { name: "Klar med intervjun" }).click());
       await t.sub("Hushåll");

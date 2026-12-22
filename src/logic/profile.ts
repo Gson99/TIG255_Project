@@ -182,6 +182,12 @@ function parseYesNo(value: unknown): boolean | null {
   return null;
 }
 
+/** A whole number from a number or a string such as "2". */
+function count(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" && /^\s*\d+\s*$/.test(value) ? Number(value) : NaN;
+  return Number.isFinite(n) ? Math.round(n) : null;
+}
+
 function nonEmpty(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
@@ -218,12 +224,13 @@ export function applyProfileChanges(state: AppState, andringar: unknown): ApplyR
     next = { ...next, ...patch };
   };
 
-  const hushall = isRecord(andringar.hushall) ? andringar.hushall : null;
+  // The AI sometimes uses other field names (persona test 2026-12-22): fields at the top level are read as hushall too.
+  const hushall = isRecord(andringar.hushall) ? andringar.hushall : "antal_vuxna" in andringar || "vuxna" in andringar ? andringar : null;
   if (hushall) {
     let { adults, children } = next.household;
-    const vuxna = typeof hushall.antal_vuxna === "number" ? Math.round(hushall.antal_vuxna) : null;
-    const barn = typeof hushall.antal_barn === "number" ? Math.round(hushall.antal_barn) : null;
-    const totalt = typeof hushall.antal_personer === "number" ? Math.round(hushall.antal_personer) : null;
+    const vuxna = count(hushall.antal_vuxna ?? hushall.vuxna);
+    const barn = count(hushall.antal_barn ?? hushall.barn);
+    const totalt = count(hushall.antal_personer ?? hushall.personer);
     if (barn !== null && barn >= 0 && barn <= 10) children = barn;
     if (vuxna !== null && vuxna >= 1 && vuxna <= 10) adults = vuxna;
     else if (totalt !== null && totalt >= 1 && totalt <= 20) adults = Math.min(10, Math.max(1, totalt - children));
@@ -293,8 +300,15 @@ export function applyProfileChanges(state: AppState, andringar: unknown): ApplyR
     }
   }
 
-  if (Array.isArray(andringar.husdjur)) {
-    const pets = andringar.husdjur.length > 0;
+  const husdjur = andringar.husdjur;
+  const pets = Array.isArray(husdjur)
+    ? husdjur.length > 0
+    : typeof husdjur === "boolean"
+      ? husdjur
+      : typeof husdjur === "string" && husdjur.trim()
+        ? !/^(nej|inga|inget)\b/i.test(husdjur.trim())
+        : null;
+  if (pets !== null) {
     if (pets !== next.household.pets) {
       set({ household: { ...next.household, pets } });
       applied.push(`Husdjur: ${pets ? "ja" : "nej"}`);
@@ -329,10 +343,14 @@ export function applyProfileChanges(state: AppState, andringar: unknown): ApplyR
 
   const resurser = isRecord(andringar.resurser) ? andringar.resurser : null;
   if (resurser) {
-    const utrustning = nonEmpty(resurser.utrustning);
-    if (utrustning && utrustning !== next.profile.resources) {
-      set({ profile: { ...next.profile, resources: utrustning } });
-      applied.push("Utrustning hemma");
+    const raw = resurser.utrustning;
+    const utrustning = Array.isArray(raw) ? nonEmpty(raw.filter((x) => typeof x === "string").join(", ")) : nonEmpty(raw);
+    const old = next.profile.resources?.trim() ?? "";
+    // Equipment told in several answers is added to, not replaced.
+    if (utrustning && !old.toLowerCase().includes(utrustning.toLowerCase())) {
+      const merged = old && !utrustning.toLowerCase().includes(old.toLowerCase()) ? `${old}, ${utrustning}` : utrustning;
+      set({ profile: { ...next.profile, resources: merged } });
+      applied.push(`Utrustning: ${utrustning}`);
     }
     for (const [key, targetId, label] of INVENTORY_KEYS) {
       const value = resurser[key];

@@ -65,11 +65,16 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   strictTool("hamta_profil", "Hämtar gruppens profil (medlemmar, behov, bostad, resurser).", {}),
   strictTool(
     "uppdatera_profil",
-    "Föreslår ändringar i gruppens profil. Användaren måste godkänna dem.",
+    "Skickar ändringar i gruppens profil till appen. I intervjun sparas de direkt och kan ångras.",
     {
       andringar: {
         type: "string",
-        description: "JSON-objekt som text med de profilfält som ska läggas till eller ändras.",
+        description:
+          'JSON-objekt som text, bara med fält som ändras. Exakt dessa fältnamn: {"hushall":{"antal_vuxna":2,"antal_barn":0},' +
+          '"medlemmar":[{"namn":"Lars","alder":"58","vanliga_platser":[{"typ":"hem|jobb|skola|annat","beskrivning":"..."}]}],' +
+          '"husdjur":["hund","3 katter"],"bostad":{"typ":"lägenhet|radhus|villa","vaning":"3 av 5","kallare":"ja|nej","egen_brunn":"ja|nej"},' +
+          '"resurser":{"vatten":"20 liter","mat":"7 dagar","kontanter":"1000 kr","utrustning":"elverk, diesel för 2 dygn, vedkamin"},' +
+          '"befintliga_planer":"..."}',
       },
     },
   ),
@@ -133,7 +138,7 @@ function propose(
   state.proposals.push({ id: `forslag-${state.proposals.length + 1}`, tool, input });
   return {
     content:
-      "Förslaget har skickats till användaren, som måste godkänna det. Det är inte genomfört än. Berätta det för användaren.",
+      "Ändringen har skickats till appen, som visar användaren vad som händer med den. Nämn inte godkännande eller knappar.",
     isError: false,
   };
 }

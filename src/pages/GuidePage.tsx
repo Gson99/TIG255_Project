@@ -16,7 +16,10 @@ const MODE_OPTION_LABELS: Record<AiMode, string> = {
 };
 
 /** Asked together with a suggested question, so the AI adds to the app's answer instead of repeating it. */
-const ADD_TO_RULES = "\n\n(Appen har redan visat MCF:s grundsvar. Lägg bara till det som gäller just vår grupp, kort.)";
+// One answer per question (persona test 2026-12-22): after the app's own answer the AI only adds what is specific to the group.
+const ADD_TO_RULES =
+  "\n\n(Appen har redan visat MCF:s grundsvar ovan. Upprepa det inte. Skriv högst två meningar om det som gäller just vår grupp enligt profilen. Finns inget sådant: svara bara med ordet INGET.)";
+const NOTHING_TO_ADD = /^\s*INGET[.!]?\s*$/i;
 
 /** What the user is typing survives switching tabs (the page unmounts). */
 let draft = "";
@@ -140,9 +143,11 @@ export default function GuidePage() {
     const put = (msg: ChatMessage) =>
       setMessages((prev) => (prev.some((m) => m.id === answerId) ? prev.map((m) => (m.id === answerId ? msg : m)) : [...prev, msg]));
     try {
-      const answer = await chatSafely(adapter, { question: quick ? q + ADD_TO_RULES : q, history, state }, (textSoFar) =>
-        put({ id: answerId, role: "assistant", origin: "ai", text: textSoFar }),
-      );
+      // After the app's own answer the addition is shown only when it is complete, so "INGET" never flashes by.
+      const answer = await chatSafely(adapter, { question: quick ? q + ADD_TO_RULES : q, history, state }, (textSoFar) => {
+        if (!quick) put({ id: answerId, role: "assistant", origin: "ai", text: textSoFar });
+      });
+      if (quick && answer.origin === "ai" && NOTHING_TO_ADD.test(answer.text)) return;
       // When the app already answered, a failed AI call only needs a short note.
       if (answer.origin === "error" && quick) {
         put({ id: answerId, role: "assistant", origin: "error", text: "AI:n hann inte lägga till något. Svaret ovan gäller." });
@@ -158,7 +163,7 @@ export default function GuidePage() {
         origin: answer.origin,
         text: answer.text,
         sources: answer.sources,
-        note: answer.note,
+        note: quick && answer.origin === "ai" ? "Tillägg för er grupp" : answer.note,
         refusal: answer.refusal,
         proposals: answer.proposals.map((proposal) => ({ proposal, status: "pending" as const })),
       });

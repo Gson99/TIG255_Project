@@ -3,7 +3,9 @@ import { Loader2, Send, Undo2 } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
 import { providerDataNote } from "../logic/ai/modes";
-import { finishInterview, readFreeTextAnswer } from "../logic/interview";
+import { answerQuestion, finishInterview, readFreeTextAnswer } from "../logic/interview";
+import { declineConsent, giveConsent } from "../logic/profile";
+import ConsentCard from "./ConsentCard";
 import { AiError, type AiAdapter } from "../logic/ai/types";
 import { errorText } from "../logic/ai/chat";
 import { applyProposal } from "../logic/proposals";
@@ -12,7 +14,19 @@ import AiTag from "./ui/AiTag";
 import LabelledText from "./ui/LabelledText";
 
 /** saved: what was saved from this answer. undo: the state before, for "Ångra". */
-type Turn = { id: string; role: "user" | "assistant"; text: string; failed?: boolean; saved?: string[]; undo?: AppState; undone?: boolean };
+type Turn = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  failed?: boolean;
+  saved?: string[];
+  undo?: AppState;
+  undone?: boolean;
+  /** Saved by the app's own rules, not by the AI. */
+  byRules?: boolean;
+  /** Undo also restores the answered questions (the rules marked them). */
+  fullUndo?: boolean;
+};
 
 type Props = {
   adapter: AiAdapter;
@@ -24,6 +38,9 @@ type Props = {
 /** Shown at once, so the user never waits for the first question (persona test 2026-12-17). */
 const FIRST_QUESTION =
   "Hej! Jag ställer några korta frågor, så kan appen räkna ut vad ni behöver. Du kan hoppa över vilken fråga som helst.\n\n**Hur många är ni i hushållet, och vilka är det?** Till exempel: \"Jag och min fru, och två barn på 3 och 7 år.\"";
+
+/** Words that mean the user is talking about health or medicine. */
+const HEALTH = /medicin|tablett|blodtryck|insulin|läkemedel|recept/i;
 
 function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -40,25 +57,45 @@ export default function AiInterview({ adapter, onClose, onUseButtons }: Props) {
   const [turns, setTurns] = useState<Turn[]>([{ id: "start", role: "assistant", text: FIRST_QUESTION }]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
+  /** True once the answer has started to arrive, so the waiting line can go. */
+  const [streaming, setStreaming] = useState(false);
+  /** The user mentioned health but has not given consent: ask in a card, not in the chat (persona test 2026-12-22). */
+  const [askConsent, setAskConsent] = useState(false);
   const failures = turns.filter((t) => t.failed).length;
   const stateRef = useRef(state);
   stateRef.current = state;
 
   async function send(text: string) {
     if (busy) return;
-    const user: Turn = { id: newId(), role: "user", text };
+    // Rules first: the simplest facts are saved at once, without waiting for the AI (persona test 2026-12-22,
+    // the local model often answered without saving anything).
+    const ruleBefore = stateRef.current;
+    const read = readFreeTextAnswer(ruleBefore, text);
+    if (read.understood.length > 0) {
+      stateRef.current = read.state;
+      update(() => read.state);
+    }
+    const user: Turn = {
+      id: newId(),
+      role: "user",
+      text,
+      ...(read.understood.length > 0 ? { saved: read.understood, undo: ruleBefore, byRules: true, fullUndo: true } : {}),
+    };
     // Failed turns are not the AI's answers and are not sent back as history.
     const history = turns.filter((t) => !t.failed).map((t) => ({ role: t.role, text: t.text }));
     setTurns((prev) => [...prev, user]);
     setInput("");
     setBusy(true);
+    setStreaming(false);
+    if (HEALTH.test(text) && !stateRef.current.consent.sensitive) setAskConsent(true);
     const answerId = newId();
     const put = (turn: Turn) =>
       setTurns((prev) => (prev.some((t) => t.id === answerId) ? prev.map((t) => (t.id === answerId ? turn : t)) : [...prev, turn]));
     try {
-      const answer = await adapter.chat({ question: text, history, state, skill: "intervju-profil" }, (soFar) =>
-        put({ id: answerId, role: "assistant", text: soFar }),
-      );
+      const answer = await adapter.chat({ question: text, history, state: stateRef.current, skill: "intervju-profil" }, (soFar) => {
+        setStreaming(true);
+        put({ id: answerId, role: "assistant", text: soFar });
+      });
       // Save the profile changes at once, on top of the latest state (stateRef), so nothing done meanwhile is lost.
       const before = stateRef.current;
       const saved: string[] = [];
@@ -70,7 +107,15 @@ export default function AiInterview({ adapter, onClose, onUseButtons }: Props) {
           return r.state;
         }, before);
       if (saved.length > 0) update(() => next);
-      put({ id: answerId, role: "assistant", text: answer.text, ...(saved.length > 0 ? { saved, undo: before } : {}) });
+      // One list per answer: what the rules saved is moved into the AI answer's list (persona test 2026-12-22).
+      const all = [...read.understood, ...saved.filter((l) => !read.understood.includes(l))];
+      if (read.understood.length > 0) setTurns((prev) => prev.map((t) => (t.id === user.id ? { ...t, saved: undefined, undo: undefined } : t)));
+      put({
+        id: answerId,
+        role: "assistant",
+        text: answer.text,
+        ...(all.length > 0 ? { saved: all, undo: read.understood.length > 0 ? ruleBefore : before, fullUndo: read.understood.length > 0 } : {}),
+      });
     } catch (e) {
       const text = e instanceof AiError && e.code === "refusal" ? e.message : errorText(serverName, e);
       put({ id: answerId, role: "assistant", text, failed: true });
@@ -83,11 +128,37 @@ export default function AiInterview({ adapter, onClose, onUseButtons }: Props) {
     if (!turn.undo) return;
     const prev = turn.undo;
     // Only the fields the interview changes are restored.
-    update((s) => ({ ...s, household: prev.household, profile: { ...prev.profile, answered: s.profile.answered }, inventory: prev.inventory }));
+    // Rule saves also marked their questions answered, so those marks are undone too.
+    update((s) => ({
+      ...s,
+      household: prev.household,
+      profile: turn.fullUndo ? prev.profile : { ...prev.profile, answered: s.profile.answered },
+      inventory: prev.inventory,
+    }));
     setTurns((all) => all.map((t) => (t.id === turn.id ? { ...t, undone: true } : t)));
   }
 
   const lastSaved = [...turns].reverse().find((t) => t.saved && !t.undone);
+
+  function savedBox(t: Turn) {
+    if (!t.saved) return null;
+    const heading = t.undone ? "Ångrat. Inget av detta är sparat:" : t.byRules ? "Appen förstod och sparade direkt:" : "Sparat i profilen:";
+    return (
+      <div className="mt-2 rounded-lg border border-forest-200 bg-white p-2 text-sm text-ink">
+        <p className="font-medium text-forest-900">{heading}</p>
+        <ul className="mt-1 list-disc pl-5">
+          {t.saved.map((l) => (
+            <li key={l}>{l}</li>
+          ))}
+        </ul>
+        {!t.undone && t === lastSaved && (
+          <button type="button" onClick={() => undo(t)} className="mt-1 inline-flex min-h-11 items-center gap-1 font-medium text-forest-700 underline">
+            <Undo2 size={14} aria-hidden="true" /> Ångra
+          </button>
+        )}
+      </div>
+    );
+  }
 
   /** Switch to buttons without losing what was written: the simplest facts are read from the text without AI. */
   function switchToButtons() {
@@ -106,8 +177,11 @@ export default function AiInterview({ adapter, onClose, onUseButtons }: Props) {
       <div className="space-y-3" aria-live="polite">
         {turns.map((t) =>
           t.role === "user" ? (
-            <div key={t.id} className="ml-10 rounded-2xl rounded-br-sm bg-forest-600 p-3 text-white">
-              <p className="whitespace-pre-wrap">{t.text}</p>
+            <div key={t.id} className="ml-10">
+              <div className="rounded-2xl rounded-br-sm bg-forest-600 p-3 text-white">
+                <p className="whitespace-pre-wrap">{t.text}</p>
+              </div>
+              {savedBox(t)}
             </div>
           ) : (
             <div
@@ -120,21 +194,7 @@ export default function AiInterview({ adapter, onClose, onUseButtons }: Props) {
                 </div>
               )}
               <LabelledText text={t.text} />
-              {t.saved && (
-                <div className="mt-2 rounded-lg border border-forest-200 bg-white p-2 text-sm">
-                  <p className="font-medium text-forest-900">{t.undone ? "Ångrat. Inget av detta är sparat:" : "Sparat i profilen:"}</p>
-                  <ul className="mt-1 list-disc pl-5">
-                    {t.saved.map((l) => (
-                      <li key={l}>{l}</li>
-                    ))}
-                  </ul>
-                  {!t.undone && t === lastSaved && (
-                    <button type="button" onClick={() => undo(t)} className="mt-1 inline-flex min-h-11 items-center gap-1 font-medium text-forest-700 underline">
-                      <Undo2 size={14} aria-hidden="true" /> Ångra
-                    </button>
-                  )}
-                </div>
-              )}
+              {savedBox(t)}
               {t.failed && (
                 <button type="button" onClick={switchToButtons} className="btn-secondary mt-2">
                   Svara med knappar i stället
@@ -143,7 +203,19 @@ export default function AiInterview({ adapter, onClose, onUseButtons }: Props) {
             </div>
           ),
         )}
-        {busy && (
+        {askConsent && (
+          <ConsentCard
+            onAccept={() => {
+              update((s) => answerQuestion(giveConsent(s), "medicin", true));
+              setAskConsent(false);
+            }}
+            onDecline={() => {
+              update(declineConsent);
+              setAskConsent(false);
+            }}
+          />
+        )}
+        {busy && !streaming && (
           <p className="flex items-center gap-2 text-ink-soft" role="status">
             <Loader2 size={18} className="animate-spin" aria-hidden="true" /> AI:n läser ditt svar …
           </p>

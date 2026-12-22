@@ -6,6 +6,7 @@ import { topGaps } from "./analysis";
 import { briefing, hasOwnData, matchQuestion, quickAnswer, shoppingList, suggestedQuestions } from "./quickAnswers";
 import { getQuestions, isApplicable, readFreeTextAnswer } from "./interview";
 import { summarizeVemKanVad } from "./vemKanVad";
+import { applyProfileChanges } from "./profile";
 import { toBlocks } from "../components/ui/LabelledText";
 
 const family: AppState = {
@@ -124,6 +125,36 @@ describe("omtest Ahmed: fritext i intervjun går inte förlorad utan AI", () => 
     const none = readFreeTextAnswer(defaultState, "vet inte");
     expect(none.understood).toEqual([]);
     expect(none.state).toBe(defaultState);
+  });
+
+  it("förstår Lars och Margaretas svar: villa, brunn, husdjur och vatten", () => {
+    const lars = readFreeTextAnswer(defaultState, "villa på landet, egen brunn med elpump");
+    expect(lars.state.household).toMatchObject({ housingType: "villa", privateWell: true });
+    const s2 = readFreeTextAnswer(lars.state, "fru och jag, hund och tre katter").state;
+    expect(s2.household).toMatchObject({ adults: 2, pets: true });
+    expect(readFreeTextAnswer(defaultState, "nej inga djur").state.household.pets).toBe(false);
+    expect(readFreeTextAnswer(defaultState, "jag har lite vatten på flaska kanske 4 liter").state.inventory.water).toBe(4);
+    // A number of litres that is not about water is not read as water.
+    expect(readFreeTextAnswer(defaultState, "en tank på 200 liter diesel").understood).toEqual([]);
+  });
+
+  it("förstår räkneord, kontanter, källare och 'frun' (persona-test 2026-12-22)", () => {
+    expect(readFreeTextAnswer(defaultState, "jag har ungefär fyra liter vatten").state.inventory.water).toBe(4);
+    expect(readFreeTextAnswer(defaultState, "Jag och frun, båda runt 58").state.household.adults).toBe(2);
+    expect(readFreeTextAnswer(defaultState, "vi har 2 000 kr i kontanter hemma").state.inventory.cash).toBe(2000);
+    const villa = readFreeTextAnswer(defaultState, "villa").state;
+    expect(readFreeTextAnswer(villa, "ja vi har en källare").state.profile.basement).toBe(true);
+    expect(readFreeTextAnswer(villa, "nej, ingen källare").state.profile.basement).toBe(false);
+  });
+
+  it("AI:ns profiländringar tål andra fältnamn", () => {
+    const r = applyProfileChanges(defaultState, { hushall: { vuxna: "2" }, husdjur: "hund och tre katter", resurser: { utrustning: ["elverk", "vedkamin"] } });
+    expect(r.state.household.adults).toBe(2);
+    expect(r.state.household.pets).toBe(true);
+    expect(r.state.profile.resources).toBe("elverk, vedkamin");
+    const more = applyProfileChanges(r.state, { resurser: { utrustning: "diesel för två dygn" } });
+    expect(more.state.profile.resources).toBe("elverk, vedkamin, diesel för två dygn");
+    expect(applyProfileChanges(defaultState, { antal_vuxna: 3 }).state.household.adults).toBe(3);
   });
 });
 

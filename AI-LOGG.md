@@ -370,4 +370,26 @@ Sista körning 2026-12-15: `npm run typecheck` utan fel, `npm run build` klar, `
 
 **Testat:** `npm run typecheck` utan fel. `npx vitest run`: 32 testfiler, 390 tester gröna (14 nya i `src/logic/quickAnswers.test.ts`, fem befintliga tester ändrade till nya texter och nytt beteende för övningen). `npm run build` klar. Klickat igenom i webbläsaren via persona-agenterna. **Inte testat:** med Gemini (ingen nyckel fanns), och med en lokal modell på grafikkort.
 
-**Kvar (se rapporten):** föreningsläge skilt från hushållet, gårdsprofil med djur, läge för ensamboende, råd om barn i skola och förskola vid flyglarm (källa saknas i kunskapsbasen), kartväljaren som fastnade på "Laddar kartan …" i omtestet, och kontroll av flyglarmssignalen i kunskapsbasen mot MCF.
+**Kvar (se rapporten):** föreningsläge skilt från hushållet, gårdsprofil med djur, läge för ensamboende, råd om barn i skola och förskola vid flyglarm (källa saknas i kunskapsbasen), kartväljaren som fastnade på "Laddar kartan …" i omtestet (laddade direkt vid omtest 2026-12-22), och kontroll av flyglarmssignalen i kunskapsbasen mot MCF.
+
+## 2026-12-22 – Regressionstest med Gemini, intervjun sparar med regler först
+
+**Vem:** Olle bad Claude Code att fortsätta, och att testa med Gemini eftersom den ska vara huvud-AI:n och den lokala modellen bara reserv. Olle lade till en Gemini-nyckel. Claude Code skrev den i `.env` (ignoreras av git) med `OLLAMA_MODEL=qwen3.5:4b` som lokal reserv.
+
+**Ändringar (skrivna av Claude Code):**
+- `src/logic/interview.ts`: `readFreeTextAnswer` förstår också "fru och jag", husdjur ("hund", "katter", "inga djur"), "egen brunn" och liter vatten.
+- `src/components/AiInterview.tsx`: varje svar läses först av appens regler och sparas direkt ("Appen förstod och sparade direkt:", med "Ångra"). Därefter får AI:n svaret och kan komplettera. Orsak: den lokala modellen anropade aldrig verktyget som sparar profilen, så Lars svar gick förlorade.
+- `scripts/personas/scripted.mjs`: en krasch stoppar bara den personan och rapporten skrivs alltid. Skärmdumpar kan inte krascha körningen. Samtyckeskortet och inaktiva knappar testas som förväntat beteende.
+
+**Testat:** `npm run typecheck` utan fel. `npx vitest run`: 32 testfiler, 391 tester gröna (ett nytt). `npm run personas` mot Gemini: AI-svar på 2–18 s, inga misslyckade steg i appen. Mot den lokala modellen: 51–181 s per svar, och bostads- och övningsanalysen hann inte svara inom 4 minuter.
+
+**Persona-agenter med Gemini (Margareta och Lars):** förtroende för AI:n 2 av 5 hos båda. AI:n lovade "godkänn i appen" utan knapp och sa "sparat" när inget sparats. Ändringar (Claude Code):
+- `server/prompt.ts`, `server/tools.ts`: AI:n hänvisar aldrig till knappar eller godkännande. `uppdatera_profil` visar exakta fältnamn (förut gissade Gemini, och appen ignorerade gissningarna).
+- `src/logic/profile.ts` (`applyProfileChanges`): tål andra fältnamn, siffror som text, husdjur som text och utrustning som lista. Utrustning läggs till i stället för att ersättas.
+- `src/logic/interview.ts`: "frun", "maken", räkneord, kronor och källare.
+- `AiInterview.tsx`: en sparat-lista per svar, samtyckeskort när medicin nämns, ingen väntetext medan svaret skrivs fram.
+- `GuidePage.tsx`: efter appens svar lägger AI:n bara till det som gäller gruppen, annars visas inget.
+- `ai/skills/intervju-profil/SKILL.md`: spara vatten, mat, kontanter, källare och utrustning, och hänvisa inte till "Min profil".
+- Testat: `npx vitest run` 393 gröna, typecheck utan fel, skriptade Lars och Margareta mot Gemini utan fel.
+
+**Fynd:** gratiskvoten hos Gemini (429) tar slut när flera personor kör efter varandra, eftersom den automatiska AI:n gör många anrop. Reservmodellen hos Gemini tar över, men kan själv vara överbelastad (503). Se [rapporten](docs/persona-test/2026-12-17-rapport.md#regressionstest-2026-12-22-gemini-och-lokal-reserv).
