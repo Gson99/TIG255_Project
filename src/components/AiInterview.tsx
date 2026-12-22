@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Loader2, Send, Undo2 } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
@@ -42,6 +42,9 @@ const FIRST_QUESTION =
 /** Words that mean the user is talking about health or medicine. */
 const HEALTH = /medicin|tablett|blodtryck|insulin|läkemedel|recept/i;
 
+/** The conversation survives switching tabs (the component unmounts). Cleared when the interview is closed. Persona test 2026-12-22. */
+let keptTurns: Turn[] | null = null;
+
 function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -54,7 +57,10 @@ export default function AiInterview({ adapter, onClose, onUseButtons }: Props) {
   const { state, update } = useApp();
   const { serverName } = useAi();
   const dataNote = providerDataNote(serverName);
-  const [turns, setTurns] = useState<Turn[]>([{ id: "start", role: "assistant", text: FIRST_QUESTION }]);
+  const [turns, setTurns] = useState<Turn[]>(() => keptTurns ?? [{ id: "start", role: "assistant", text: FIRST_QUESTION }]);
+  useEffect(() => {
+    keptTurns = turns;
+  }, [turns]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   /** True once the answer has started to arrive, so the waiting line can go. */
@@ -206,8 +212,16 @@ export default function AiInterview({ adapter, onClose, onUseButtons }: Props) {
         {askConsent && (
           <ConsentCard
             onAccept={() => {
-              update((s) => answerQuestion(giveConsent(s), "medicin", true));
+              const before = stateRef.current;
+              const next = answerQuestion(giveConsent(before), "medicin", true);
+              stateRef.current = next;
+              update(() => next);
               setAskConsent(false);
+              // The saved medicine shows in the chat too (persona test 2026-12-22: it looked as if nothing was saved).
+              setTurns((prev) => [
+                ...prev,
+                { id: newId(), role: "assistant", text: "Tack. Jag har noterat det.", saved: ["Receptbelagd medicin: ja"], byRules: true, undo: before, fullUndo: true },
+              ]);
             }}
             onDecline={() => {
               update(declineConsent);
@@ -262,6 +276,7 @@ export default function AiInterview({ adapter, onClose, onUseButtons }: Props) {
           type="button"
           onClick={() => {
             update(finishInterview);
+            keptTurns = null;
             onClose();
           }}
           className="min-h-11 px-3 text-sm font-medium text-forest-700 underline underline-offset-2"

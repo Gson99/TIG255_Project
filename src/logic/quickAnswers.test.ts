@@ -166,3 +166,17 @@ describe("AI-svarens markdown", () => {
     expect(blocks[3]).toMatchObject({ items: ["ett", "två"] });
   });
 });
+
+describe("persona test Ahmed 2026-12-22", () => {
+  it("does not add the same member twice when the AI adds a note in brackets", () => {
+    const first = applyProfileChanges(defaultState, { medlemmar: [{ namn: "Vuxen 2", alder: "vuxen" }] }).state;
+    const second = applyProfileChanges(first, { medlemmar: [{ namn: "Vuxen 2 (fru)", alder: "vuxen" }] }).state;
+    expect(second.profile.members.filter((m) => m.name.startsWith("Vuxen 2"))).toHaveLength(1);
+  });
+
+  it("saves food days from a range and from weeks", () => {
+    const r = readFreeTextAnswer(defaultState, "10 liter vatten och mat för 2–3 dagar");
+    expect(r.understood).toContain("mat för 2 dagar");
+    expect(readFreeTextAnswer(defaultState, "vi har mat för en vecka").understood).toContain("mat för 7 dagar");
+  });
+});

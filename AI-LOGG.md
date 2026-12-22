@@ -392,4 +392,12 @@ Sista körning 2026-12-15: `npm run typecheck` utan fel, `npm run build` klar, `
 - `ai/skills/intervju-profil/SKILL.md`: spara vatten, mat, kontanter, källare och utrustning, och hänvisa inte till "Min profil".
 - Testat: `npx vitest run` 393 gröna, typecheck utan fel, skriptade Lars och Margareta mot Gemini utan fel.
 
+**Persona-agenter med Gemini (Ahmed, Sara och Fatima):** förtroende 2, 2 och 3 av 5. Alla tyckte att AI:n kändes automatisk. Förtroendet drogs ned av att AI:n sa "lagt till" eller "skapat" utan att något sparades, av påhittade fakta (husdjur, "utan hiss") och av att frun lades till två gånger. Ändringar (Claude Code):
+- `src/logic/profile.ts`: namn jämförs utan text inom parentes, så "Vuxen 2 (fru)" blir samma person som "Vuxen 2".
+- `server/prompt.ts`: säg aldrig sparat eller tillagt utan verktygsanrop, anropa verktyget direkt i stället för att fråga, påstå inget som inte står i profilen, återge appens siffror exakt, fråga inte om sådant som redan finns.
+- `GuidePage.tsx`: längre egna frågor får ett eget AI-svar i stället för snabbsvaret. Tillägget väntas på i högst 20 s. Ingen "Inga källor"-rad under tillägg.
+- `interview.ts`: mat i dagar och veckor. `AiInterview.tsx`: chatten finns kvar vid flikbyte, och samtycket till medicin visas som sparat.
+- Testat: `npx vitest run` 395 gröna, typecheck utan fel, skriptade Ahmed, Sara och Fatima mot Gemini utan fel. Fatimas försvunna intervju orsakades av att koden ändrades under testet (Vite HMR).
+- Kvar: kunskaper (som första hjälpen) kan inte sparas av AI:n, platser blir inte kartpunkter, föreningsläge, svaret om Googles datahantering, och varför webbläsaren en gång bytte till Ollama direkt.
+
 **Fynd:** gratiskvoten hos Gemini (429) tar slut när flera personor kör efter varandra, eftersom den automatiska AI:n gör många anrop. Reservmodellen hos Gemini tar över, men kan själv vara överbelastad (503). Se [rapporten](docs/persona-test/2026-12-17-rapport.md#regressionstest-2026-12-22-gemini-och-lokal-reserv).

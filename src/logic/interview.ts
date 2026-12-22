@@ -278,6 +278,14 @@ export function readFreeTextAnswer(state: AppState, text: string): { state: AppS
     s = answerQuestion(s, "lager-vatten", litres);
     understood.push(`${litres} liter vatten`);
   }
+  // "mat för 2–3 dagar" saves the lower number, "mat för en vecka" 7 days.
+  const food = new RegExp(`mat[a-zåäö ]{0,25}?(?<![a-zåäö0-9])(${NUM})(?:\\s*[–-]\\s*(?:${NUM}))?\\s*(dagar|dag|veckor|vecka)\\b`).exec(t);
+  const foodDays = food ? num(food[1]) : null;
+  if (foodDays !== null) {
+    const days = /vecka|veckor/.test(food![2]) ? foodDays * 7 : foodDays;
+    s = answerQuestion(s, "lager-mat", days);
+    understood.push(`mat för ${days} dagar`);
+  }
   const cash = /(\d[\d\s]*)\s*(kr|kronor|spänn)(?![a-zåäö])/.exec(t);
   if (cash && /kontant|sedlar|cash|hemma/.test(t)) {
     const kr = Number(cash[1].replace(/\s/g, ""));

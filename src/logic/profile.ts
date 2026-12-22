@@ -188,6 +188,11 @@ function count(value: unknown): number | null {
   return Number.isFinite(n) ? Math.round(n) : null;
 }
 
+/** A member name without notes in brackets, for matching. */
+function memberKey(name: string): string {
+  return name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
 function nonEmpty(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
@@ -262,7 +267,9 @@ export function applyProfileChanges(state: AppState, andringar: unknown): ApplyR
       if (!isRecord(raw)) continue;
       const name = nonEmpty(raw.namn);
       if (!name) continue;
-      const index = members.findIndex((m) => m.name.toLowerCase() === name.toLowerCase());
+      // "Vuxen 2 (fru)" is the same person as "Vuxen 2" (persona test 2026-12-22: the wife was added twice).
+      const key = memberKey(name);
+      const index = members.findIndex((m) => memberKey(m.name) === key);
       const base: GroupMember = index >= 0 ? members[index] : { id: newId(), name, places: [] };
       const updated: GroupMember = { ...base };
       const age = parseAgeGroup(raw.alder);

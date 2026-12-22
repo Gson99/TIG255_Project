@@ -18,8 +18,10 @@ const MODE_OPTION_LABELS: Record<AiMode, string> = {
 /** Asked together with a suggested question, so the AI adds to the app's answer instead of repeating it. */
 // One answer per question (persona test 2026-12-22): after the app's own answer the AI only adds what is specific to the group.
 const ADD_TO_RULES =
-  "\n\n(Appen har redan visat MCF:s grundsvar ovan. Upprepa det inte. Skriv högst två meningar om det som gäller just vår grupp enligt profilen. Finns inget sådant: svara bara med ordet INGET.)";
+  "\n\n(Appen har redan visat MCF:s grundsvar ovan. Upprepa det inte. Skriv högst två meningar om det som gäller just vår grupp. Använd bara uppgifter som uttryckligen står i profilen och hitta inte på något. Finns inget sådant: svara bara med ordet INGET.)";
 const NOTHING_TO_ADD = /^\s*INGET[.!]?\s*$/i;
+/** After the app's own answer, the AI's addition is not waited for longer than this (persona test 2026-12-22: over 80 s). */
+const ADDITION_TIMEOUT_MS = 20000;
 
 /** What the user is typing survives switching tabs (the page unmounts). */
 let draft = "";
@@ -72,7 +74,7 @@ function Message({ m, onDecide }: { m: ChatMessage; onDecide: (proposalId: strin
       {m.proposals?.map((p) => (
         <ProposalCard key={p.proposal.id} item={p} onDecide={(status) => onDecide(p.proposal.id, status)} />
       ))}
-      {isAi && !m.refusal && m.sources && m.sources.length === 0 && (
+      {isAi && !m.refusal && !m.note && m.sources && m.sources.length === 0 && (
         <p className="mt-2 flex items-center gap-2 border-t border-sand-200 pt-2 text-sm text-ink-soft">
           <AiTag label="AI-förslag" /> Inga källor – AI-förslag
         </p>
@@ -120,7 +122,8 @@ export default function GuidePage() {
     const history = messages
       .filter((m) => m.role === "user" || (m.origin === "ai" && !m.refusal))
       .map((m) => ({ role: m.role, text: m.text }));
-    const matched = quickId ?? matchQuestion(q);
+    // A longer question of one's own gets a full AI answer, not the app's ready answer again (persona test 2026-12-22).
+    const matched = quickId ?? (q.split(/\s+/).length <= 8 ? matchQuestion(q) : null);
     const quick = matched ? quickAnswer(matched, state) : null;
     setMessages((prev) => [
       ...prev,
@@ -144,9 +147,17 @@ export default function GuidePage() {
       setMessages((prev) => (prev.some((m) => m.id === answerId) ? prev.map((m) => (m.id === answerId ? msg : m)) : [...prev, msg]));
     try {
       // After the app's own answer the addition is shown only when it is complete, so "INGET" never flashes by.
-      const answer = await chatSafely(adapter, { question: quick ? q + ADD_TO_RULES : q, history, state }, (textSoFar) => {
+      const call = chatSafely(adapter, { question: quick ? q + ADD_TO_RULES : q, history, state }, (textSoFar) => {
         if (!quick) put({ id: answerId, role: "assistant", origin: "ai", text: textSoFar });
       });
+      const answer = quick
+        ? await Promise.race([
+            call,
+            new Promise<Awaited<typeof call>>((resolve) =>
+              setTimeout(() => resolve({ text: "", sources: [], proposals: [], origin: "error" }), ADDITION_TIMEOUT_MS),
+            ),
+          ])
+        : await call;
       if (quick && answer.origin === "ai" && NOTHING_TO_ADD.test(answer.text)) return;
       // When the app already answered, a failed AI call only needs a short note.
       if (answer.origin === "error" && quick) {
