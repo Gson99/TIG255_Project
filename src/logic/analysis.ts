@@ -76,8 +76,8 @@ function calculationSteps(state: AppState, id: TargetId): string[] {
     case "water": {
       const t = TARGETS.water;
       steps.push(
-        `Personer: ${personText(adults, children)} = ${people} personer. MCF anger 3–5 liter per vuxen och dygn. Appen räknar varje barn som en person.`,
-        `Liter per dygn: ${people} personer × ${t.litersPerPersonPerDayMin} liter = ${nf(people * t.litersPerPersonPerDayMin)} liter (vi räknar med lägsta värdet).`,
+        `Personer: ${personText(adults, children)} = ${people} ${people === 1 ? "person" : "personer"}. MCF anger 3–5 liter per vuxen och dygn. Appen räknar varje barn som en person.`,
+        `Liter per dygn: ${people} ${people === 1 ? "person" : "personer"} × ${t.litersPerPersonPerDayMin} liter = ${nf(people * t.litersPerPersonPerDayMin)} liter (vi räknar med lägsta värdet).`,
         `Sju dygn: ${nf(people * t.litersPerPersonPerDayMin)} liter × ${t.days} dygn = ${nf(people * t.litersPerPersonPerDayMin * t.days)} liter.`,
       );
       if (state.household.pets) steps.push("Husdjur behöver också vatten (MCF). Lägg till extra till dem.");
@@ -126,7 +126,8 @@ function gapFor(state: AppState, id: TargetId): Gap | null {
   const goalText = `${nf(active.value)} ${base.unit}`;
   return {
     id,
-    title: unknown ? `Räkna ert ${label}` : `Ert ${label} räcker inte`,
+    // "ert/er" would need the right gender per word ("er mat", "era kontanter"), so the titles avoid it.
+    title: unknown ? `Hur mycket ${label} har ni?` : `För lite ${label}`,
     description: unknown
       ? `Målet är ${goalText}. Ni har inte angett vad ni har, så vi vet inte om det räcker.`
       : `Målet är ${goalText}. Ni har ${nf(have)} ${base.unit}, och ${nf(active.value - have)} ${base.unit} saknas.`,
@@ -136,7 +137,9 @@ function gapFor(state: AppState, id: TargetId): Gap | null {
     source: "MCF",
     sourceSection: section,
     sourceUrl: knowledgeById(knowledgeId)?.sourceUrl,
-    action: unknown ? `Räkna ert ${label} och skriv in det under fliken Hushåll.` : `Skaffa ${nf(active.value - have)} ${base.unit} till.`,
+    action: unknown
+      ? `Räkna hur mycket ${label} ni har och skriv in det under fliken Hushåll, i kortet ${TARGET_LABELS[id]}.`
+      : `Skaffa ${nf(active.value - have)} ${base.unit} till${id === "food" || id === "medicine" ? ` (${label} som räcker så länge)` : ""}.`,
     category: CATEGORY[id],
     targetId: id,
   };

@@ -299,8 +299,8 @@ export type ChatMessage = {
   id: string;
   role: "user" | "assistant";
   text: string;
-  /** "ai" = answered by a language model, "error" = the AI could not answer. */
-  origin?: "ai" | "error";
+  /** "ai" = answered by a language model, "rules" = the app's own answer (MCF texts, no AI), "error" = the AI could not answer. */
+  origin?: "ai" | "rules" | "error";
   sources?: AiSource[];
   note?: string;
   /** The model refused; the text is the server's message. */

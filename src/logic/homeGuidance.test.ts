@@ -112,6 +112,6 @@ describe("runHomeAnalysis", () => {
     expect(refused.error).toBe("AI:n kunde inte svara.");
     const down = await runHomeAnalysis(adapter("server", async () => { throw new AiError("network", "x"); }), defaultState, form, []);
     expect(down.analysis).toBeNull();
-    expect(down.error).toContain("AI:n kunde inte svara just nu: x");
+    expect(down.error).toContain("AI:n hann inte svara");
   });
 });

@@ -340,7 +340,7 @@ export function applyProfileChanges(state: AppState, andringar: unknown): ApplyR
       const amount = parseAmount(text);
       if (amount !== null && amount !== next.inventory[targetId]) {
         set({ inventory: { ...next.inventory, [targetId]: amount } });
-        applied.push(`Ert ${label}: ${text.trim()}`);
+        applied.push(`${label.charAt(0).toUpperCase()}${label.slice(1)}: ${text.trim()}`);
       }
     }
     if (nonEmpty(resurser.medicin) && !consent) sensitiveDropped = true;

@@ -21,7 +21,7 @@ const LOCAL_CHUNKS = 6;
 /** Ollamas standard är ett litet kontextfönster. Systemprompt + utdrag + historik behöver mer. */
 const NUM_CTX = 16_384;
 
-export const LOCAL_NAME = "Llama (lokal)";
+export const LOCAL_NAME = "Lokal AI";
 
 type OllamaToolCall = { function: { name: string; arguments: unknown } };
 type OllamaMessage = {
@@ -66,6 +66,12 @@ export const OLLAMA_TOOLS = TOOL_DEFINITIONS.map((t) => ({
   function: { name: t.name, description: t.description, parameters: t.input_schema },
 }));
 
+/**
+ * Modeller som "tänker" (t.ex. qwen3.5) skriver långa resonemang innan svaret. På en dator utan grafikkort
+ * tar det minuter, så tänkandet stängs av. Modeller som inte stöder inställningen får anropet utan den.
+ */
+let thinkSupported = true;
+
 async function callOllama(fetchFn: OllamaFetch, body: Record<string, unknown>, signal?: AbortSignal): Promise<OllamaResponse> {
   const timeout = AbortSignal.timeout(ANSWER_TIMEOUT_MS);
   let res: Response;
@@ -73,7 +79,7 @@ async function callOllama(fetchFn: OllamaFetch, body: Record<string, unknown>, s
     res = await fetchFn(`${getOllamaUrl()}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...body, stream: false, options: { num_ctx: NUM_CTX, temperature: 0.2 } }),
+      body: JSON.stringify({ ...body, ...(thinkSupported ? { think: false } : {}), stream: false, options: { num_ctx: NUM_CTX, temperature: 0.2 } }),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
   } catch {
@@ -81,6 +87,10 @@ async function callOllama(fetchFn: OllamaFetch, body: Record<string, unknown>, s
   }
   if (!res.ok) {
     const text = await res.text().catch(() => "");
+    if (thinkSupported && res.status === 400 && /think/i.test(text)) {
+      thinkSupported = false;
+      return callOllama(fetchFn, body, signal);
+    }
     throw new OllamaError(res.status, text.slice(0, 300) || `Ollama svarade ${res.status}`);
   }
   return (await res.json()) as OllamaResponse;

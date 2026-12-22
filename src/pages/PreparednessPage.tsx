@@ -9,6 +9,7 @@ import ProfileSection from "../components/ProfileSection";
 import TopGaps from "../components/TopGaps";
 import TipsBox from "../components/TipsBox";
 import AnalysisSection from "../components/AnalysisSection";
+import ShoppingList from "../components/ShoppingList";
 import ExerciseSection from "../components/ExerciseSection";
 import HomeAnalysisSection from "../components/HomeAnalysisSection";
 import ProgressRing from "../components/ui/ProgressRing";
@@ -17,6 +18,7 @@ import { CATEGORIES, individualQuests } from "../data/quests";
 import { getCompletedIndividualCount, getHouseholdProgress } from "../logic/progress";
 import { customQuestToQuest } from "../logic/customQuests";
 import { TARGET_IDS } from "../logic/targets";
+import { hasOwnData } from "../logic/quickAnswers";
 import { useApp } from "../state/AppStateContext";
 
 export type SubTab = "oversikt" | "hushall" | "analys" | "uppdrag" | "plan";
@@ -105,7 +107,7 @@ export default function PreparednessPage({ onOpenPrint, initialTab }: Props) {
   return (
     <div>
       <div ref={topRef} />
-      <PageHeader title="Min beredskap" subtitle="Ett steg i taget. Allt sparas bara på den här enheten." />
+      <PageHeader title="Min beredskap" subtitle="Ett steg i taget. Det du fyller i sparas på den här enheten. Bara det du skickar till AI:n lämnar telefonen." />
       <SubTabBar active={tab} onSelect={setTab} />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`flik-${tab}`}>
         {tab === "oversikt" && <OverviewPanel onSelect={setTab} onOpenPrint={onOpenPrint} />}
@@ -136,17 +138,17 @@ function OverviewPanel({ onSelect, onOpenPrint }: { onSelect: (t: SubTab) => voi
         </div>
       </div>
 
-      <TipsBox where="beredskap" />
-
-      <Section title={state.profile.interviewDone ? "Vår profil" : "Kom igång"}>
+      <Section title={hasOwnData(state) ? "Vår profil" : "Kom igång"}>
         <ProfileSection />
       </Section>
 
-      {state.profile.interviewDone && (
+      {hasOwnData(state) && (
         <Section id="viktigast" title="Viktigast just nu">
           <TopGaps />
         </Section>
       )}
+
+      <TipsBox where="beredskap" />
 
       <Section title="Gå vidare">
         <div className="grid grid-cols-2 gap-2">
@@ -222,6 +224,10 @@ function AnalysisPanel() {
     <>
       <Section id="analys" title="Analys av er hemberedskap">
         <AnalysisSection />
+      </Section>
+
+      <Section id="inkopslista" title="Inköpslista">
+        <ShoppingList />
       </Section>
 
       <Section id="bostadsanalys" title="Bostadsanalys">

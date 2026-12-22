@@ -1,3 +1,4 @@
+import { errorText } from "./ai/chat";
 // Runs the exercise (scenario and analysis) with the AI, and the plan review. The exercise has no made-up fallback:
 // if the AI cannot answer, the caller shows the error. The plan review falls back to the app's own plan check.
 import type { AppState } from "../types";
@@ -19,13 +20,18 @@ const NO_AI_EXERCISE = "Övningen görs av AI:n via servern. Ingen sådan AI är
 
 function errorOf(e: unknown): string {
   if (e instanceof AiError && e.code === "refusal") return e.message;
-  return e instanceof Error && e.message ? `AI:n kunde inte svara just nu: ${e.message}` : "AI:n kunde inte svara just nu.";
+  return errorText("AI:n", e);
 }
 
-/** The AI's scenario, built on the chosen type and the group's names and places. Null scenario = show the error. */
+/**
+ * The AI's scenario, built on the chosen type and the group's names and places. If the AI is missing or fails,
+ * the app's own scenario (same names and places, origin "rules") is returned with a short notice, so the
+ * exercise always works (persona test 2026-12-17).
+ */
 export async function getScenario(adapter: AiAdapter, state: AppState, id: ScenarioId): Promise<ScenarioResult> {
-  // The app's template is only a starting point that is sent to the AI. It is never shown as a scenario.
   const own = buildScenario(id, state);
+  const ownWith = (why: string): ScenarioResult => ({ scenario: own, error: `${why} Här är appens egen version av övningen.` });
+  if (adapter.mode !== "server") return ownWith("Ingen AI är ansluten.");
   try {
     const res = await adapter.structured(
       "ovning-scenario",
@@ -36,12 +42,12 @@ export async function getScenario(adapter: AiAdapter, state: AppState, id: Scena
       },
       buildServerContext(state, "krisovning"),
     );
-    if (!res) return { scenario: null, error: NO_AI_EXERCISE };
+    if (!res) return ownWith("Ingen AI är ansluten.");
     const scenario = parseAiScenario(res.data, id, res.sources);
-    if (!scenario) return { scenario: null, error: "AI:ns scenario hade fel format. Försök igen." };
+    if (!scenario) return ownWith("AI:ns scenario hade fel format.");
     return { scenario };
   } catch (e) {
-    return { scenario: null, error: errorOf(e) };
+    return e instanceof AiError && e.code === "refusal" ? ownWith(e.message) : ownWith("AI:n hann inte anpassa scenariot.");
   }
 }
 

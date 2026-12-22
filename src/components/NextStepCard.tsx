@@ -1,12 +1,15 @@
-import { useMemo, useState } from "react";
-import { ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
 import { askNextStepAi, suggestNextStep, type AiNextStep } from "../logic/nextStep";
 import AiTag from "./ui/AiTag";
 import LabelledText from "./ui/LabelledText";
 
-/** Shown under a quest that was just marked Klar: the next step, with "Varför?" and the source (spec 6). */
+/**
+ * Shown under a quest that was just marked Klar: the next step, with "Varför?" and the source (spec 6).
+ * The app's own step is shown at once, and in server mode the AI is asked automatically for a short addition.
+ */
 export default function NextStepCard({ doneTitle }: { doneTitle: string }) {
   const { state } = useApp();
   const ai = useAi();
@@ -14,16 +17,22 @@ export default function NextStepCard({ doneTitle }: { doneTitle: string }) {
   const step = useMemo(() => suggestNextStep(state), []); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
   const [aiStep, setAiStep] = useState<AiNextStep | null>(null);
-  const [failed, setFailed] = useState(false);
 
-  async function askServer() {
+  useEffect(() => {
+    if (ai.mode !== "server") return;
+    let cancelled = false;
     setBusy(true);
-    setFailed(false);
-    const r = await askNextStepAi(ai.adapter, state, doneTitle);
-    setAiStep(r);
-    setFailed(r === null);
-    setBusy(false);
-  }
+    void askNextStepAi(ai.adapter, state, doneTitle).then((r) => {
+      if (cancelled) return;
+      setAiStep(r);
+      setBusy(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Once per finished quest.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!step && ai.mode !== "server") return null;
 
@@ -51,24 +60,18 @@ export default function NextStepCard({ doneTitle }: { doneTitle: string }) {
         <p className="mt-1 text-sm">Inget mer att föreslå just nu.</p>
       )}
 
-      {ai.mode === "server" && (
-        <div className="mt-2">
-          {!aiStep && (
-            <button type="button" onClick={askServer} disabled={busy} className="btn-secondary">
-              {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-              {busy ? `Frågar ${ai.serverName} …` : `Fråga ${ai.serverName} om nästa steg`}
-            </button>
-          )}
-          {failed && <p className="mt-1 text-sm text-ink-soft">{ai.serverName} kunde inte nås. Förslaget ovan är appens eget.</p>}
-          {aiStep && (
-            <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
-              <AiTag label="AI-svar" />
-              <div className="mt-1">
-                <LabelledText text={aiStep.text} />
-              </div>
-              {aiStep.sources.length > 0 && <p className="mt-1 text-xs text-ink-soft">Baserat på: {aiStep.sources.map((s) => s.label).join(", ")}</p>}
-            </div>
-          )}
+      {busy && (
+        <p className="mt-2 flex items-center gap-2 text-sm text-ink-soft" aria-live="polite">
+          <Loader2 size={14} className="animate-spin" aria-hidden="true" /> AI:n tittar på om den kan lägga till något …
+        </p>
+      )}
+      {aiStep && (
+        <div className="mt-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3">
+          <AiTag label="AI-svar" />
+          <div className="mt-1">
+            <LabelledText text={aiStep.text} />
+          </div>
+          {aiStep.sources.length > 0 && <p className="mt-1 text-xs text-ink-soft">Baserat på: {aiStep.sources.map((s) => s.label).join(", ")}</p>}
         </div>
       )}
     </div>

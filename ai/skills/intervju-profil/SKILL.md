@@ -22,7 +22,9 @@ Lär känna användarens grupp genom ett kort samtal, så att övriga funktioner
    - Befintliga planer.
 4. Hoppa över det användaren inte vill svara på. Skriv det som "saknas" i profilen.
 5. Använd `hamta_profil` först, så att du inte frågar om sådant som redan finns.
-6. När du har tillräckligt: sammanfatta kort och använd `uppdatera_profil`. Förslaget godkänns av användaren. Säg vad du har lagt till.
+6. Använd `uppdatera_profil` efter varje svar som innehåller nya uppgifter, inte först i slutet. Appen sparar ändringen direkt och användaren kan ångra den. Säg kort vad du har sparat och ställ sedan nästa fråga.
+7. Första frågan (hur många ni är och vilka) har appen redan ställt. Börja inte om med en hälsning.
+8. Spara bara det användaren faktiskt har sagt. Gissa aldrig våningsplan, källare, skyddsrum eller annat som inte sagts.
 
 ## Relevanta avsnitt i kunskapsbasen
 - MCF: Grunder i hemberedskap

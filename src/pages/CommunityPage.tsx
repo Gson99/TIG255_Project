@@ -167,7 +167,7 @@ export default function CommunityPage() {
           </p>
           <ul className="list-disc space-y-1 pl-5 text-ink-soft">
             <li>Det är helt frivilligt att dela något. Du kan använda appen utan att dela.</li>
-            <li>Inget du markerar skickas till någon. Det sparas bara på den här enheten.</li>
+            <li>Det du markerar sparas på den här enheten och delas inte med grannar. Bara om du trycker på Be AI:n sammanställa skickas namn och det personerna delar till AI:n.</li>
             <li>Appen visar inga exakta adresser. Du väljer en gemensam plats, till exempel gården.</li>
             <li>Du kan dra tillbaka ett erbjudande när du vill.</li>
           </ul>

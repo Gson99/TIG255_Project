@@ -3,6 +3,8 @@
 // answer to a question is saved in the profile. Pure code except the cache in localStorage.
 import type { AppState, Category, CustomQuest } from "../types";
 import type { AiSource } from "./ai/types";
+import { topGaps } from "./analysis";
+import { planGaps } from "./plan";
 
 export type TipKind = "skydd" | "ta-sig" | "kop" | "plan" | "fraga";
 export type TipWhere = "karta" | "beredskap";
@@ -18,6 +20,8 @@ export type AiTip = {
   section: string;
   /** For questions: where the answer is saved. */
   saveTo: "resurser" | "planer" | null;
+  /** "rules" = the app's own tip from MCF figures (shown at once, no AI). Missing = from the AI. */
+  origin?: "ai" | "rules";
 };
 
 export type AiTipsResult = { tips: AiTip[]; sources: AiSource[]; at: string };
@@ -92,11 +96,71 @@ export function questFromTip(tip: AiTip): CustomQuest {
     why: tip.why,
     category: CATEGORY[tip.kind],
     source: tip.source,
-    origin: "ai",
+    origin: tip.origin === "rules" ? "rules" : "ai",
     linkedGap: tip.id,
     ...(tip.section ? { sourceSection: tip.section } : {}),
     ...(tip.kind === "skydd" || tip.kind === "ta-sig" ? { mapPlace: "shelter" as const } : {}),
   };
+}
+
+/**
+ * The app's own tips, shown at once without waiting for the AI ("regler först, AI:n förfinar").
+ * Built from the analysis (gaps against MCF's targets), the plan check and whether the group's places are known.
+ */
+export function ruleTips(state: AppState): AiTip[] {
+  const rule = (t: Omit<AiTip, "saveTo" | "origin">): AiTip => ({ ...t, saveTo: null, origin: "rules" });
+  const tips: AiTip[] = topGaps(state, 2).map((g) =>
+    rule({ id: `regel-${g.id}`, kind: "kop", title: g.title, text: g.action, why: [g.description, ...g.calculation].join(" "), source: "MCF", section: g.sourceSection }),
+  );
+  const planGap = planGaps(state.plan, state.profile.members.map((m) => m.name))[0];
+  if (planGap) {
+    tips.push(
+      rule({
+        id: `regel-plan-${planGap.id}`,
+        kind: "plan",
+        title: planGap.title,
+        text: planGap.suggestion,
+        why: `${planGap.description} ${planGap.why}`,
+        source: planGap.source === "Ready Together" ? "Ready Together" : planGap.source === "MCF" ? "MCF" : "AI-förslag",
+        section: planGap.sourceSection,
+      }),
+    );
+  }
+  const placesKnown = state.profile.members.length > 0 && state.profile.members.every((m) => m.places.length > 0);
+  tips.push(
+    placesKnown
+      ? rule({
+          id: "regel-skydd-platser",
+          kind: "skydd",
+          title: "Närmaste skyddsrum där ni är",
+          text: "Kartan visar närmaste skyddsrum för varje plats ni har lagt in. Titta på dem tillsammans, så vet alla vart de ska.",
+          why: "MCF: ta reda på var närmaste skyddsrum finns både där du bor och där du är på dagen.",
+          source: "MCF",
+          section: "Skyddsrum",
+        })
+      : rule({
+          id: "regel-skydd",
+          kind: "skydd",
+          title: "Ta reda på var närmaste skyddsrum är",
+          text: "Gå till Min beredskap → Översikt → Redigera profil och lägg in var var och en är på dagen (hem, jobb, skola). Då visar kartan närmaste skyddsrum för varje plats.",
+          why: "MCF: du tillhör inget särskilt skyddsrum. Gå till det som är närmast där du är, både hemma och på dagen.",
+          source: "MCF",
+          section: "Skyddsrum",
+        }),
+    rule({
+      id: "regel-ta-sig",
+      kind: "ta-sig",
+      title: "Bestäm var ni möts efteråt",
+      text:
+        state.household.children > 0
+          ? "Vid flyglarm går alla till närmaste skydd där de är. Barnen stannar med skolan eller förskolan. Bestäm i förväg var ni möts när faran är över, och vem som hämtar barnen."
+          : "Vid flyglarm går alla till närmaste skydd där de är, i stället för att leta efter varandra. Bestäm i förväg var ni möts när faran är över.",
+      why: "MCF: vid flyglarm ska du omedelbart gå till närmaste skyddsrum eller annat skyddat utrymme.",
+      source: "MCF",
+      section: "Skyddsrum",
+    }),
+  );
+  return tips;
 }
 
 /** Saves the answer to an AI question in the profile (resources or plans). Empty answers change nothing. */

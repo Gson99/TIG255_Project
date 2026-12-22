@@ -79,7 +79,7 @@ describe("6. Fel från AI ger felmeddelande, aldrig simulerat svar", () => {
     for (const e of [new AiError("network", "x"), new AiError("api_error", "x"), new Error("boom"), "str"]) {
       const a = await chatSafely(failing(e), req(), () => {});
       expect(a.origin).toBe("error");
-      expect(a.text).toMatch(/kunde inte svara/);
+      expect(a.text).toMatch(/kunde inte svara|hann inte svara/);
     }
   });
   it("refusal -> backendens text visas", async () => {

@@ -194,3 +194,34 @@ The prompt now says "the upper limit is a guard, not a target" and asks for mode
   - With Ollama running, the Guide header shows "AI: gemma4:12b · körs lokalt via Ollama" and the target cards show "Föreslå anpassning".
   - With the Ollama port blocked, the Guide shows "Simulerad guide – ingen AI är ansluten" and the AI buttons are hidden.
 - Not yet clicked through in a real browser: the full chat, accepting a suggestion, and the plan suggestion card.
+
+## Persona test and "rules first, AI refines" (2026-12-17)
+
+### Decisions
+- **Rules first, AI refines.** Every AI surface now shows the app's own answer at once (tips, the Guide's opening
+  overview, answers to suggested questions, shopping list, next step, analysis, exercise scenario) and lets the AI add to it
+  in the background. Reason: in the persona test the local model on CPU almost never answered, and the app had nothing to show
+  meanwhile. The group's assignment asks for an AI that gives advice without being asked, and this keeps that promise even
+  when the AI is slow. Code: `src/logic/quickAnswers.ts`, `ruleTips` in `src/logic/aiTips.ts`.
+- **The AI starts by itself.** The interview opens automatically for new users, the AI analysis runs when the tab opens, and
+  "next step" asks the AI without a button. The Guide opens with a status overview instead of an empty chat.
+- **The interview saves at once, with undo.** Earlier every AI profile change had to be approved. The group wanted a more
+  automatic AI, and the user has just given the answer, so the change is saved and shown with "Ångra". Health data still needs
+  consent. Proposals in the Guide still need approval. This trade-off should be discussed (the previous test praised approval).
+- **Fixed questions with big buttons** (`ScriptedInterview.tsx`) as an equal alternative to the AI chat, and the default
+  without AI. Uses the existing `src/logic/interview.ts`.
+- **The AI never locks the UI.** The Guide accepts new questions while an AI answer is on its way.
+- **Labels tell the truth.** "AI" only on text the AI wrote. The app's own suggestions are "Förslag från Nära".
+- **Plain language for errors and no model names** in the UI. The model picker is under "AI-inställningar".
+- **Local model:** `think: false` and an SSE keep-alive every 15 s, because thinking models on CPU took minutes and the
+  browser dropped the connection.
+
+### AI coding assistant suggestions
+- Claude Code proposed and implemented the rules-first design from the persona reports (Ahmed: "AI:n bör bara förfina, och
+  aldrig vara ett hinder"). Accepted as part of Olle's request for a more automatic AI.
+- Not done (left to the group): an association mode separate from the household, a farm profile with livestock, a mode for
+  people living alone. See `docs/persona-test/2026-12-17-rapport.md`.
+
+### Testing
+- `npm run typecheck`, `npx vitest run` (32 files, 390 tests) and `npm run build` pass.
+- Five persona agents in a real browser, in two rounds, plus a retest. See the report.

@@ -64,7 +64,7 @@ function printShelters(state: AppState): Pick<PrintData, "shelters" | "shelterSo
   }
   return {
     shelters: [],
-    shelterSource: "Inga skyddsrum hämtade. Välj vanliga platser på kartan under Min beredskap (Gruppmedlemmar), så skrivs närmaste skyddsrum från MCF ut här.",
+    shelterSource: "Inga skyddsrum hämtade. Välj vanliga platser på kartan under Min beredskap → Översikt → Redigera profil och gruppmedlemmar, så skrivs närmaste skyddsrum från MCF ut här.",
   };
 }
 

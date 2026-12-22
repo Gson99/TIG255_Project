@@ -1,26 +1,25 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Bot, Loader2, RefreshCw, Send } from "lucide-react";
+import { Bot, Loader2, RefreshCw, Send, Settings } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
-import { chatSafely, NO_AI_TEXT, type AiMode } from "../logic/ai";
+import { chatSafely, type AiMode } from "../logic/ai";
+import { briefing, matchQuestion, quickAnswer, suggestedQuestions } from "../logic/quickAnswers";
 import type { ChatMessage } from "../types";
 import AiTag from "../components/ui/AiTag";
 import LabelledText from "../components/ui/LabelledText";
 import ProposalCard from "../components/ProposalCard";
 
-const SUGGESTED_QUESTIONS = [
-  "Vad borde jag prioritera härnäst?",
-  "Vad saknar jag i min hemberedskap?",
-  "Vad kan vi göra tillsammans i mitt kvarter?",
-  "Var är närmaste skyddsrum?",
-  "Vad betyder Hesa Fredrik-signalerna?",
-];
-
 const MODE_OPTION_LABELS: Record<AiMode, string> = {
   none: "Ingen AI",
-  ollama: "Ollama (lokal)",
-  server: "Server-AI (via server)",
+  ollama: "Ollama direkt i webbläsaren",
+  server: "Via appens server",
 };
+
+/** Asked together with a suggested question, so the AI adds to the app's answer instead of repeating it. */
+const ADD_TO_RULES = "\n\n(Appen har redan visat MCF:s grundsvar. Lägg bara till det som gäller just vår grupp, kort.)";
+
+/** What the user is typing survives switching tabs (the page unmounts). */
+let draft = "";
 
 function newId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -35,13 +34,17 @@ function Message({ m, onDecide }: { m: ChatMessage; onDecide: (proposalId: strin
     );
   }
   const isAi = m.origin === "ai";
+  const isRules = m.origin === "rules";
+  const style = isAi ? "border-sky-200 bg-sky-50/70" : isRules ? "border-forest-200 bg-forest-50" : "border-amber-200 bg-amber-50";
   return (
-    <div className={`mr-6 rounded-2xl rounded-bl-sm border p-3 ${isAi ? "border-sky-200 bg-sky-50/70" : "border-amber-200 bg-amber-50"}`}>
+    <div className={`mr-6 rounded-2xl rounded-bl-sm border p-3 ${style}`}>
       <div className="mb-1">
         {isAi ? (
           <AiTag label="AI-svar" />
+        ) : isRules ? (
+          <span className="inline-block rounded-full bg-forest-100 px-2 py-0.5 text-xs font-medium text-forest-900">Appens svar enligt MCF, ingen AI</span>
         ) : (
-          <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-950">Inget svar</span>
+          <span className="inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-950">AI:n svarade inte</span>
         )}
       </div>
       {m.note && <p className="mb-1 text-sm text-ink-soft">{m.note}</p>}
@@ -77,38 +80,78 @@ function Message({ m, onDecide }: { m: ChatMessage; onDecide: (proposalId: strin
 
 export default function GuidePage() {
   const { state } = useApp();
-  const { status, mode, modeLabel, adapter, availableModes, setMode, recheck, messages, setMessages, serverName } = useAi();
-  const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { status, mode, modeLabel, adapter, availableModes, setMode, recheck, messages, setMessages } = useAi();
+  const [input, setInputState] = useState(draft);
+  const setInput = (v: string) => {
+    draft = v;
+    setInputState(v);
+  };
+  // Number of AI answers still on their way. The guide is never locked while the AI works (persona test 2026-12-17).
+  const [pending, setPending] = useState(0);
+  const busy = pending > 0;
   const inputId = useId();
   const modeId = useId();
   const endRef = useRef<HTMLDivElement>(null);
+  const hasAi = mode !== "none";
+
+  // Proactive start: the guide opens with the group's situation, without the user having to ask (spec 6).
+  useEffect(() => {
+    if (messages.length > 0) return;
+    const b = briefing(state);
+    setMessages([{ id: newId(), role: "assistant", origin: "rules", text: b.text, sources: b.sources }]);
+    // Only when the chat is empty (first visit, or after "Börja om").
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.length]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
 
-  async function ask(question: string) {
+  /** quickId: a suggested question. The app's own answer is shown at once, and the AI adds to it. */
+  async function ask(question: string, quickId?: string) {
     const q = question.trim();
-    if (!q || busy) return;
+    if (!q) return;
     setInput("");
     const userMsg: ChatMessage = { id: newId(), role: "user", text: q };
-    // Only the user's messages and real AI answers go to the AI, not error messages or refusal messages.
+    // Only the user's messages and real AI answers go to the AI, not error messages or the app's own answers.
     const history = messages
       .filter((m) => m.role === "user" || (m.origin === "ai" && !m.refusal))
       .map((m) => ({ role: m.role, text: m.text }));
-    setMessages((prev) => [...prev, userMsg]);
-    setBusy(true);
+    const matched = quickId ?? matchQuestion(q);
+    const quick = matched ? quickAnswer(matched, state) : null;
+    setMessages((prev) => [
+      ...prev,
+      userMsg,
+      ...(quick ? [{ id: newId(), role: "assistant" as const, origin: "rules" as const, text: quick.text, sources: quick.sources }] : []),
+    ]);
+    if (!hasAi) {
+      if (!quick) {
+        setMessages((prev) => [
+          ...prev,
+          { id: newId(), role: "assistant", origin: "error", text: "Egna frågor kräver AI, och ingen AI är ansluten. Frågorna ovanför chattrutan svarar direkt." },
+        ]);
+      }
+      return;
+    }
+    setPending((n) => n + 1);
 
     // The answer message is added at the first text and replaced as text streams in.
-    // `sources` stays undefined while streaming; the final answer sets it (also when empty).
     const answerId = newId();
     const put = (msg: ChatMessage) =>
       setMessages((prev) => (prev.some((m) => m.id === answerId) ? prev.map((m) => (m.id === answerId ? msg : m)) : [...prev, msg]));
     try {
-      const answer = await chatSafely(adapter, { question: q, history, state }, (textSoFar) =>
+      const answer = await chatSafely(adapter, { question: quick ? q + ADD_TO_RULES : q, history, state }, (textSoFar) =>
         put({ id: answerId, role: "assistant", origin: "ai", text: textSoFar }),
       );
+      // When the app already answered, a failed AI call only needs a short note.
+      if (answer.origin === "error" && quick) {
+        put({ id: answerId, role: "assistant", origin: "error", text: "AI:n hann inte lägga till något. Svaret ovan gäller." });
+        return;
+      }
+      if (answer.origin === "error") {
+        put({ id: answerId, role: "assistant", origin: "error", text: `${answer.text} Frågorna ovanför chattrutan svarar direkt, utan AI.` });
+        return;
+      }
       put({
         id: answerId,
         role: "assistant",
@@ -120,7 +163,7 @@ export default function GuidePage() {
         proposals: answer.proposals.map((proposal) => ({ proposal, status: "pending" as const })),
       });
     } finally {
-      setBusy(false);
+      setPending((n) => n - 1);
     }
   }
 
@@ -130,54 +173,44 @@ export default function GuidePage() {
         <h1 className="flex items-center gap-2 text-2xl font-semibold text-forest-800">
           <Bot size={26} aria-hidden="true" /> Guide
         </h1>
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
-          {status === "checking" && <span className="text-ink-soft">Letar efter AI …</span>}
-          {status !== "checking" && (
-            <span className={`rounded-full px-2 py-0.5 ${mode === "none" ? "bg-amber-100 text-amber-950" : "bg-sky-50 text-sky-900"}`}>
-              {modeLabel}
-            </span>
-          )}
-          {status !== "checking" && availableModes.length > 1 && (
-            <>
-              <label htmlFor={modeId} className="sr-only">
-                Välj AI-läge
-              </label>
-              <select
-                id={modeId}
-                value={mode}
-                onChange={(e) => setMode(e.target.value as AiMode)}
-                className="min-h-11 rounded-xl border border-sand-300 bg-white px-2"
-              >
-                {availableModes.map((m) => (
-                  <option key={m} value={m}>
-                    {m === "server" ? `${serverName} (via server)` : MODE_OPTION_LABELS[m]}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          {status !== "checking" && availableModes.length <= 1 && (
-            <button type="button" onClick={recheck} className="inline-flex min-h-11 items-center gap-1 text-forest-700 underline">
-              <RefreshCw size={14} aria-hidden="true" /> Leta efter AI igen
-            </button>
-          )}
-        </div>
-        <p className="mt-1 text-xs text-ink-soft">
-          Guiden ger råd utifrån MCF:s information och din beredskap. Den ändrar aldrig något själv.
+        <p className="mt-1 text-sm text-ink-soft">
+          Råd utifrån MCF och det du har fyllt i. Guiden ändrar aldrig något utan att du säger ja.
+          {status !== "checking" && !hasAi && " Just nu svarar bara appen själv, utan AI."}
         </p>
+        <details className="mt-1 text-sm">
+          <summary className="flex min-h-11 cursor-pointer items-center gap-1 text-ink-soft">
+            <Settings size={14} aria-hidden="true" /> AI-inställningar
+          </summary>
+          <div className="mt-1 flex flex-wrap items-center gap-2" aria-live="polite">
+            {status === "checking" ? (
+              <span className="text-ink-soft">Letar efter AI …</span>
+            ) : (
+              <span className="rounded-full bg-sand-100 px-2 py-0.5">{modeLabel}</span>
+            )}
+            {status !== "checking" && availableModes.length > 1 && (
+              <>
+                <label htmlFor={modeId} className="sr-only">
+                  Välj AI-läge
+                </label>
+                <select id={modeId} value={mode} onChange={(e) => setMode(e.target.value as AiMode)} className="min-h-11 rounded-xl border border-sand-300 bg-white px-2">
+                  {availableModes.map((m) => (
+                    <option key={m} value={m}>
+                      {MODE_OPTION_LABELS[m]}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
+            {status !== "checking" && availableModes.length <= 1 && (
+              <button type="button" onClick={recheck} className="inline-flex min-h-11 items-center gap-1 text-forest-700 underline">
+                <RefreshCw size={14} aria-hidden="true" /> Leta efter AI igen
+              </button>
+            )}
+          </div>
+        </details>
       </header>
 
       <div className="flex-1 space-y-3 px-4 py-4">
-        {messages.length === 0 && status !== "checking" && mode === "none" && (
-          <p className="rounded-2xl bg-amber-50 p-4 text-amber-950" role="status">
-            {NO_AI_TEXT}
-          </p>
-        )}
-        {messages.length === 0 && mode !== "none" && (
-          <p className="rounded-2xl bg-forest-50 p-4 text-forest-900">
-            Hej! Fråga mig om din beredskap, eller välj en fråga nedan. Ett steg i taget.
-          </p>
-        )}
         {messages.map((m) => (
           <Message
             key={m.id}
@@ -191,25 +224,25 @@ export default function GuidePage() {
             }
           />
         ))}
-        {busy && messages[messages.length - 1]?.role === "user" && (
+        {busy && (
           <p className="flex items-center gap-2 text-ink-soft" role="status">
-            <Loader2 size={18} className="animate-spin" aria-hidden="true" /> Guiden tänker …
+            <Loader2 size={18} className="animate-spin" aria-hidden="true" /> AI:n tittar på om den kan lägga till något …
           </p>
         )}
         <div ref={endRef} />
       </div>
 
       <div className="sticky bottom-0 border-t border-sand-200 bg-paper/95 px-3 pt-2 pb-3 backdrop-blur">
-        <div className="no-scrollbar mb-2 flex gap-2 overflow-x-auto" role="group" aria-label="Förslag på frågor">
-          {SUGGESTED_QUESTIONS.map((q) => (
+        {/* Wraps instead of scrolling sideways, so every question is visible (persona test 2026-12-17). */}
+        <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Förslag på frågor">
+          {suggestedQuestions(state).map((q) => (
             <button
-              key={q}
+              key={q.id}
               type="button"
-              onClick={() => ask(q)}
-              disabled={busy || mode === "none"}
-              className="min-h-11 shrink-0 rounded-full border border-forest-300 bg-white px-3 text-sm text-forest-800 disabled:opacity-50"
+              onClick={() => ask(q.text, q.id)}
+              className="min-h-11 rounded-full border border-forest-300 bg-white px-3 text-sm text-forest-800 disabled:opacity-50"
             >
-              {q}
+              {q.text}
             </button>
           ))}
         </div>
@@ -227,13 +260,12 @@ export default function GuidePage() {
             id={inputId}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder={mode === "none" ? "Ingen AI ansluten" : "Skriv din fråga …"}
-            disabled={mode === "none"}
+            placeholder={hasAi ? "Skriv din fråga …" : "Skriv en fråga, eller tryck på en fråga ovan"}
             className="min-h-11 flex-1 rounded-xl border border-sand-300 bg-white px-3"
           />
           <button
             type="submit"
-            disabled={busy || !input.trim() || mode === "none"}
+            disabled={!input.trim()}
             aria-label="Skicka"
             className="flex h-11 w-11 items-center justify-center rounded-xl bg-forest-600 text-white disabled:opacity-50"
           >

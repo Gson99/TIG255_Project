@@ -17,11 +17,17 @@ export const noAiAdapter: AiAdapter = {
   },
 };
 
-/** Text for a failed call, e.g. "Gemini kunde inte svara: Gratiskvoten är slut." */
-export function errorText(label: string, e: unknown): string {
+/** Shown when the connection failed or timed out. Never the raw technical message (persona test 2026-12-17). */
+export const AI_SLOW_TEXT = "AI:n hann inte svara just nu. Försök igen om en stund.";
+
+/**
+ * Text for a failed call, in plain Swedish. The server's own Swedish messages are kept (e.g. "Gratiskvoten är slut"),
+ * but network errors and browser errors ("signal is aborted without reason") are replaced. `_label` is kept for callers.
+ */
+export function errorText(_label: string, e: unknown): string {
   if (e instanceof AiError && e.code === "no_key") return e.message;
-  const why = e instanceof Error && e.message ? e.message : "okänt fel";
-  return `${label} kunde inte svara just nu: ${why}`;
+  if (!(e instanceof AiError) || e.code === "network" || !e.message) return AI_SLOW_TEXT;
+  return `AI:n kunde inte svara just nu: ${e.message}`;
 }
 
 /**

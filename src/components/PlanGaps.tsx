@@ -11,7 +11,9 @@ import SuggestionCard from "./SuggestionCard";
 
 function GapSourceTag({ source }: { source: PlanGap["source"] }) {
   if (source === "MCF") return <SourceTag source="mcf" />;
-  if (source === "AI-förslag") return <AiTag label="AI-förslag" />;
+  // The plan check is the app's own rules: its own ideas are not from the AI (persona test 2026-12-17).
+  if (source === "AI-förslag")
+    return <span className="inline-block rounded-full border border-sand-300 bg-sand-100 px-2 py-0.5 text-xs font-medium text-ink">Förslag från Nära</span>;
   return (
     <span className="inline-block rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900">
       Ready Together
@@ -39,7 +41,7 @@ function GapItem({ gap }: { gap: PlanGap }) {
         <summary className="min-h-8 cursor-pointer text-sm font-medium">Varför?</summary>
         <p className="mt-2 text-sm">{gap.why}</p>
         <p className="mt-1 text-xs text-ink-soft">
-          Källa: {gap.source} · {gap.sourceSection}
+          Källa: {gap.source === "AI-förslag" ? "Näras eget förslag" : gap.source} · {gap.sourceSection}
         </p>
       </details>
       <div className="mt-2 flex flex-wrap gap-2">
@@ -93,7 +95,7 @@ export default function PlanGaps() {
         {ai.mode === "server" && (
           <button type="button" onClick={review} disabled={busy} className="btn-secondary">
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-            {busy ? "Granskar …" : `Be ${ai.serverName} granska planen`}
+            {busy ? "Granskar …" : "Be AI:n granska planen"}
           </button>
         )}
       </div>
@@ -106,7 +108,7 @@ export default function PlanGaps() {
 
       {result?.review && (
         <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3">
-          <AiTag label={`${ai.serverName}s genomgång`} />
+          <AiTag label={"AI:ns genomgång"} />
           {result.review.gaps.length > 0 && (
             <div>
               <p className="text-sm font-medium">Luckor</p>
@@ -138,7 +140,7 @@ export default function PlanGaps() {
               }}
               onReject={() => setResult(null)}
             >
-              <p className="font-medium">{ai.serverName}s utkast fyller bara i tomma fält. Det ni redan skrivit ändras inte.</p>
+              <p className="font-medium">AI:ns utkast fyller bara i tomma fält. Det ni redan skrivit ändras inte.</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
                 {draft.applied.map((l) => (
                   <li key={l}>{l}</li>

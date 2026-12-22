@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultState } from "../state/defaultState";
 import type { AppState, GroupMember } from "../types";
 import { questFromProposalInput } from "./customQuests";
-import { buildScenario, exerciseQuestInput, parseAiExercise, parseAiScenario, SCENARIO_LIST } from "./exercise";
+import { buildScenario, exerciseQuestInput, parseAiExercise, parseAiScenario, SCENARIO_LIST, scenarioFacit } from "./exercise";
 import { getScenario, runAiExercise } from "./exerciseRunner";
 import { noAiAdapter } from "./ai/chat";
 import { AiError, type AiAdapter } from "./ai/types";
@@ -86,10 +86,11 @@ describe("AI:ns svar", () => {
 
   const serverAi = (structured: AiAdapter["structured"]): AiAdapter => ({ ...noAiAdapter, mode: "server", structured });
 
-  it("utan AI finns ingen påhittad övning: inget scenario och ett tydligt besked", async () => {
+  it("utan AI används appens eget scenario (märkt som appens), men ingen påhittad analys", async () => {
     const s = await getScenario(noAiAdapter, withGroup, "flyglarm");
-    expect(s.scenario).toBeNull();
-    expect(s.error).toMatch(/Ingen sådan AI är ansluten/);
+    expect(s.scenario?.origin).toBe("rules");
+    expect(s.error).toMatch(/Ingen AI är ansluten/);
+    expect(scenarioFacit("flyglarm")?.source).toBe("MCF – Hesa Fredrik");
     const r = await runAiExercise(noAiAdapter, withGroup, buildScenario("flyglarm", withGroup), "Vi går till skyddsrummet.");
     expect(r.analysis).toBeNull();
     expect(r.error).toMatch(/Ingen sådan AI är ansluten/);
@@ -106,10 +107,11 @@ describe("AI:ns svar", () => {
 
     const down = await runAiExercise(serverAi(async () => { throw new AiError("network", "nej"); }), withGroup, buildScenario("flyglarm", withGroup), "svar");
     expect(down.analysis).toBeNull();
-    expect(down.error).toContain("AI:n kunde inte svara just nu: nej");
+    expect(down.error).toContain("AI:n hann inte svara");
 
     const sc = await getScenario(serverAi(async () => { throw new AiError("api_error", "nej"); }), withGroup, "vatten");
-    expect(sc.scenario).toBeNull();
-    expect(sc.error).toContain("AI:n kunde inte svara");
+    // The exercise still works: the app's own scenario with the group's names.
+    expect(sc.scenario?.origin).toBe("rules");
+    expect(sc.error).toContain("appens egen version");
   });
 });

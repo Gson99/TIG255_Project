@@ -309,7 +309,7 @@ export default function RealShelterMap() {
           <div className="space-y-2 rounded-xl border border-sand-200 bg-white p-3 text-sm">
             <p className="font-medium">Se närmaste skyddsrum för er grupp</p>
             <p>
-              Gå till Min beredskap, öppna Gruppmedlemmar och välj en vanlig plats (hem, jobb eller skola) på kartan för varje person. Då visas närmaste skyddsrum för
+              Gå till Min beredskap → Översikt → Redigera profil och gruppmedlemmar, och välj en vanlig plats (hem, jobb eller skola) på kartan för varje person. Då visas närmaste skyddsrum för
               var och en här. Punkterna sparas bara på den här enheten.
             </p>
           </div>

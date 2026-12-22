@@ -38,6 +38,12 @@ const SOURCE_ENTRY: Record<ScenarioId, string> = {
   sjudagar: "mcf-sju-dagar",
 };
 
+/** MCF's advice for the scenario, to compare the answer with when the AI cannot analyse it. */
+export function scenarioFacit(id: ScenarioId): { text: string; source: string; url?: string } | null {
+  const entry = knowledgeById(SOURCE_ENTRY[id]);
+  return entry ? { text: entry.summary, source: `MCF – ${entry.title}`, url: entry.sourceUrl } : null;
+}
+
 function joinNames(parts: string[]): string {
   if (parts.length <= 1) return parts.join("");
   return `${parts.slice(0, -1).join(", ")} och ${parts[parts.length - 1]}`;

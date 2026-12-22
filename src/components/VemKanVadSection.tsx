@@ -215,7 +215,7 @@ export default function VemKanVadSection() {
         <div className="space-y-2">
           <button type="button" onClick={askServer} disabled={busy} className="btn-secondary">
             {busy ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-            {busy ? `Frågar ${ai.serverName} …` : `Be ${ai.serverName} sammanställa`}
+            {busy ? "Frågar AI:n …" : "Be AI:n sammanställa"}
           </button>
           <p className="text-xs text-ink-soft">Bara personer som valt Delar gärna skickas med kunskaper och saker. Övriga skickas med namn, utan uppgifter.</p>
           {aiResult?.note && (
@@ -225,7 +225,7 @@ export default function VemKanVadSection() {
           )}
           {aiResult?.result && (
             <div className="space-y-2 rounded-xl border border-sky-200 bg-sky-50/70 p-3">
-              <AiTag label={`${ai.serverName}s sammanställning`} />
+              <AiTag label={"AI:ns sammanställning"} />
               {aiResult.result.gaps.length > 0 && (
                 <div>
                   <p className="text-sm font-medium">Luckor</p>
@@ -270,7 +270,7 @@ export default function VemKanVadSection() {
                   }}
                   onReject={() => setAiResult(null)}
                 >
-                  <p className="font-medium">Vill ni lägga {ai.serverName}s schema under Vem gör vad i planen? Ni kan ändra det efteråt.</p>
+                  <p className="font-medium">Vill ni lägga AI:ns schema under Vem gör vad i planen? Ni kan ändra det efteråt.</p>
                 </SuggestionCard>
               )}
               {aiApplied && <p className="text-sm text-forest-800">Schemat är sparat i planen.</p>}

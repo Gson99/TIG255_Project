@@ -23,7 +23,7 @@ export default function ConsentCard({ onAccept, onDecline, declineLabel = "Nej, 
           Uppgifter om hälsa, särskilda behov och receptbelagd medicin är känsliga. Om du säger ja:
         </p>
         <ul className="list-disc space-y-1 pl-5">
-          <li>Uppgifterna sparas bara på den här enheten.</li>
+          <li>Uppgifterna sparas på den här enheten.</li>
           <li>De kan skickas till AI-tjänsten du har valt (till exempel {serverName} via servern), när du ber AI om hjälp.</li>
           {dataNote && <li>{dataNote}</li>}
           <li>Du kan ta tillbaka samtycket när du vill. Då raderas uppgifterna.</li>

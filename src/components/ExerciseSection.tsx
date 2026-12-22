@@ -3,7 +3,7 @@ import { Check, ListPlus, Loader2, Sparkles } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
 import { addQuestOnce, questExists, questFromProposalInput } from "../logic/customQuests";
-import { exerciseQuestInput, SCENARIO_LIST, type ExerciseAnalysis, type ExerciseQuest, type Scenario, type ScenarioId } from "../logic/exercise";
+import { exerciseQuestInput, SCENARIO_LIST, scenarioFacit, type ExerciseAnalysis, type ExerciseQuest, type Scenario, type ScenarioId } from "../logic/exercise";
 import { getScenario, runAiExercise, type ExerciseResult } from "../logic/exerciseRunner";
 import AiTag from "./ui/AiTag";
 import LabelledText from "./ui/LabelledText";
@@ -58,7 +58,10 @@ function QuestSuggestion({ quest, linkedBy }: { quest: ExerciseQuest; linkedBy: 
   );
 }
 
-/** "Öva en kris" (skill krisovning, spec 4.4). The AI writes the scenario for the group and analyses the answer. No AI = no exercise. */
+/**
+ * "Öva en kris" (skill krisovning, spec 4.4). The AI writes the scenario for the group and analyses the answer.
+ * Without AI (or when it is slow) the app's own scenario is used, and the answer is compared with MCF's advice.
+ */
 export default function ExerciseSection() {
   const { state } = useApp();
   const ai = useAi();
@@ -102,6 +105,7 @@ export default function ExerciseSection() {
   }
 
   const analysis = result?.analysis;
+  const facit = scenarioId ? scenarioFacit(scenarioId) : null;
 
   return (
     <div className="space-y-4">
@@ -109,11 +113,6 @@ export default function ExerciseSection() {
         MCF tycker att man ska öva en påhittad kris med personer som är viktiga för en. Välj ett scenario, skriv vad ni skulle göra, och få en genomgång. Det är en övning, inte en förutsägelse.
       </p>
 
-      {ai.mode !== "server" && ai.status !== "checking" && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950" role="status">
-          Övningen görs av AI:n via servern ({ai.serverName}, eller Llama lokalt utan internet). Ingen sådan AI är ansluten just nu.
-        </p>
-      )}
 
       <div className="grid grid-cols-1 gap-2" role="group" aria-label="Välj scenario">
         {SCENARIO_LIST.map((s) => (
@@ -121,7 +120,6 @@ export default function ExerciseSection() {
             key={s.id}
             type="button"
             aria-pressed={scenarioId === s.id}
-            disabled={ai.mode !== "server"}
             onClick={() => {
               setScenarioId(s.id);
               setAnswer("");
@@ -142,8 +140,8 @@ export default function ExerciseSection() {
         </p>
       )}
 
-      {!scenario && !loading && notice && (
-        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950" role="alert">
+      {!loading && notice && (
+        <p className="rounded-lg bg-sand-100 p-3 text-sm" role="status">
           {notice}
         </p>
       )}
@@ -151,7 +149,11 @@ export default function ExerciseSection() {
       {scenario && !loading && (
         <div className="space-y-3 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm">
           <div className="flex flex-wrap items-center gap-2">
-            <AiTag label={`Scenario från ${ai.serverName}`} />
+            {scenario.origin === "ai" ? (
+              <AiTag label="Scenario från AI:n" />
+            ) : (
+              <span className="rounded-full bg-sand-100 px-2 py-0.5 text-xs font-medium">Appens scenario, ingen AI</span>
+            )}
           </div>
           <h3 className="text-lg font-semibold">{scenario.title}</h3>
           <p>{scenario.text}</p>
@@ -178,6 +180,7 @@ export default function ExerciseSection() {
               className="w-full rounded-xl border border-sand-300 bg-paper p-3 text-base"
             />
           </div>
+          {ai.mode === "server" && (
           <button
             type="button"
             onClick={analyze}
@@ -187,6 +190,23 @@ export default function ExerciseSection() {
             {busy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}
             {busy ? "Analyserar …" : "Analysera vårt svar"}
           </button>
+          )}
+          {facit && (ai.mode !== "server" || analysisError) && (
+            <details className="rounded-xl bg-forest-50 p-3" open={Boolean(analysisError)}>
+              <summary className="min-h-8 cursor-pointer font-medium">Jämför med MCF:s råd</summary>
+              <p className="mt-2 text-sm">{facit.text}</p>
+              <p className="mt-1 text-xs text-ink-soft">
+                Källa:{" "}
+                {facit.url ? (
+                  <a href={facit.url} target="_blank" rel="noreferrer" className="underline">
+                    {facit.source}
+                  </a>
+                ) : (
+                  facit.source
+                )}
+              </p>
+            </details>
+          )}
         </div>
       )}
 
@@ -198,7 +218,7 @@ export default function ExerciseSection() {
 
       {analysis && (
         <div className="space-y-4 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm" aria-live="polite">
-          <AiTag label={`AI-analys (${ai.serverName})`} />
+          <AiTag label={"AI-analys"} />
           <Findings title="Det här är väl planerat" items={analysis.goodPlanned} />
           <Findings title="Risker ni inte har tänkt på" items={analysis.risks} />
           <Findings title="Resurser som saknas" items={analysis.missingResources} />

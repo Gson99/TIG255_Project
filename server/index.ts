@@ -102,8 +102,14 @@ app.post("/api/chat", async (req: Request, res: Response) => {
   res.flushHeaders();
   let closed = false;
   const abort = new AbortController();
+  // Livstecken var 15:e sekund. Den lokala modellen skickar hela svaret på en gång och kan behöva minuter,
+  // och utan livstecken tror webbläsaren att anslutningen har dött.
+  const heartbeat = setInterval(() => {
+    if (!closed) res.write(": ping\n\n");
+  }, 15_000);
   res.on("close", () => {
     closed = true;
+    clearInterval(heartbeat);
     abort.abort(); // webbläsaren kopplade ifrån: avbryt AI-anropet och verktygsloopen
   });
   const send = (event: string, data: unknown) => {

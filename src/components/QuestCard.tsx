@@ -94,7 +94,7 @@ export default function QuestCard({ quest, onOpenPrint, onOpenPlan, onOpenCompet
       {quest.action === "dayLocation" && (
         <div className="mt-3 rounded-xl border border-sand-200 bg-paper p-3">
           <p className="text-sm">
-            Välj var var och en brukar vara (hem, jobb eller skola) under Gruppmedlemmar i Min beredskap. Kartan visar sedan närmaste skyddsrum
+            Välj var var och en brukar vara (hem, jobb eller skola) under Min beredskap → Översikt → Redigera profil och gruppmedlemmar. Kartan visar sedan närmaste skyddsrum
             från MCF för varje plats.
           </p>
         </div>

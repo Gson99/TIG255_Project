@@ -11,10 +11,10 @@ Fokus är FÖRE kris. Krisläget från tidigare versioner finns kvar.
 
 | Sida | Vad man gör där |
 |---|---|
-| Min beredskap | Fem underflikar. **Översikt:** framsteg, tips och frågor från AI:n, profil och intervju, viktigast just nu. **Hushåll:** hushållet och målen. **Analys:** hemberedskapsanalys mot MCF:s checklistor och bostadsanalys med valfria bilder. **Uppdrag:** uppgifter och uppdrag (quests). **Plan och övning:** gruppplanen och krisövningen. |
+| Min beredskap | Fem underflikar. **Översikt:** framsteg, intervjun (startar av sig själv första gången), viktigast just nu och tips. **Hushåll:** hushållet och målen. **Analys:** hemberedskapsanalys mot MCF:s checklistor (AI:n granskar automatiskt), inköpslista med kryssrutor och bostadsanalys med valfria bilder. **Uppdrag:** uppgifter och uppdrag (quests). **Plan och övning:** gruppplanen och krisövningen. |
 | Karta | Riktiga skyddsrum från MCF för den del av kartan som syns (zooma in om området är för stort), knappen "Visa min position", och närmaste skyddsrum för gruppens platser. |
 | Gemenskap | Vem kan vad i gruppen, vad du själv kan bidra med och hjälp i närområdet, med hänvisning till MCF:s grannsamarbete. Appen har ingen koppling till riktiga grannar: det du markerar sparas bara på enheten. |
-| Guide | Chatt med AI. Lägesväljaren visar vilket AI-läge som används. |
+| Guide | Öppnar med en genomgång av läget. Förslagsfrågorna ger MCF:s svar direkt, och AI:n lägger till det som gäller just er grupp. Egna frågor går till AI:n. AI-läget väljs under "AI-inställningar". |
 | Utseende | Tema (ljust, mörkt eller som enheten), färg (skog, hav, ljung, terrakotta), textstorlek, hög kontrast och minskade rörelser. Sparas i LocalStorage under `nara-utseende`. Utskrifter blir alltid ljusa. |
 | Utskrift | Gruppens plan på papper, med telefonnummer. |
 
@@ -67,15 +67,21 @@ Alla vägar använder samma systemprompt, kunskapsbas, skills och JSON-scheman.
 
 Modellen får utdrag ur kunskapsbasen (MCF och Ready Together, `src/data/knowledge`) och verktyget `sok_kunskap`. Systemprompten säger att den bara får svara utifrån utdragen och ska säga till när svaret inte finns där. Varje svar visar källorna. Gemini får hela kunskapsbasen. Den lokala Llama-modellen har ett mindre kontextfönster och får därför de sex mest relevanta utdragen för frågan, plus samma sökverktyg.
 
+### Regler först, AI:n förfinar
+
+Appen ger alltid ett svar direkt, utan att vänta på AI:n: tips, Guidens genomgång och förslagsfrågor, inköpslistan, nästa steg och analysen räknas ut av appen från MCF:s siffror (`src/logic/quickAnswers.ts`, `ruleTips` i `src/logic/aiTips.ts`). AI:n arbetar automatiskt i bakgrunden och lägger till det som gäller just den här gruppen när den hinner. Användaren behöver alltså inte skriva prompts, och appen fungerar även när AI:n är långsam eller saknas. Allt som kommer från AI:n märks "AI", och appens egna svar märks "ingen AI". Ändringen gjordes efter persona-testet 2026-12-17 (`docs/persona-test/2026-12-17-rapport.md`).
+
 ### Det AI:n gör
 
 | Funktion | Var | Vad AI:n gör |
 |---|---|---|
-| **Intervju** | Min beredskap | AI:n intervjuar gruppen i början och bygger profilen. Ändringar sparas först när användaren godkänner dem. |
-| **Proaktiva tips** | Min beredskap och Karta | AI:n ger tips utan att man frågar: säkra platser, hur man tar sig dit i en kris, vad man bör skaffa och vad gruppen bör planera. Den ställer också frågor om sådant som saknas (till exempel vilka resurser familjen har). Svaret sparas i profilen. Ett tips kan bli en uppgift. Tipsen hämtas igen när gruppens data ändras. |
+| **Intervju** | Min beredskap | Startar av sig själv första gången. Första frågan visas direkt. AI:n tolkar svaren och sparar dem i profilen med en gång, och varje ändring kan ångras. Hälsa sparas bara med samtycke. Utan AI, eller om användaren vill, ställs samma frågor med stora knappar (`ScriptedInterview`). |
+| **Proaktiva tips** | Min beredskap och Karta | Appens egna MCF-tips visas direkt. AI:n ger dessutom tips utan att man frågar: säkra platser, hur man tar sig dit i en kris, vad man bör skaffa och vad gruppen bör planera. Den ställer också frågor om sådant som saknas (till exempel vilka resurser familjen har). Svaret sparas i profilen. Ett tips kan bli en uppgift. Tipsen hämtas igen när gruppens data ändras. |
 | **Krisövning** | Min beredskap | AI:n skriver scenariot utifrån gruppen (till exempel flyglarm vid lunchtid: var är var och en?), läser svaret och visar vad som brister. |
 | **Bostadsanalys** | Min beredskap | AI:n analyserar formuläret (våning, fönster, källare) och valfria bilder på bostaden. Bilder kräver Gemini eller en lokal modell som kan läsa bilder. |
-| **Guide** | Guide | Chatt med AI:n. |
+| **Analys** | Min beredskap | Körs automatiskt när fliken öppnas och när datan ändras. Appens uträkning visas under tiden. |
+| **Nästa steg** | Min beredskap | När ett uppdrag är klart visas appens nästa steg, och AI:n lägger automatiskt till ett kort råd. |
+| **Guide** | Guide | Genomgång vid start, fasta svar på förslagsfrågorna och chatt med AI:n. |
 
 Skyddsrummen på kartan kommer från MCF: var de finns, hur långt bort de är från din position och hur många personer de är byggda för.
 
@@ -107,11 +113,11 @@ Inställningar (i `.env` eller miljön):
 
 > **Viktigt – `PORT` och `HOST` för Vite-proxyn:** `vite.config.ts` läser `PORT` och `HOST` från miljön, inte från `.env`. Sätt dem i terminalen om du ändrar dem.
 
-> **Obs:** Tipsen har testats mot Gemini. Den lokala Llama-vägen är testad med mockade svar men inte mot en riktig Ollama.
+> **Den lokala modellen:** servern stänger av "tänkandet" för modeller som stöder det (`think: false`, till exempel qwen3.5), eftersom det tar minuter på en dator utan grafikkort. Chattströmmen skickar ett livstecken var 15:e sekund så att webbläsaren inte avbryter ett långsamt lokalt svar. Testat 2026-12-17 med qwen3.5:4b på processor: ett kort svar tar ungefär 25 sekunder, med hela systemprompten betydligt längre. Välj modell med `OLLAMA_MODEL`.
 
 ## AI-lägen i Guiden
 
-Lägesväljaren finns i fliken Guide. Det aktiva läget visas som en badge i rubriken.
+Lägesväljaren finns i fliken Guide under "AI-inställningar". Den är gömd som standard, eftersom de flesta inte behöver välja.
 
 | Läge | Vad det är | Krav |
 |---|---|---|

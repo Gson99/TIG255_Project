@@ -2,6 +2,7 @@
 // if the AI cannot answer, the caller shows the error. Pictures are only passed through here in memory. Nothing is saved.
 import type { AppState } from "../types";
 import { buildServerContext } from "./ai/context";
+import { errorText } from "./ai/chat";
 import { AiError, type AiAdapter, type AiSource } from "./ai/types";
 import { homeInput, parseAiHome, type HomeAnalysis, type HomeForm } from "./homeGuidance";
 import type { HomeImage } from "./homeImages";
@@ -20,6 +21,6 @@ export async function runHomeAnalysis(adapter: AiAdapter, state: AppState, form:
     return { analysis, sources: res.sources };
   } catch (e) {
     if (e instanceof AiError && e.code === "refusal") return { analysis: null, sources: [], error: e.message };
-    return { analysis: null, sources: [], error: `AI:n kunde inte svara just nu: ${e instanceof Error ? e.message : "okänt fel"}` };
+    return { analysis: null, sources: [], error: errorText("AI:n", e) };
   }
 }

@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
-import { Check, Lightbulb, ListPlus, Loader2, MessageCircleQuestion, RefreshCw } from "lucide-react";
+import { Check, Lightbulb, ListPlus, Loader2, MessageCircleQuestion } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
-import { useAi } from "../state/AiContext";
 import { useAiTips } from "../state/useAiTips";
 import { addQuestOnce } from "../logic/customQuests";
-import { answerTipQuestion, dismissTip, KIND_LABEL, questFromTip, restoreTips, tipsFor, type AiTip, type TipWhere } from "../logic/aiTips";
+import { answerTipQuestion, dismissTip, KIND_LABEL, questFromTip, restoreTips, ruleTips, tipsFor, type AiTip, type TipWhere } from "../logic/aiTips";
+import { hasOwnData } from "../logic/quickAnswers";
 import AiTag from "./ui/AiTag";
 import SourceLabelTag from "./ui/SourceLabelTag";
 
@@ -21,13 +21,13 @@ function QuestionForm({ tip }: { tip: AiTip }) {
       }}
     >
       <label htmlFor={id} className="sr-only">
-        Ditt svar
+        Svar på frågan: {tip.text}
       </label>
       <input
         id={id}
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}
-        placeholder="Ditt svar"
+        placeholder="Skriv ditt svar här"
         className="min-h-11 flex-1 rounded-lg border border-sand-300 bg-white px-3"
       />
       <button type="submit" disabled={!answer.trim()} className="btn-secondary disabled:opacity-60">
@@ -42,6 +42,7 @@ function TipCard({ tip }: { tip: AiTip }) {
   const quest = questFromTip(tip);
   const added = state.customQuests.some((q) => q.id === quest.id);
   const isQuestion = tip.kind === "fraga";
+  const fromAi = tip.origin !== "rules";
   return (
     <li className={`rounded-xl border p-3 ${isQuestion ? "border-sky-200 bg-sky-50/70" : "border-sand-200 bg-white"}`}>
       <div className="flex items-start justify-between gap-2">
@@ -51,13 +52,16 @@ function TipCard({ tip }: { tip: AiTip }) {
           </p>
           <p className="font-medium">{tip.title}</p>
         </div>
-        <SourceLabelTag label={tip.source} />
+        <div className="flex shrink-0 flex-wrap justify-end gap-1">
+          {fromAi && <AiTag label="AI" />}
+          <SourceLabelTag label={tip.source} fromAi={fromAi} />
+        </div>
       </div>
       <p className="mt-1 text-sm">{tip.text}</p>
       {isQuestion ? (
         <>
           <QuestionForm tip={tip} />
-          <p className="mt-1 text-xs text-ink-soft">Svaret sparas i er profil på den här enheten. AI:n använder det för nästa tips.</p>
+          <p className="mt-1 text-xs text-ink-soft">Svaret sparas i er profil på den här enheten.</p>
         </>
       ) : (
         tip.why && (
@@ -65,7 +69,7 @@ function TipCard({ tip }: { tip: AiTip }) {
             <summary className="min-h-8 cursor-pointer text-sm font-medium">Varför?</summary>
             <p className="mt-2 text-sm">{tip.why}</p>
             <p className="mt-2 text-xs text-ink-soft">
-              Källa: {tip.source}
+              Källa: {tip.source === "AI-förslag" ? (fromAi ? "AI-förslag" : "Näras eget förslag") : tip.source}
               {tip.section ? ` · ${tip.section}` : ""}
             </p>
           </details>
@@ -96,58 +100,60 @@ type Props = {
   compact?: boolean;
 };
 
+/** How many tips to show at most, so the box never takes over the page. */
+const MAX_TIPS = 4;
+
 /**
- * Proactive tips and questions from the AI (spec 6). They come automatically, without the user asking, and are
- * fetched again when the group's data changes. Each tip has "Varför?", its source and "Inte nu".
+ * Proactive tips (spec 6), "regler först, AI:n förfinar": the app's own tips from MCF figures are shown at once,
+ * and the AI's tips are added when (and if) they arrive. The AI never blocks the box, and its errors are a quiet note.
  */
 export default function TipsBox({ where, compact = false }: Props) {
   const { state, update } = useApp();
-  const ai = useAi();
   const { tips: t, refresh } = useAiTips();
   const result = t.status === "ok" ? t.result : t.status === "loading" || t.status === "error" ? t.previous : null;
-  const shown = result ? tipsFor(result.tips, where, state.dismissedTips) : [];
+  const aiTips = result ? tipsFor(result.tips, where, state.dismissedTips) : [];
+  const aiKinds = new Set(aiTips.map((a) => a.kind));
+  // The AI's tips come first. A rule tip of the same kind is left out, so the same advice is not shown twice.
+  // On Min beredskap the gaps are already listed under "Viktigast just nu" once there is data, so they are not repeated.
+  const gapsShownElsewhere = where === "beredskap" && hasOwnData(state);
+  const rules = tipsFor(ruleTips(state), where, state.dismissedTips).filter(
+    (r) => (r.kind === "kop" ? !gapsShownElsewhere : !aiKinds.has(r.kind)),
+  );
+  const shown = [...aiTips, ...rules].slice(0, MAX_TIPS);
 
   return (
     <section aria-labelledby={`tips-${where}-h`} className={compact ? "" : "px-4 pb-8"}>
       <h2 id={`tips-${where}-h`} className="mb-2 flex items-center gap-2 text-xl font-semibold text-forest-800">
-        <Lightbulb size={20} aria-hidden="true" /> Tips från AI:n
-        <AiTag label="AI" />
+        <Lightbulb size={20} aria-hidden="true" /> Tips för er
       </h2>
-      <div aria-live="polite" className="space-y-2">
-        {t.status === "no-ai" && ai.status !== "checking" && (
-          <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-            Tipsen kommer från AI:n via servern ({ai.serverName}, eller Llama lokalt utan internet). Ingen sådan AI är ansluten just nu.
-          </p>
-        )}
-        {t.status === "loading" && (
-          <p className="flex items-center gap-2 text-sm text-ink-soft">
-            <Loader2 size={16} className="animate-spin" aria-hidden="true" /> AI:n tittar på er beredskap …
-          </p>
-        )}
-        {t.status === "error" && (
-          <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-950" role="alert">
-            <p>{t.message}</p>
-            <button type="button" onClick={refresh} className="btn-secondary mt-2 inline-flex items-center gap-1">
-              <RefreshCw size={16} aria-hidden="true" /> Försök igen
-            </button>
-          </div>
-        )}
-        {t.status === "ok" && shown.length === 0 && <p className="text-sm text-ink-soft">Inga nya tips här just nu.</p>}
-      </div>
-      {shown.length > 0 && (
-        <ul className="mt-2 space-y-2">
+      {shown.length > 0 ? (
+        <ul className="space-y-2">
           {shown.map((tip) => (
             <TipCard key={tip.id} tip={tip} />
           ))}
         </ul>
+      ) : (
+        <p className="text-sm text-ink-soft">Inga nya tips här just nu.</p>
       )}
-      {result && result.sources.length > 0 && (
-        <p className="mt-2 text-xs text-ink-soft">Baserat på: {[...new Set(result.sources.map((s) => s.label))].join(", ")}</p>
-      )}
-      <div className="mt-1 flex flex-wrap gap-2">
+      <div aria-live="polite" className="mt-1 text-sm text-ink-soft">
+        {t.status === "loading" && (
+          <p className="flex items-center gap-2">
+            <Loader2 size={14} className="animate-spin" aria-hidden="true" /> AI:n letar efter fler tips för just er …
+          </p>
+        )}
+        {t.status === "error" && (
+          <p>
+            AI:n hann inte ge egna tips. Tipsen ovan bygger på MCF.{" "}
+            <button type="button" onClick={refresh} className="min-h-11 underline underline-offset-2">
+              Försök igen
+            </button>
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
         {t.status === "ok" && (
           <button type="button" onClick={refresh} className="min-h-11 px-1 text-sm text-ink-soft underline underline-offset-2">
-            Nya tips
+            Nya tips från AI:n
           </button>
         )}
         {state.dismissedTips.length > 0 && (

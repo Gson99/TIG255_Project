@@ -44,9 +44,12 @@ export function needsExtraSupport(m: GroupMember): boolean {
   return m.ageGroup === "äldre" || Boolean(m.specialNeeds?.trim());
 }
 
-/** Who can be given a task: not a child, has a name and has not said "Vill inte dela". */
+/**
+ * Who can be given a task: not a child, has a name, has not said "Vill inte dela", and does not need extra support
+ * (persona test 2026-12-17: an 86-year-old should get the daily check, not the water).
+ */
 function canBeAssigned(m: GroupMember): boolean {
-  return m.name.trim() !== "" && m.ageGroup !== "barn" && m.share !== "nej";
+  return m.name.trim() !== "" && m.ageGroup !== "barn" && m.share !== "nej" && !needsExtraSupport(m);
 }
 
 function memberSkills(m: GroupMember): string[] {

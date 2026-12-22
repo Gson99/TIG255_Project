@@ -40,11 +40,11 @@ export function getQuestions(state: AppState): InterviewQuestion[] {
 
   return [
     { id: "vuxna", prompt: "Hur många vuxna är ni i hushållet?", kind: "number", min: 1, max: 10 },
-    { id: "barn", prompt: "Hur många barn är ni i hushållet?", kind: "number", min: 0, max: 10 },
+    { id: "barn", prompt: "Hur många barn finns i hushållet?", kind: "number", min: 0, max: 10 },
     {
       id: "medlemmar",
-      prompt: "Vilka mer är med i er grupp?",
-      help: "Skriv namn eller roll, separerade med komma. Till exempel: Anna, Erik, morfar.",
+      prompt: "Vad heter de i er grupp?",
+      help: "Skriv namn, separerade med komma, även ditt eget. Till exempel: Ahmed, Leila, Sami, Noor. Namnen används i planen och på kartan.",
       kind: "text",
       placeholder: "Anna, Erik, morfar",
     },
@@ -105,6 +105,8 @@ export function getQuestions(state: AppState): InterviewQuestion[] {
 export function isApplicable(q: InterviewQuestion, state: AppState): boolean {
   if (q.sensitive && !state.consent.sensitive && state.consent.asked) return false;
   if (q.id === "brunn") return state.household.housingType !== "lägenhet";
+  // Floor only matters in a block of flats (persona test 2026-12-17: Lars was asked about the floor of his farmhouse).
+  if (q.id === "vaning") return !state.household.housingKnown || state.household.housingType === "lägenhet";
   if (q.id === "medicin-notering") return state.household.prescriptionMedicine && state.consent.sensitive;
   return true;
 }
@@ -223,6 +225,44 @@ export function answerQuestion(state: AppState, id: string, value: AnswerValue):
 
 export function skipQuestion(state: AppState, id: string): AppState {
   return markAnswered(state, id, true);
+}
+
+const NUMBER_WORDS: Record<string, number> = { en: 1, ett: 1, två: 2, tre: 3, fyra: 4, fem: 5, sex: 6 };
+
+function num(word: string): number | null {
+  const n = Number(word);
+  return Number.isInteger(n) ? n : (NUMBER_WORDS[word.toLowerCase()] ?? null);
+}
+
+/**
+ * Reads the simplest facts from a free-text answer without AI: number of adults and children and the type of housing.
+ * Used when the AI is slow, so the user's first answer is not lost (persona test 2026-12-17). Answers that are not
+ * understood change nothing. The questions that were understood are marked answered.
+ */
+export function readFreeTextAnswer(state: AppState, text: string): { state: AppState; understood: string[] } {
+  const t = text.toLowerCase();
+  let s = state;
+  const understood: string[] = [];
+  const kids = /(\d+|en|ett|två|tre|fyra|fem|sex)\s+(barn|söner|döttrar|ungar)/.exec(t);
+  const adultsWord = /(\d+|två|tre|fyra|fem|sex)\s+vuxna/.exec(t);
+  let adults: number | null = adultsWord ? num(adultsWord[1]) : null;
+  if (adults === null && /(bor|är)\s+(helt\s+)?ensam|bara jag/.test(t)) adults = 1;
+  if (adults === null && /(jag|vi) och (min|mitt) (fru|man|sambo|partner|make|maka|flickvän|pojkvän)|(min|mitt) (fru|man|sambo|partner|make|maka) och jag/.test(t)) adults = 2;
+  if (adults !== null) {
+    s = answerQuestion(s, "vuxna", adults);
+    understood.push(`${adults} ${adults === 1 ? "vuxen" : "vuxna"}`);
+  }
+  const k = kids ? num(kids[1]) : /inga barn/.test(t) ? 0 : null;
+  if (k !== null) {
+    s = answerQuestion(s, "barn", k);
+    understood.push(`${k} barn`);
+  }
+  const housing = /lägenhet/.test(t) ? "lägenhet" : /radhus/.test(t) ? "radhus" : /villa|eget hus|en gård|på en gård|hus på landet/.test(t) ? "villa" : null;
+  if (housing) {
+    s = answerQuestion(s, "bostad", housing);
+    understood.push(housing === "villa" ? "villa eller eget hus" : housing);
+  }
+  return { state: s, understood };
 }
 
 /** Ends the interview early. The questions that remain are listed as missing. */

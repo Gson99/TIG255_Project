@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseSseBuffer } from "./sse";
 import { backendSourceToSource, parseLabels } from "./labels";
-import { chatSafely, NO_AI_TEXT, noAiAdapter } from "./chat";
+import { AI_SLOW_TEXT, chatSafely, NO_AI_TEXT, noAiAdapter } from "./chat";
 import { applySseEvent, createServerAdapter, finishServerAnswer } from "./serverAdapter";
 import { resolveMode, availableModes, modeLabel, type Availability } from "./modes";
 import { AiError, type AiAdapter, type AiRequest } from "./types";
@@ -216,15 +216,17 @@ describe("chatSafely", () => {
   it("fel ger ett tydligt felmeddelande, aldrig ett påhittat svar", async () => {
     const answer = await chatSafely(failing("server", new AiError("network", "Servern svarar inte")), req, () => {});
     expect(answer.origin).toBe("error");
-    expect(answer.text).toBe("server kunde inte svara just nu: Servern svarar inte");
+    expect(answer.text).toBe(AI_SLOW_TEXT);
     expect(answer.sources).toEqual([]);
   });
 
-  it("no_key visar serverns förklaring, vanliga fel får en svensk text", async () => {
+  it("no_key visar serverns förklaring, serverns svenska fel behålls, tekniska fel döljs", async () => {
     const a = await chatSafely(failing("server", new AiError("no_key", "GEMINI_API_KEY saknas på servern")), req, () => {});
     expect(a).toMatchObject({ origin: "error", text: "GEMINI_API_KEY saknas på servern" });
-    const b = await chatSafely(failing("ollama", new Error("boom")), req, () => {});
-    expect(b.text).toBe("ollama kunde inte svara just nu: boom");
+    const b = await chatSafely(failing("ollama", new Error("signal is aborted without reason")), req, () => {});
+    expect(b.text).toBe(AI_SLOW_TEXT);
+    const c = await chatSafely(failing("server", new AiError("api_error", "Gratiskvoten är slut")), req, () => {});
+    expect(c.text).toBe("AI:n kunde inte svara just nu: Gratiskvoten är slut");
   });
 
   it("utan AI säger guiden att ingen AI är ansluten", async () => {

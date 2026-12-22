@@ -11,7 +11,7 @@ export { buildServerContext };
 const STATUS_TIMEOUT_MS = 2500;
 const CHAT_IDLE_TIMEOUT_MS = 60000;
 /** Whole structured request (images can take a while). */
-const STRUCTURED_TIMEOUT_MS = 90000;
+const STRUCTURED_TIMEOUT_MS = 180000;
 const HISTORY_TURNS = 10;
 
 /** `available`: the server's AI can answer. `name` is the provider, e.g. "Gemini" or "Llama (lokal)". */

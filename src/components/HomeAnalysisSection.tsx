@@ -158,7 +158,7 @@ export default function HomeAnalysisSection() {
   return (
     <div className="space-y-4">
       <p className="text-ink-soft">
-        Ladda upp upp till {MAX_IMAGES} bilder eller en planritning av bostaden och fyll i uppgifterna nedan. Du får vägledning om möjliga risker, rum som
+        Ladda upp högst {MAX_IMAGES} bilder eller en planritning av bostaden och fyll i uppgifterna nedan. Du får vägledning om möjliga risker, rum som
         kan ge bättre skydd och åtgärder. Det är vägledning, inte en garanti.
       </p>
 
@@ -293,14 +293,14 @@ export default function HomeAnalysisSection() {
 
       {(result?.error || (!result && !isServerAi && ai.status !== "checking")) && (
         <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900" role="status">
-          {result?.error ?? `Bostadsanalysen görs av AI:n via servern (${ai.serverName}, eller Llama lokalt utan internet). Ingen sådan AI är ansluten just nu.`}
+          {result?.error ?? "Bostadsanalysen görs av AI:n, och ingen AI är ansluten just nu."}
         </p>
       )}
 
       {shown && (
       <div className="space-y-3" aria-live="polite">
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <AiTag label={`Analys av bostaden (${ai.serverName})`} />
+          <AiTag label={"Analys av bostaden (AI)"} />
         </div>
         <p className="rounded-2xl bg-forest-50 p-4 text-forest-900">{shown.summary}</p>
         <List title="Möjliga riskfaktorer" items={shown.risks} />

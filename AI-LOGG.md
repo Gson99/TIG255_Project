@@ -340,3 +340,34 @@ Sista körning 2026-12-15: `npm run typecheck` utan fel, `npm run build` klar, `
 **Hur det fungerar:** valen sätts som data-attribut på `<html>` (`src/logic/appearance.ts`, `src/state/AppearanceContext.tsx`). CSS:en i `src/index.css` byter färgvariablerna, så alla befintliga Tailwind-klasser följer med utan ändringar i komponenterna. I mörkt läge vänds färgskalorna, så att par som "huvudfärg med vit text" behåller kontrasten. Mörkt läge gäller bara på skärm: utskrifter blir alltid ljusa. Valet sparas i `nara-utseende` och tas bort av "Radera all data". Tema och färg sätts innan appen ritas, så sidan blinkar inte.
 
 **Testat:** `npm run typecheck` utan fel, `npx vitest run`: 30 testfiler, 372 tester gröna (4 nya), `npm run build` klar. Kontrasten är uträknad enligt WCAG för knappar, rubriker, brödtext, varningar och info i alla färger och båda lägena: lägst 6,1:1 (kravet är 4,5:1). **Inte testat:** att klicka igenom i webbläsaren.
+
+## 2026-12-17 – Persona-test och mer automatisk AI ("regler först, AI:n förfinar")
+
+**Vem:** Olle bad Claude Code att starta appen på riktigt, låta alla fem persona-agenter testa den, och göra AI-interaktionen "mer automatisk och mindre promptbaserad" enligt gruppuppgiften (*AI och design, gruppuppgift*), V5-specifikationen och förra persona-rapporten. Claude Code startade `npm run dev:all` och `npm run personas:driver`, körde agenterna i två rundor (Margareta, Ahmed och Sara före ändringarna, Lars och Fatima efter) och ett omtest med Ahmed. Ingen Gemini-nyckel fanns, så all AI gick via Ollama (`qwen3.5:4b`, bara processor). Rapport: [`docs/persona-test/2026-12-17-rapport.md`](docs/persona-test/2026-12-17-rapport.md).
+
+**Huvudfynd:** AI:n svarade nästan aldrig (lokal modell på processor), och appen hade inget att visa under tiden: tipsen snurrade, intervjun ställde aldrig första frågan, Hesa Fredrik gav bara fel, och tekniska fel ("signal is aborted without reason") och modellnamn syntes. Alla tre i runda 1 gav AI-förtroende betyget 1.
+
+**Designbeslut (Claude Code, utifrån personornas förslag):** *Regler först, AI:n förfinar.* Appen ger alltid ett svar direkt från sina egna uträkningar och MCF-texter, och AI:n arbetar automatiskt i bakgrunden och lägger till det som gäller just gruppen. Användaren behöver inte skriva prompts, och appen fungerar även när AI:n är långsam eller saknas. Allt från AI:n märks "AI", appens egna svar märks "ingen AI".
+
+**Ändringar (skrivna av Claude Code):**
+- `server/ollama.ts`: `think: false` (modeller som qwen3.5 resonerade i minuter innan svaret), med automatisk reserv för modeller som inte stöder inställningen. Lokala namnet heter nu "Lokal AI".
+- `server/index.ts`: chattströmmen skickar ett livstecken var 15:e sekund, så att webbläsaren inte avbryter ett långsamt lokalt svar. `serverAdapter.ts`: strukturerade anrop får 180 s.
+- `src/logic/quickAnswers.ts` (nytt): genomgång av läget, inköpslista, fasta svar på förslagsfrågorna (Hesa Fredrik, flyglarm, inköp, grannar, prioritering) och matchning av fria frågor mot dem.
+- `src/logic/aiTips.ts`: `ruleTips` – appens egna tips från analysen, planens luckor och gruppens platser. `TipsBox.tsx` visar dem direkt och lägger till AI:ns tips när de kommer. Ingen snurra som blockerar.
+- `GuidePage.tsx`: öppnar med en genomgång utan att man frågar. Förslagsfrågor svarar direkt och AI:n kompletterar. Låses aldrig medan AI:n arbetar. Lägesväljaren ligger under "AI-inställningar". Det man skriver finns kvar vid flikbyte.
+- `AiInterview.tsx`: första frågan visas direkt. AI:ns profiländringar sparas med en gång, med "Ångra". `ScriptedInterview.tsx` (nytt): samma frågor med stora knappar, används utan AI eller om man vill. `ProfileSection.tsx`: intervjun startar av sig själv första gången.
+- `AnalysisSection.tsx` och `NextStepCard.tsx`: AI:n körs automatiskt, utan knapp. `ShoppingList.tsx` (nytt): inköpslista med kryssrutor under Analys.
+- `exerciseRunner.ts` och `ExerciseSection.tsx`: utan AI används appens eget scenario, med "Jämför med MCF:s råd" som facit.
+- `LabelledText.tsx`: renderar fet stil, listor och rubriker (ingen rå markdown).
+- `chat.ts`: felmeddelanden på vanlig svenska, aldrig råa tekniska fel.
+- Rättat: "Ert mat"/"Ert kontanter" (nu "För lite mat"), "1 personer", "Ladda upp upp till", döda hänvisningar till "Gruppmedlemmar", motsägande integritetstexter, våningsfråga för villa, "AI-förslag" på appens egna förslag (nu "Förslag från Nära"), samma brister två gånger på Översikt.
+- `vemKanVad.ts`: den som behöver extra stöd får inga uppgifter, bara daglig koll. Inköpslistan läser utrustningen (elverk, vedkamin, djur).
+- `ai/systemprompt.md` och skillen `intervju-profil`: säg aldrig emot appens data, gissa aldrig saknade uppgifter, upprepa inte appens egna råd, spara efter varje svar.
+
+**Designbeslut att diskutera i gruppen:** intervjun sparar nu direkt med "Ångra" i stället för att varje ändring godkänns. Förra testet berömde godkännandet, men gruppen ville ha en mer automatisk AI. Guidens förslag kräver fortfarande godkännande.
+
+**Efter omtestet med Ahmed:** fritext i intervjun läses utan AI när man byter till knappar (`readFreeTextAnswer` i `src/logic/interview.ts`: vuxna, barn, bostadstyp), frågeräknaren visar inte längre ett totalantal som hoppar, och frågorna "Hur många barn finns i hushållet?" och "Vad heter de i er grupp?" är omskrivna.
+
+**Testat:** `npm run typecheck` utan fel. `npx vitest run`: 32 testfiler, 390 tester gröna (14 nya i `src/logic/quickAnswers.test.ts`, fem befintliga tester ändrade till nya texter och nytt beteende för övningen). `npm run build` klar. Klickat igenom i webbläsaren via persona-agenterna. **Inte testat:** med Gemini (ingen nyckel fanns), och med en lokal modell på grafikkort.
+
+**Kvar (se rapporten):** föreningsläge skilt från hushållet, gårdsprofil med djur, läge för ensamboende, råd om barn i skola och förskola vid flyglarm (källa saknas i kunskapsbasen), kartväljaren som fastnade på "Laddar kartan …" i omtestet, och kontroll av flyglarmssignalen i kunskapsbasen mot MCF.

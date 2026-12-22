@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { defaultState } from "../state/defaultState";
+import type { AppState } from "../types";
+import { ruleTips, tipsFor, questFromTip } from "./aiTips";
+import { topGaps } from "./analysis";
+import { briefing, hasOwnData, matchQuestion, quickAnswer, shoppingList, suggestedQuestions } from "./quickAnswers";
+import { getQuestions, isApplicable, readFreeTextAnswer } from "./interview";
+import { summarizeVemKanVad } from "./vemKanVad";
+import { toBlocks } from "../components/ui/LabelledText";
+
+const family: AppState = {
+  ...defaultState,
+  household: { ...defaultState.household, adults: 2, children: 2, housingType: "lägenhet", housingKnown: true },
+  inventory: { water: 10, food: 3, cash: 500 },
+};
+
+describe("regler först: svar utan AI", () => {
+  it("analysens rubriker har korrekt svenska (inte 'Ert mat')", () => {
+    const titles = topGaps(family, 10).map((g) => g.title);
+    expect(titles).toContain("För lite mat");
+    expect(titles).toContain("För lite kontanter");
+    expect(titles.join(" ")).not.toMatch(/\bErt (mat|kontanter|medicin)\b|Räkna ert/);
+  });
+
+  it("inköpslistan räknar om bristen till konkreta saker", () => {
+    const list = shoppingList(family);
+    const water = list.find((i) => i.id === "vatten")!;
+    // 4 personer × 3 liter × 7 dygn = 84 liter, 10 finns: 74 liter = 8 dunkar à 10 liter.
+    expect(water.text).toContain("74 liter");
+    expect(water.text).toContain("8 dunkar");
+    expect(list.some((i) => i.id === "barn")).toBe(true);
+    expect(list.some((i) => i.id === "husdjur")).toBe(false);
+  });
+
+  it("utrustning som redan finns hamnar inte på listan", () => {
+    const s = { ...family, profile: { ...family.profile, resources: "Radio på vev, ficklampa" } };
+    const ids = shoppingList(s).map((i) => i.id);
+    expect(ids).not.toContain("radio");
+    expect(ids).not.toContain("ficklampa");
+  });
+
+  it("medicin kommer aldrig med utan samtycke", () => {
+    const s = { ...family, household: { ...family.household, prescriptionMedicine: true }, consent: { ...family.consent, sensitive: false } };
+    expect(shoppingList(s).some((i) => i.id === "medicin")).toBe(false);
+  });
+
+  it("genomgången utan data ger MCF:s grundråd, med data de tre viktigaste bristerna", () => {
+    expect(hasOwnData(defaultState)).toBe(false);
+    expect(briefing(defaultState).text).toContain("Vatten");
+    const b = briefing(family);
+    expect(b.text).toContain("er 4");
+    expect(b.text).toContain("Viktigast just nu");
+    expect(b.sources.length).toBeGreaterThan(0);
+  });
+
+  it("varje förslagsfråga har ett fast svar med källa", () => {
+    for (const q of suggestedQuestions(family)) {
+      const a = quickAnswer(q.id, family);
+      expect(a, q.id).not.toBeNull();
+      expect(a!.text.length).toBeGreaterThan(20);
+    }
+    expect(quickAnswer("hesa", family)!.text).toContain("Faran över");
+    expect(quickAnswer("hesa", family)!.sources[0].label).toContain("Hesa Fredrik");
+    expect(quickAnswer("okänd", family)).toBeNull();
+  });
+
+  it("regeltipsen visas direkt, är märkta som appens egna och kan bli uppgifter", () => {
+    const tips = ruleTips(family);
+    expect(tipsFor(tips, "beredskap", []).length).toBeGreaterThan(0);
+    expect(tipsFor(tips, "karta", []).map((t) => t.kind)).toEqual(["skydd", "ta-sig"]);
+    expect(tips.every((t) => t.origin === "rules")).toBe(true);
+    expect(questFromTip(tips[0]).origin).toBe("rules");
+    expect(tips.find((t) => t.kind === "ta-sig")!.text).toContain("hämtar barnen");
+  });
+});
+
+describe("andra rundan efter persona-testet (Lars och Fatima)", () => {
+  it("fria frågor om kända ämnen får appens svar direkt", () => {
+    expect(matchQuestion("Vad betyder signalen från Hesa Fredrik?")).toBe("hesa");
+    expect(matchQuestion("Vad ska vi handla?")).toBe("inkop");
+    expect(matchQuestion("Hur får jag pensionärerna i föreningen med?")).toBe("kvarter");
+    expect(matchQuestion("Hur får korna vatten?")).toBeNull();
+  });
+
+  it("inköpslistan använder det som står under utrustning (elverk, vedkamin, kor)", () => {
+    const farm = { ...family, household: { ...family.household, housingType: "villa" as const }, profile: { ...family.profile, resources: "Dieselelverk, vedkamin, 40 kor" } };
+    const ids = shoppingList(farm).map((i) => i.id);
+    expect(ids).toContain("bransle");
+    expect(ids).toContain("djur");
+    expect(ids).not.toContain("filtar");
+    expect(ids).not.toContain("stormkok");
+    expect(shoppingList(family).map((i) => i.id)).not.toContain("djur");
+  });
+
+  it("intervjun frågar inte om våningsplan i en villa", () => {
+    const villa = { ...defaultState, household: { ...defaultState.household, housingType: "villa" as const, housingKnown: true } };
+    expect(getQuestions(villa).filter((q) => isApplicable(q, villa)).map((q) => q.id)).not.toContain("vaning");
+    expect(getQuestions(family).filter((q) => isApplicable(q, family)).map((q) => q.id)).toContain("vaning");
+  });
+
+  it("den som behöver extra stöd får ingen uppgift, utan en daglig koll", () => {
+    const members = [
+      { id: "g", name: "Göran", ageGroup: "äldre" as const, places: [], skills: ["vatten-avlopp"], things: [], share: "ja" as const },
+      { id: "l", name: "Lina", ageGroup: "vuxen" as const, places: [], skills: ["forsta-hjalpen"], things: [], share: "ja" as const },
+    ];
+    const s = { ...defaultState, profile: { ...defaultState.profile, members } } as AppState;
+    const summary = summarizeVemKanVad(s);
+    const goranTasks = summary.schedule.filter((r) => !r.checkOn && (r.assignee === "Göran" || r.reserve === "Göran"));
+    expect(goranTasks).toEqual([]);
+    expect(summary.dailyCheck.needers).toContain("Göran");
+  });
+});
+
+describe("omtest Ahmed: fritext i intervjun går inte förlorad utan AI", () => {
+  it("läser vuxna, barn och bostad ur en mening", () => {
+    const r = readFreeTextAnswer(defaultState, "Jag och min fru, två barn 3 och 7 år. Lägenhet 4 våning i Angered.");
+    expect(r.state.household).toMatchObject({ adults: 2, children: 2, housingType: "lägenhet", housingKnown: true });
+    expect(r.state.profile.answered).toEqual(expect.arrayContaining(["vuxna", "barn", "bostad"]));
+    expect(r.understood).toHaveLength(3);
+  });
+
+  it("ensamboende och text som inte förstås", () => {
+    expect(readFreeTextAnswer(defaultState, "jag bor ensam i ett hus på landet").state.household.adults).toBe(1);
+    const none = readFreeTextAnswer(defaultState, "vet inte");
+    expect(none.understood).toEqual([]);
+    expect(none.state).toBe(defaultState);
+  });
+});
+
+describe("AI-svarens markdown", () => {
+  it("delar upp i stycken, listor och rubriker", () => {
+    const blocks = toBlocks("## Rubrik\nFörsta raden\nandra raden\n\n- a\n- **b**\n\n1. ett\n\n2. två");
+    expect(blocks.map((b) => b.kind)).toEqual(["h", "p", "ul", "ol"]);
+    expect(blocks[2]).toMatchObject({ items: ["a", "**b**"] });
+    expect(blocks[3]).toMatchObject({ items: ["ett", "två"] });
+  });
+});

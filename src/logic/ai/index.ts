@@ -5,7 +5,7 @@ import type { AiAdapter, AiMode } from "./types";
 import type { ModeDetails } from "./modes";
 
 export type { AiAdapter, AiAnswer, AiMode, AiRequest, AiSource } from "./types";
-export { chatSafely, errorText, NO_AI_TEXT, noAiAdapter } from "./chat";
+export { AI_SLOW_TEXT, chatSafely, errorText, NO_AI_TEXT, noAiAdapter } from "./chat";
 export { checkServerAi } from "./serverAdapter";
 export * from "./modes";
 

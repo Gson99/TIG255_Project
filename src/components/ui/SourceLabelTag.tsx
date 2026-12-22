@@ -1,10 +1,17 @@
 import AiTag from "./AiTag";
 import SourceTag from "./SourceTag";
 
-/** Source label for tips and summaries: MCF, Ready Together (a British source), AI-förslag or the group's own data. */
-export default function SourceLabelTag({ label }: { label: "MCF" | "Ready Together" | "AI-förslag" | "Din grupp" }) {
+/**
+ * Source label for tips and summaries: MCF, Ready Together (a British source), an own suggestion or the group's own data.
+ * "AI-förslag" from the app's own rules is shown as "Förslag från Nära", so that only real AI output carries the AI tag
+ * (persona test 2026-12-17). Pass fromAi when the text was written by the AI.
+ */
+export default function SourceLabelTag({ label, fromAi = false }: { label: "MCF" | "Ready Together" | "AI-förslag" | "Din grupp"; fromAi?: boolean }) {
   if (label === "MCF") return <SourceTag source="mcf" />;
-  if (label === "AI-förslag") return <AiTag label="AI-förslag" />;
+  if (label === "AI-förslag" && fromAi) return <AiTag label="AI-förslag" />;
+  if (label === "AI-förslag") {
+    return <span className="inline-block rounded-full border border-sand-300 bg-sand-100 px-2 py-0.5 text-xs font-medium">Förslag från Nära</span>;
+  }
   if (label === "Din grupp") {
     return <span className="inline-block rounded-full border border-sand-300 bg-sand-100 px-2 py-0.5 text-xs font-medium">Din grupp</span>;
   }
