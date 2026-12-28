@@ -1,12 +1,16 @@
 import { useId, useState } from "react";
-import { Check, Lightbulb, ListPlus, Loader2, MessageCircleQuestion } from "lucide-react";
+import { ArrowRight, Check, Lightbulb, ListPlus, Loader2, MessageCircleQuestion } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAiTips } from "../state/useAiTips";
 import { addQuestOnce } from "../logic/customQuests";
-import { answerTipQuestion, dismissTip, KIND_LABEL, questFromTip, restoreTips, ruleTips, tipsFor, type AiTip, type TipWhere } from "../logic/aiTips";
+import { answerTipQuestion, dismissTip, KIND_LABEL, questFromTip, restoreTips, ruleTips, tipAction, tipsFor, type AiTip, type TipWhere } from "../logic/aiTips";
+import { formatAmount, getActiveTarget, getBaseTarget } from "../logic/targets";
+import { useGoTo } from "../state/NavContext";
+import type { TargetId } from "../types";
 import { hasOwnData } from "../logic/quickAnswers";
 import AiTag from "./ui/AiTag";
 import SourceLabelTag from "./ui/SourceLabelTag";
+import { isSolo } from "../logic/solo";
 
 function QuestionForm({ tip }: { tip: AiTip }) {
   const { update } = useApp();
@@ -37,12 +41,64 @@ function QuestionForm({ tip }: { tip: AiTip }) {
   );
 }
 
+/** Fill in how much you have right in the tip (user feedback 2026-12-28). */
+function InventoryForm({ targetId }: { targetId: TargetId }) {
+  const { state, setInventory } = useApp();
+  const id = useId();
+  const [value, setValue] = useState("");
+  const [saved, setSaved] = useState<number | null>(null);
+  const base = getBaseTarget(state, targetId);
+  const target = getActiveTarget(state, targetId);
+  if (!base || !target) return null;
+  const have = state.inventory[targetId];
+  const n = Number(value.replace(",", "."));
+  const valid = value.trim() !== "" && Number.isFinite(n) && n >= 0;
+  return (
+    <form
+      className="mt-2 rounded-lg bg-sand-100 p-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!valid) return;
+        setInventory(targetId, n);
+        setSaved(n);
+        setValue("");
+      }}
+    >
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">
+        Hur mycket har ni nu? ({base.unit})
+      </label>
+      <div className="flex gap-2">
+        <input
+          id={id}
+          inputMode="decimal"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder={have === undefined ? "0" : String(have)}
+          className="min-h-11 w-28 rounded-lg border border-sand-300 bg-white px-3"
+        />
+        <button type="submit" disabled={!valid} className="btn-secondary disabled:opacity-60">
+          Spara
+        </button>
+      </div>
+      <p className="mt-1 text-xs text-ink-soft" role="status">
+        {saved !== null
+          ? `Sparat: ${formatAmount(saved, base.unit)} av ${formatAmount(target.value, base.unit)}.`
+          : have !== undefined
+            ? `Sparat: ni har ${formatAmount(have, base.unit)} av ${formatAmount(target.value, base.unit)}.`
+            : `Målet är ${formatAmount(target.value, base.unit)}. Sparas under Hushåll.`}
+      </p>
+    </form>
+  );
+}
+
 function TipCard({ tip }: { tip: AiTip }) {
   const { state, update } = useApp();
   const quest = questFromTip(tip);
   const added = state.customQuests.some((q) => q.id === quest.id);
   const isQuestion = tip.kind === "fraga";
   const fromAi = tip.origin !== "rules";
+  const action = tipAction(tip);
+  const goTo = useGoTo();
   return (
     <li className={`rounded-xl border p-3 ${isQuestion ? "border-sky-200 bg-sky-50/70" : "border-sand-200 bg-white"}`}>
       <div className="flex items-start justify-between gap-2">
@@ -58,6 +114,7 @@ function TipCard({ tip }: { tip: AiTip }) {
         </div>
       </div>
       <p className="mt-1 text-sm">{tip.text}</p>
+      {action?.kind === "inventory" && <InventoryForm targetId={action.targetId} />}
       {isQuestion ? (
         <>
           <QuestionForm tip={tip} />
@@ -76,6 +133,11 @@ function TipCard({ tip }: { tip: AiTip }) {
         )
       )}
       <div className="mt-2 flex flex-wrap gap-2">
+        {action?.kind === "go" && goTo && (
+          <button type="button" onClick={() => goTo("preparedness", action.sub)} className="btn-secondary">
+            {action.label} <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        )}
         {!isQuestion && (
           <button
             type="button"
@@ -124,7 +186,7 @@ export default function TipsBox({ where, compact = false }: Props) {
   return (
     <section aria-labelledby={`tips-${where}-h`} className={compact ? "" : "px-4 pb-8"}>
       <h2 id={`tips-${where}-h`} className="mb-2 flex items-center gap-2 text-xl font-semibold text-forest-800">
-        <Lightbulb size={20} aria-hidden="true" /> Tips för er
+        <Lightbulb size={20} aria-hidden="true" /> {isSolo(state) ? "Tips för dig" : "Tips för er"}
       </h2>
       {shown.length > 0 ? (
         <ul className="space-y-2">

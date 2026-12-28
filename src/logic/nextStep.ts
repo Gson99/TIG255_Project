@@ -5,6 +5,7 @@ import { planGapQuestId, planGaps } from "./plan";
 import { getRecommendedQuests } from "./recommend";
 import type { AiAdapter, AiSource } from "./ai/types";
 import type { AppState } from "../types";
+import { isSolo } from "./solo";
 
 export type NextStep = {
   kind: "gap" | "plan" | "quest";
@@ -34,7 +35,7 @@ export function suggestNextStep(state: AppState): NextStep | null {
     };
   }
   const names = state.profile.members.map((m) => m.name);
-  const planGap = planGaps(state.plan, names).find((g) => !state.completedQuestIds.includes(planGapQuestId(g.id)));
+  const planGap = planGaps(state.plan, names, { solo: isSolo(state) }).find((g) => !state.completedQuestIds.includes(planGapQuestId(g.id)));
   if (planGap) {
     return {
       kind: "plan",

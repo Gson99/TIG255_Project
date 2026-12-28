@@ -400,4 +400,15 @@ Sista körning 2026-12-15: `npm run typecheck` utan fel, `npm run build` klar, `
 - Testat: `npx vitest run` 395 gröna, typecheck utan fel, skriptade Ahmed, Sara och Fatima mot Gemini utan fel. Fatimas försvunna intervju orsakades av att koden ändrades under testet (Vite HMR).
 - Kvar: kunskaper (som första hjälpen) kan inte sparas av AI:n, platser blir inte kartpunkter, föreningsläge, svaret om Googles datahantering, och varför webbläsaren en gång bytte till Ollama direkt.
 
+**2026-12-28, punkt 2, 3 och 5 från persona-testet (Claude Code):**
+- Platser till kartan: `server/geocode.ts` (OpenStreetMap, cache, en fråga per sekund), `src/logic/placeLookup.ts`, `PlacesToLocate.tsx` på kartsidan. Användaren bekräftar varje punkt.
+- Ensamläge: `src/logic/solo.ts`. Texter med "du", inga delar om barn eller uppgiftsfördelning, och `bor_ensam` till AI:n (`server/prompt.ts`, `server/schemas.ts`).
+- Vem kan vad: `applyProfileChanges` sparar `kan` och `har` per person. Verktyget och intervju-skillen beskriver fälten.
+- Testat: 405 gröna, typecheck utan fel, och en körning i webbläsaren.
+
+**2026-12-28, tips som går att agera på (önskemål från gruppen, Claude Code):** tipsen på kartan och under Min beredskap hade bara "Gör till uppgift" och "Inte nu".
+- Tips om vatten, mat och kontanter har ett fält: man skriver in mängden direkt i tipset och får kvittot "Sparat: ni har 20 liter av 21 liter". AI:ns köptips får fältet om de handlar om vatten, mat eller kontanter.
+- Övriga tips har en knapp till rätt ställe: "Öppna planen", "Välj mötesplats i planen", "Lägg in var ni brukar vara" och "Fyll i under Hushåll" (`tipAction` i `aiTips.ts`, `NavContext.tsx`, `TipsBox.tsx`).
+- Testat: 408 gröna, typecheck utan fel, och en körning i webbläsaren där vattnet sparades och knapparna öppnade rätt underflik.
+
 **Fynd:** gratiskvoten hos Gemini (429) tar slut när flera personor kör efter varandra, eftersom den automatiska AI:n gör många anrop. Reservmodellen hos Gemini tar över, men kan själv vara överbelastad (503). Se [rapporten](docs/persona-test/2026-12-17-rapport.md#regressionstest-2026-12-22-gemini-och-lokal-reserv).

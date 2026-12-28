@@ -154,7 +154,15 @@ function mentions(text: string, name: string): boolean {
  * Finds gaps in the plan and suggests improvements (spec 4.3). Pure and rule-based.
  * memberNames = the group's members from the profile, used to see that everyone is part of the contact schedule.
  */
-export function planGaps(plan: GroupPlan, memberNames: string[] = []): PlanGap[] {
+export function planGaps(plan: GroupPlan, memberNames: string[] = [], options: { solo?: boolean } = {}): PlanGap[] {
+  const gaps = planGapsAll(plan, memberNames);
+  // Someone who lives alone has no tasks to divide (persona test 2026-12-22, Sara).
+  return options.solo ? gaps.filter((g) => !SOLO_SKIP.has(g.id)) : gaps;
+}
+
+const SOLO_SKIP = new Set(["responsible", "responsible-incomplete", "members-contact"]);
+
+function planGapsAll(plan: GroupPlan, memberNames: string[]): PlanGap[] {
   const gaps: PlanGap[] = [];
   const contacts = plan.contacts.filter((c) => c.who.trim() && c.contacts.trim());
 

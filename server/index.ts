@@ -11,6 +11,7 @@ import { chooseSkill, isSkillName, type SkillName } from "./skills";
 import { STRUCTURED_TASKS } from "./schemas";
 import { parseBbox, SHELTER_ERROR_TEXT } from "../src/logic/shelterGeo";
 import { createShelterService } from "./shelters";
+import { createGeocodeService } from "./geocode";
 import type { ToolContext } from "./tools";
 
 const envFile = path.join(ROOT_DIR, ".env");
@@ -90,6 +91,19 @@ app.get("/api/shelters", async (req: Request, res: Response) => {
     return res.json(await shelterService.get(check.bbox));
   } catch {
     return res.status(502).json({ ok: false, code: "mcf_unavailable", message: SHELTER_ERROR_TEXT });
+  }
+});
+
+const geocodeService = createGeocodeService();
+
+// Platsnamn till punkt på kartan (OpenStreetMap): /api/geocode?q=Angered. Bara platstexten skickas vidare.
+app.get("/api/geocode", async (req: Request, res: Response) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  if (!q || q.length > 200) return res.status(400).json({ ok: false, code: "bad_request", message: "Ange en plats, högst 200 tecken." });
+  try {
+    return res.json({ ok: true, hits: await geocodeService.search(q) });
+  } catch {
+    return res.status(502).json({ ok: false, code: "geocode_unavailable", message: "Kartsökningen svarar inte just nu. Välj platsen på kartan i stället." });
   }
 });
 

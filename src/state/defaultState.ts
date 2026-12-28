@@ -20,6 +20,9 @@ export const PLAN_TEMPLATE = [
   "Vem ringer vi?",
   "",
 ].join("\n");
+
+/** The template for households without children (persona test 2026-12-22: "Vem hämtar barnen?" with 0 children). */
+export const PLAN_TEMPLATE_NO_KIDS = ["Var samlas vi?", "", "", "Var finns krislådan och viktiga papper?", "", "", "Vem ringer vi?", ""].join("\n");
 /** Empty group plan: every field is optional. */
 export const emptyPlan: GroupPlan = {
   shelterAgreement: "",

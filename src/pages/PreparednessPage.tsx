@@ -20,6 +20,7 @@ import { customQuestToQuest } from "../logic/customQuests";
 import { TARGET_IDS } from "../logic/targets";
 import { hasOwnData } from "../logic/quickAnswers";
 import { useApp } from "../state/AppStateContext";
+import { isSolo } from "../logic/solo";
 
 export type SubTab = "oversikt" | "hushall" | "analys" | "uppdrag" | "plan";
 
@@ -199,9 +200,10 @@ function OverviewPanel({ onSelect, onOpenPrint }: { onSelect: (t: SubTab) => voi
 
 /** Who lives here, and the household's targets (water, food, cash ...). */
 function HouseholdPanel() {
+  const solo = isSolo(useApp().state);
   return (
     <>
-      <Section title="Vårt hushåll">
+      <Section title={solo ? "Mitt hushåll" : "Vårt hushåll"}>
         <HouseholdForm />
       </Section>
 

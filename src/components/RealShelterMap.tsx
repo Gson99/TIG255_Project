@@ -18,6 +18,9 @@ import { bboxAround, haversineMeters, MAX_BBOX_DEGREES, roundMeters, sourceText,
 import TipsBox from "./TipsBox";
 import { useApp } from "../state/AppStateContext";
 import { useGroupShelters } from "../state/useGroupShelters";
+import { isSolo } from "../logic/solo";
+import { unlocatedPlaces } from "../logic/placeLookup";
+import PlacesToLocate from "./PlacesToLocate";
 
 const SHELTER_COLOR = "#475f7a";
 const NEAREST_COLOR = "#1f3d5c";
@@ -305,9 +308,11 @@ export default function RealShelterMap() {
           </section>
         )}
 
-        {!hasPlaces && (
+        <PlacesToLocate />
+
+        {!hasPlaces && unlocatedPlaces(state).length === 0 && (
           <div className="space-y-2 rounded-xl border border-sand-200 bg-white p-3 text-sm">
-            <p className="font-medium">Se närmaste skyddsrum för er grupp</p>
+            <p className="font-medium">{isSolo(state) ? "Se närmaste skyddsrum för dig" : "Se närmaste skyddsrum för er grupp"}</p>
             <p>
               Gå till Min beredskap → Översikt → Redigera profil och gruppmedlemmar, och välj en vanlig plats (hem, jobb eller skola) på kartan för varje person. Då visas närmaste skyddsrum för
               var och en här. Punkterna sparas bara på den här enheten.

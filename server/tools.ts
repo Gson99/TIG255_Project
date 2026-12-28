@@ -71,7 +71,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
         type: "string",
         description:
           'JSON-objekt som text, bara med fält som ändras. Exakt dessa fältnamn: {"hushall":{"antal_vuxna":2,"antal_barn":0},' +
-          '"medlemmar":[{"namn":"Lars","alder":"58","vanliga_platser":[{"typ":"hem|jobb|skola|annat","beskrivning":"..."}]}],' +
+          '"medlemmar":[{"namn":"Lars","alder":"58","vanliga_platser":[{"typ":"hem|jobb|skola|annat","beskrivning":"..."}],"kan":["första hjälpen","körkort"],"har":["elverk","bil"]}],' +
           '"husdjur":["hund","3 katter"],"bostad":{"typ":"lägenhet|radhus|villa","vaning":"3 av 5","kallare":"ja|nej","egen_brunn":"ja|nej"},' +
           '"resurser":{"vatten":"20 liter","mat":"7 dagar","kontanter":"1000 kr","utrustning":"elverk, diesel för 2 dygn, vedkamin"},' +
           '"befintliga_planer":"..."}',

@@ -4,7 +4,7 @@ import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
 import { suggestPlanText } from "../logic/aiSuggest";
 import { AGREEMENT_SUGGESTION, MCF_SHELTER_LINE } from "../logic/plan";
-import { PLAN_TEMPLATE } from "../state/defaultState";
+import { isPlanTemplate, isSolo, planTemplateFor } from "../logic/solo";
 import type { GroupPlan } from "../types";
 import AiTag from "./ui/AiTag";
 import SourceTag from "./ui/SourceTag";
@@ -63,6 +63,9 @@ export default function PlanEditor() {
   const plan = state.plan;
   const patch = (p: Partial<GroupPlan>) => update((s) => ({ ...s, plan: { ...s.plan, ...p } }));
   const memberNames = state.profile.members.map((m) => m.name.trim()).filter(Boolean);
+  const solo = isSolo(state);
+  const template = planTemplateFor(state);
+  const notes = isPlanTemplate(state.householdPlan) ? template : state.householdPlan;
 
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -100,7 +103,7 @@ export default function PlanEditor() {
             </span>
           </p>
           <TextArea
-            label="Gruppens egen överenskommelse (valfri)"
+            label={solo ? "Din egen överenskommelse (valfri)" : "Gruppens egen överenskommelse (valfri)"}
             value={plan.shelterAgreement}
             onChange={(v) => patch({ shelterAgreement: v })}
           />
@@ -126,7 +129,7 @@ export default function PlanEditor() {
           <p className="text-xs text-ink-soft">Mobilnät och internet kan sluta fungera i en kris (MCF). Knappen Jag är okej finns under Gemenskap.</p>
         </Block>
 
-        <Block title="Vem hör av sig till vem, och när?">
+        <Block title={solo ? "Vem hör du av dig till, och när?" : "Vem hör av sig till vem, och när?"}>
           {plan.contacts.length === 0 && <p className="text-sm text-ink-soft">Inga rader än. Skriv till exempel: Anna hör av sig till morfar, varje kväll kl. 18.</p>}
           <ul className="space-y-3">
             {plan.contacts.map((c, i) => (
@@ -165,7 +168,7 @@ export default function PlanEditor() {
           </button>
         </Block>
 
-        <Block title="Mötesplats efteråt">
+        <Block title={solo ? "Var möter du dina närmaste efteråt?" : "Mötesplats efteråt"}>
           <p className="text-sm text-ink-soft">Mötesplatsen gäller efteråt, inte under flyglarmet. Då går var och en till närmaste skydd där hen är.</p>
           <PlanPlaceField label="Mötesplats" value={plan.meetingPlace} onChange={(p) => patch({ meetingPlace: p })} />
           <PlanPlaceField label="Reservmötesplats" value={plan.backupPlace} onChange={(p) => patch({ backupPlace: p })} />
@@ -176,6 +179,7 @@ export default function PlanEditor() {
           />
         </Block>
 
+        {!solo && (
         <Block title="Vem gör vad?">
           <ul className="space-y-3">
             {plan.responsibilities.map((r, i) => (
@@ -207,6 +211,7 @@ export default function PlanEditor() {
             <Plus size={16} aria-hidden="true" /> Lägg till rad
           </button>
         </Block>
+        )}
 
         <Block title="Var finns viktiga papper?">
           <TextArea label="Så att alla i gruppen hittar dem (MCF, Utrymning)" value={plan.papersLocation} onChange={(v) => patch({ papersLocation: v })} />
@@ -226,7 +231,7 @@ export default function PlanEditor() {
           </label>
           <textarea
             id={notesId}
-            value={state.householdPlan}
+            value={notes}
             onChange={(e) => setPlan(e.target.value)}
             rows={10}
             className="w-full rounded-xl border border-sand-300 bg-paper p-3 text-base leading-relaxed"
@@ -235,7 +240,7 @@ export default function PlanEditor() {
             <button
               type="button"
               onClick={askAi}
-              disabled={pending || state.householdPlan === PLAN_TEMPLATE}
+              disabled={pending || isPlanTemplate(state.householdPlan)}
               className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 text-sm font-medium text-sky-900 disabled:opacity-60"
             >
               {pending ? <Loader2 size={16} className="animate-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
@@ -269,11 +274,11 @@ export default function PlanEditor() {
               />
             </SuggestionCard>
           )}
-          {state.householdPlan !== PLAN_TEMPLATE && (
+          {!isPlanTemplate(state.householdPlan) && (
             <button
               type="button"
               onClick={() => {
-                if (confirm("Vill du börja om med den tomma mallen?")) setPlan(PLAN_TEMPLATE);
+                if (confirm("Vill du börja om med den tomma mallen?")) setPlan(template);
               }}
               className="min-h-11 text-sm font-medium text-forest-700 underline-offset-2 hover:underline"
             >

@@ -1,10 +1,11 @@
 // Proactive tips from the AI (task "tips"). The AI gives tips without being asked and asks about information
 // that is missing (kategori "fraga"). Nothing is changed until the user acts: a tip can become a task, and an
 // answer to a question is saved in the profile. Pure code except the cache in localStorage.
-import type { AppState, Category, CustomQuest } from "../types";
+import type { AppState, Category, CustomQuest, TargetId } from "../types";
 import type { AiSource } from "./ai/types";
 import { topGaps } from "./analysis";
 import { planGaps } from "./plan";
+import { isSolo } from "./solo";
 
 export type TipKind = "skydd" | "ta-sig" | "kop" | "plan" | "fraga";
 export type TipWhere = "karta" | "beredskap";
@@ -22,7 +23,45 @@ export type AiTip = {
   saveTo: "resurser" | "planer" | null;
   /** "rules" = the app's own tip from MCF figures (shown at once, no AI). Missing = from the AI. */
   origin?: "ai" | "rules";
+  /** The supply the tip is about, so the amount can be filled in right in the tip. */
+  targetId?: TargetId;
 };
+
+/** Where the user acts on a tip: fill in the amount in the tip, or go to the right place in the app. */
+export type TipAction =
+  | { kind: "inventory"; targetId: TargetId }
+  | { kind: "go"; label: string; sub: "oversikt" | "hushall" | "plan" }
+  | null;
+
+/** The supply an AI tip is about, read from its words. */
+function guessTarget(text: string): TargetId | null {
+  const t = text.toLowerCase();
+  if (/vatten|dricks/.test(t)) return "water";
+  if (/kontant|sedlar/.test(t)) return "cash";
+  if (/\bmat\b|livsmedel|konserv|matförråd/.test(t)) return "food";
+  return null;
+}
+
+/**
+ * A button or a field for every tip, so the user can act at once (user feedback 2026-12-28:
+ * "there should be a button to where you fill it in, or you should be able to fill it in right there").
+ */
+export function tipAction(tip: AiTip): TipAction {
+  switch (tip.kind) {
+    case "fraga":
+      return null; // answered in the tip already
+    case "kop": {
+      const target = tip.targetId ?? guessTarget(`${tip.title} ${tip.text}`);
+      return target ? { kind: "inventory", targetId: target } : { kind: "go", label: "Fyll i under Hushåll", sub: "hushall" };
+    }
+    case "plan":
+      return { kind: "go", label: "Öppna planen", sub: "plan" };
+    case "ta-sig":
+      return { kind: "go", label: "Välj mötesplats i planen", sub: "plan" };
+    case "skydd":
+      return tip.id === "regel-skydd" ? { kind: "go", label: "Lägg in var ni brukar vara", sub: "oversikt" } : null;
+  }
+}
 
 export type AiTipsResult = { tips: AiTip[]; sources: AiSource[]; at: string };
 
@@ -110,9 +149,19 @@ export function questFromTip(tip: AiTip): CustomQuest {
 export function ruleTips(state: AppState): AiTip[] {
   const rule = (t: Omit<AiTip, "saveTo" | "origin">): AiTip => ({ ...t, saveTo: null, origin: "rules" });
   const tips: AiTip[] = topGaps(state, 2).map((g) =>
-    rule({ id: `regel-${g.id}`, kind: "kop", title: g.title, text: g.action, why: [g.description, ...g.calculation].join(" "), source: "MCF", section: g.sourceSection }),
+    rule({
+      id: `regel-${g.id}`,
+      kind: "kop",
+      title: g.title,
+      // The amount is filled in right in the tip, so it does not send the user to Hushåll.
+      text: g.status === "okänt" && g.targetId ? "Räkna hur mycket ni har och skriv in det här." : g.action,
+      why: [g.description, ...g.calculation].join(" "),
+      source: "MCF",
+      section: g.sourceSection,
+      ...(g.targetId ? { targetId: g.targetId } : {}),
+    }),
   );
-  const planGap = planGaps(state.plan, state.profile.members.map((m) => m.name))[0];
+  const planGap = planGaps(state.plan, state.profile.members.map((m) => m.name), { solo: isSolo(state) })[0];
   if (planGap) {
     tips.push(
       rule({
@@ -154,7 +203,9 @@ export function ruleTips(state: AppState): AiTip[] {
       text:
         state.household.children > 0
           ? "Vid flyglarm går alla till närmaste skydd där de är. Barnen stannar med skolan eller förskolan. Bestäm i förväg var ni möts när faran är över, och vem som hämtar barnen."
-          : "Vid flyglarm går alla till närmaste skydd där de är, i stället för att leta efter varandra. Bestäm i förväg var ni möts när faran är över.",
+          : isSolo(state)
+            ? "Vid flyglarm går du till närmaste skydd där du är. Bestäm i förväg med dina närmaste hur ni hör av er och var ni möts när faran är över."
+            : "Vid flyglarm går alla till närmaste skydd där de är, i stället för att leta efter varandra. Bestäm i förväg var ni möts när faran är över.",
       why: "MCF: vid flyglarm ska du omedelbart gå till närmaste skyddsrum eller annat skyddat utrymme.",
       source: "MCF",
       section: "Skyddsrum",

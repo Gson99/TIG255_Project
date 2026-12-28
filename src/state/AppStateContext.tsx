@@ -28,7 +28,7 @@ function newId(): string {
 
 type AppContextValue = { state: AppState } & AppActions;
 
-const AppContext = createContext<AppContextValue | null>(null);
+export const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState>(loadState);

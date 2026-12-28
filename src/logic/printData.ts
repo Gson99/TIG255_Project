@@ -3,7 +3,7 @@
 import { analyzeGroupShelters, groupPlaces, placeTitle } from "./groupShelters";
 import { getLatestShelterSnapshot } from "./shelterClient";
 import { roundMeters, sourceText } from "./shelterGeo";
-import { PLAN_TEMPLATE } from "../state/defaultState";
+import { isPlanTemplate } from "./solo";
 import type { AppState } from "../types";
 import { MCF_SHELTER_LINE } from "./plan";
 
@@ -96,7 +96,7 @@ export function buildPrintData(state: AppState): PrintData {
     ...printShelters(state),
     planLines,
     undecided,
-    notes: state.householdPlan.trim() === PLAN_TEMPLATE.trim() ? "" : state.householdPlan.trim(),
+    notes: isPlanTemplate(state.householdPlan) ? "" : state.householdPlan.trim(),
     meetingPlace: plan.meetingPlace?.name ?? "",
     backupPlace: plan.backupPlace?.name ?? "",
     reasonForPaper: "Mobilnät och internet kan sluta fungera i en kris (MCF). Förvara listan där alla i gruppen hittar den.",

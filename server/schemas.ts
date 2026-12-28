@@ -43,6 +43,7 @@ export const profilSchema = obj({
   resurser: obj({ mat: text(), vatten: text(), utrustning: text(), kontanter: text(), medicin: text("Bara om samtycke_kanslig_information är true. Annars tom.") }),
   befintliga_planer: text(),
   saknas: list(text("Uppgift som användaren inte har angett.")),
+  bor_ensam: { type: "boolean" },
 });
 
 export const analysSchema = obj({

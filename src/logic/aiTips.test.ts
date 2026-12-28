@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultState } from "../state/defaultState";
-import { answerTipQuestion, dismissTip, parseAiTips, questFromTip, restoreTips, tipsFor } from "./aiTips";
+import { answerTipQuestion, dismissTip, parseAiTips, questFromTip, restoreTips, ruleTips, tipAction, tipsFor } from "./aiTips";
 
 const answer = {
   tips: [
@@ -45,5 +45,25 @@ describe("AI-tips", () => {
     const dismissed = dismissTip(defaultState, skydd.id);
     expect(dismissTip(dismissed, skydd.id)).toBe(dismissed);
     expect(restoreTips(dismissed).dismissedTips).toEqual([]);
+  });
+});
+
+describe("tipAction (user feedback 2026-12-28: act right in the tip)", () => {
+  const base = { id: "x", title: "", text: "", why: "", source: "MCF" as const, section: "", saveTo: null };
+  it("lets you fill in a supply in the tip", () => {
+    expect(tipAction({ ...base, kind: "kop", targetId: "water" })).toEqual({ kind: "inventory", targetId: "water" });
+    expect(tipAction({ ...base, kind: "kop", title: "Skaffa kontanter" })).toEqual({ kind: "inventory", targetId: "cash" });
+    expect(tipAction({ ...base, kind: "kop", title: "Köp en vevradio" })).toMatchObject({ kind: "go", sub: "hushall" });
+  });
+  it("sends plan and meeting tips to the plan, and missing places to the profile", () => {
+    expect(tipAction({ ...base, kind: "plan" })).toMatchObject({ kind: "go", sub: "plan" });
+    expect(tipAction({ ...base, kind: "ta-sig" })).toMatchObject({ kind: "go", sub: "plan" });
+    expect(tipAction({ ...base, kind: "skydd", id: "regel-skydd" })).toMatchObject({ kind: "go", sub: "oversikt" });
+    expect(tipAction({ ...base, kind: "fraga" })).toBeNull();
+  });
+  it("gives the app's own supply tips a target", () => {
+    const tips = ruleTips(defaultState).filter((t) => t.kind === "kop");
+    expect(tips.length).toBeGreaterThan(0);
+    expect(tips.every((t) => t.targetId)).toBe(true);
   });
 });

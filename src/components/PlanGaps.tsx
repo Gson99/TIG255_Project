@@ -8,6 +8,7 @@ import { runAiPlanReview, type PlanReviewResult } from "../logic/exerciseRunner"
 import AiTag from "./ui/AiTag";
 import SourceTag from "./ui/SourceTag";
 import SuggestionCard from "./SuggestionCard";
+import { isSolo } from "../logic/solo";
 
 function GapSourceTag({ source }: { source: PlanGap["source"] }) {
   if (source === "MCF") return <SourceTag source="mcf" />;
@@ -74,7 +75,7 @@ export default function PlanGaps() {
   const { state, update } = useApp();
   const ai = useAi();
   const names = state.profile.members.map((m) => m.name);
-  const gaps = planGaps(state.plan, names);
+  const gaps = planGaps(state.plan, names, { solo: isSolo(state) });
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<PlanReviewResult | null>(null);
   const [applied, setApplied] = useState(false);

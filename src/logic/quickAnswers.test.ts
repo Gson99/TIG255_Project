@@ -180,3 +180,22 @@ describe("persona test Ahmed 2026-12-22", () => {
     expect(readFreeTextAnswer(defaultState, "vi har mat för en vecka").understood).toContain("mat för 7 dagar");
   });
 });
+
+describe("persona test Fatima 2026-12-22: Vem kan vad from the AI", () => {
+  it("saves what a member can and has, mapped to the app's choices", () => {
+    const r = applyProfileChanges(defaultState, { medlemmar: [{ namn: "Johan", alder: "50", kan: ["första hjälpen"], har: "filtar och generator" }] });
+    const johan = r.state.profile.members.find((m) => m.name === "Johan")!;
+    expect(johan.skills).toEqual(["forsta-hjalpen"]);
+    expect(johan.things).toEqual(["filtar", "elverk"]);
+    expect(johan.share).toBeUndefined();
+    expect(r.applied).toContain("Johan kan: Första hjälpen");
+    expect(r.applied).toContain("Johan har: filtar, Elverk");
+  });
+
+  it("adds to an existing member without repeating skills", () => {
+    const first = applyProfileChanges(defaultState, { medlemmar: [{ namn: "Johan", kan: "körkort" }] }).state;
+    const r = applyProfileChanges(first, { medlemmar: [{ namn: "Johan", kan: ["körkort", "sjuksköterska"] }] });
+    expect(r.state.profile.members.find((m) => m.name === "Johan")!.skills).toEqual(["korkort", "forsta-hjalpen"]);
+    expect(r.applied).toEqual(["Johan kan: Första hjälpen"]);
+  });
+});

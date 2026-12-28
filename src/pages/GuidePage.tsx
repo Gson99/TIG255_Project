@@ -8,6 +8,7 @@ import type { ChatMessage } from "../types";
 import AiTag from "../components/ui/AiTag";
 import LabelledText from "../components/ui/LabelledText";
 import ProposalCard from "../components/ProposalCard";
+import { isSolo } from "../logic/solo";
 
 const MODE_OPTION_LABELS: Record<AiMode, string> = {
   none: "Ingen AI",
@@ -174,7 +175,7 @@ export default function GuidePage() {
         origin: answer.origin,
         text: answer.text,
         sources: answer.sources,
-        note: quick && answer.origin === "ai" ? "Tillägg för er grupp" : answer.note,
+        note: quick && answer.origin === "ai" ? (isSolo(state) ? "Tillägg för dig" : "Tillägg för er grupp") : answer.note,
         refusal: answer.refusal,
         proposals: answer.proposals.map((proposal) => ({ proposal, status: "pending" as const })),
       });

@@ -32,7 +32,7 @@ describe("smoke", () => {
     expect(html(null, "plan")).toContain("Öva en kris");
   });
   it("renderar gammalt v1-läge", () => {
-    expect(html({ ...defaultState, version: 1, profile: undefined, consent: undefined, customQuests: undefined }, "hushall")).toContain("Vårt hushåll");
+    expect(html({ ...defaultState, version: 1, profile: undefined, consent: undefined, customQuests: undefined }, "hushall")).toMatch(/Vårt hushåll|Mitt hushåll/);
   });
   it("renderar efter intervju med uppgifter", () => {
     const saved = {

@@ -1,7 +1,7 @@
 // What the frontend sends to the backend as context (spec 9: only what is needed).
 // The shape matches the backend tools hamta_profil, hamta_karta, hamta_plan (server/tools.ts).
 import { quests } from "../../data/quests";
-import { PLAN_TEMPLATE } from "../../state/defaultState";
+import { isPlanTemplate } from "../solo";
 import type { AppState } from "../../types";
 import { planIsEmpty, toAiPlan } from "../plan";
 import { toAiProfile } from "../profile";
@@ -29,7 +29,7 @@ export function buildServerContext(
   opts: { sheltersTimedOut?: boolean } = {},
 ): ServerContext {
   const key = skill ?? "";
-  const planText = state.householdPlan.trim() === PLAN_TEMPLATE.trim() ? null : state.householdPlan;
+  const planText = isPlanTemplate(state.householdPlan) ? null : state.householdPlan;
   const hasPlan = !planIsEmpty(state.plan) || planText !== null;
   // Real shelter data (MCF) for the members' places, if they have points on the map and the shelters are fetched.
   const realShelters = getLatestShelterSnapshot(state);

@@ -1,7 +1,8 @@
 // Profile helpers: consent (spec 9), the profile sent to the AI, and applying AI proposals.
 // Everything here is pure (AppState in, AppState out) so it can be tested without a browser.
 import type { AgeGroup, AppState, GroupMember, HousingType, MemberPlace, PlaceKind, TargetId } from "../types";
-import { skillLabel, thingLabel } from "./vemKanVad";
+import { competencies } from "../data/community";
+import { THING_OPTIONS, skillLabel, thingLabel } from "./vemKanVad";
 
 export function newId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -125,6 +126,8 @@ export function toAiProfile(state: AppState): Record<string, unknown> {
     resurser,
     befintliga_planer: p.existingPlans,
     saknas: skippedLabels(p.skipped),
+    // Lives alone: the AI writes "du" and gives no advice about children or dividing tasks (persona test 2026-12-22).
+    bor_ensam: h.adults === 1 && h.children === 0 && p.members.length <= 1,
   };
 }
 
@@ -193,6 +196,18 @@ function memberKey(name: string): string {
   return name.replace(/\([^)]*\)/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
 }
 
+/** What changed for a member, e.g. "Johan kan: Första hjälpen". */
+function memberLines(before: GroupMember, after: GroupMember): string[] {
+  const lines: string[] = [];
+  const newSkills = (after.skills ?? []).filter((s) => !(before.skills ?? []).includes(s));
+  const newThings = (after.things ?? []).filter((s) => !(before.things ?? []).includes(s));
+  if (newSkills.length) lines.push(`${after.name} kan: ${newSkills.map(skillLabel).join(", ")}`);
+  if (newThings.length) lines.push(`${after.name} har: ${newThings.map(thingLabel).join(", ")}`);
+  const rest = { ...after, skills: before.skills, things: before.things };
+  if (JSON.stringify(rest) !== JSON.stringify(before)) lines.unshift(`Uppdaterade ${after.name}`);
+  return lines;
+}
+
 function nonEmpty(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
@@ -205,6 +220,47 @@ function parsePlaces(value: unknown): MemberPlace[] {
     const description = nonEmpty(p.beskrivning);
     return description ? [{ kind, description }] : [];
   });
+}
+
+/** A list from an array of strings or from text such as "första hjälpen, el". */
+function textList(value: unknown): string[] {
+  const items = Array.isArray(value) ? value : typeof value === "string" ? value.split(/,|\boch\b/) : [];
+  return items.flatMap((v) => (typeof v === "string" && v.trim() ? [v.trim()] : []));
+}
+
+/** Other words for the app's fixed choices, so "sjukvård" becomes Första hjälpen and "generator" Elverk. */
+const SKILL_WORDS: [RegExp, string][] = [
+  [/första hjälpen|hjärt-?lung|sjukvård|sjuksköterska|undersköterska|läkare/i, "forsta-hjalpen"],
+  [/körkort/i, "korkort"],
+  [/elektriker|\bel\b/i, "el"],
+  [/rörmokare|vatten och avlopp/i, "vatten-avlopp"],
+  [/teckenspråk/i, "teckensprak"],
+  [/brand/i, "brandskydd"],
+  [/laga mat|matlagning|kock/i, "matlagning"],
+];
+const THING_WORDS: [RegExp, string][] = [
+  [/elverk|generator/i, "elverk"],
+  [/verktyg/i, "verktyg"],
+  [/förråd|förvaring/i, "forvaring"],
+  [/\bbil\b/i, "bil"],
+  [/radio/i, "radio"],
+];
+
+/** The app's id for a fixed choice, or the text itself when there is no such choice. */
+function choiceId(text: string, options: { id: string; label: string }[], words: [RegExp, string][]): string {
+  const t = text.trim().toLowerCase();
+  const exact = options.find((o) => o.id === t || o.label.toLowerCase() === t);
+  if (exact) return exact.id;
+  return words.find(([re]) => re.test(t))?.[1] ?? text.trim();
+}
+
+const SKILL_OPTIONS = competencies.map((c) => ({ id: c.id, label: c.name }));
+
+/** Adds new items to a list without repeating the ones already there. */
+function addTo(list: string[] | undefined, items: string[]): string[] | null {
+  const old = list ?? [];
+  const fresh = items.filter((i, n) => !old.includes(i) && items.indexOf(i) === n);
+  return fresh.length > 0 ? [...old, ...fresh] : null;
 }
 
 const INVENTORY_KEYS: [string, TargetId, string][] = [
@@ -290,16 +346,22 @@ export function applyProfileChanges(state: AppState, andringar: unknown): ApplyR
         }
       }
       if (nonEmpty(raw.medicin) && !consent) sensitiveDropped = true;
+      // "Vem kan vad?" and "Vem har vad?" (persona test 2026-12-22: "Johan kan första hjälpen" was not saved).
+      // Sharing stays as the person chose it: the profile shows "Vill dela?" until they decide (spec 4.6).
+      const skills = addTo(updated.skills, textList(raw.kan).map((s) => choiceId(s, SKILL_OPTIONS, SKILL_WORDS)));
+      if (skills) updated.skills = skills;
+      const things = addTo(updated.things, textList(raw.har).map((s) => choiceId(s, THING_OPTIONS, THING_WORDS)));
+      if (things) updated.things = things;
       if (index >= 0) {
         if (JSON.stringify(updated) !== JSON.stringify(base)) {
           members[index] = updated;
           membersChanged = true;
-          applied.push(`Uppdaterade ${name}`);
+          applied.push(...memberLines(base, updated));
         }
       } else {
         members.push(updated);
         membersChanged = true;
-        applied.push(`La till ${name} i gruppen`);
+        applied.push(`La till ${name} i gruppen`, ...memberLines({ ...updated, skills: [], things: [] }, updated).filter((l) => !l.startsWith("Uppdaterade")));
       }
     }
     if (membersChanged) {
