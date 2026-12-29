@@ -9,13 +9,19 @@ describe("utseende", () => {
   it("trasiga eller okända sparade värden blir standard", () => {
     expect(parseAppearance(null)).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearance({ theme: "lila", accent: 3, textSize: "jätte", highContrast: "ja" })).toEqual(DEFAULT_APPEARANCE);
-    expect(parseAppearance({ theme: "morkt", accent: "hav", textSize: "stor", highContrast: true, reduceMotion: true })).toEqual({
+    expect(parseAppearance({ theme: "morkt", accent: "hav", textSize: "stor", highContrast: true, reduceMotion: true, showHouse: false })).toEqual({
       theme: "morkt",
       accent: "hav",
       textSize: "stor",
       highContrast: true,
       reduceMotion: true,
+      showHouse: false,
     });
+  });
+
+  it("hemmet visas som standard, även med gamla sparade inställningar", () => {
+    expect(parseAppearance({ theme: "morkt" }).showHouse).toBe(true);
+    expect(parseAppearance({ showHouse: false }).showHouse).toBe(false);
   });
 
   it("mörkt läge: valt, eller som enheten", () => {
@@ -39,7 +45,7 @@ describe("utseende", () => {
     const saved = { ...DEFAULT_APPEARANCE, theme: "morkt", accent: "terrakotta" };
     vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(saved), setItem: () => {}, removeItem: () => {}, length: 0, key: () => null });
     const out = renderToString(h(AppearanceProvider, null, h(AppearancePage)));
-    for (const text of ["Ljust", "Mörkt", "Som enheten", "Skog", "Hav", "Ljung", "Terrakotta", "Textstorlek", "Hög kontrast", "Minska rörelser", "Återställ utseendet"]) {
+    for (const text of ["Ljust", "Mörkt", "Som enheten", "Skog", "Hav", "Ljung", "Terrakotta", "Textstorlek", "Hög kontrast", "Minska rörelser", "Visa hemmet på Översikt", "Återställ utseendet"]) {
       expect(out).toContain(text);
     }
     expect(out).toMatch(/aria-checked="true"[^>]*>.*?Mörkt/);

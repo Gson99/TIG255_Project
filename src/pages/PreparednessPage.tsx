@@ -14,12 +14,14 @@ import ExerciseSection from "../components/ExerciseSection";
 import HomeAnalysisSection from "../components/HomeAnalysisSection";
 import ProgressRing from "../components/ui/ProgressRing";
 import ProgressBar from "../components/ui/ProgressBar";
+import HouseSection from "../components/HouseSection";
 import { CATEGORIES, individualQuests } from "../data/quests";
 import { getCompletedIndividualCount, getHouseholdProgress } from "../logic/progress";
 import { customQuestToQuest } from "../logic/customQuests";
 import { TARGET_IDS } from "../logic/targets";
 import { hasOwnData } from "../logic/quickAnswers";
 import { useApp } from "../state/AppStateContext";
+import { useShowHouse } from "../state/AppearanceContext";
 import { isSolo } from "../logic/solo";
 
 export type SubTab = "oversikt" | "hushall" | "analys" | "uppdrag" | "plan";
@@ -121,11 +123,21 @@ export default function PreparednessPage({ onOpenPrint, initialTab }: Props) {
   );
 }
 
-/** Progress, AI tips, profile, what matters most, and shortcuts to the other sub-tabs. */
+/** Progress, the drawn home, AI tips, profile, what matters most, and shortcuts to the other sub-tabs. */
 function OverviewPanel({ onSelect, onOpenPrint }: { onSelect: (t: SubTab) => void; onOpenPrint: () => void }) {
   const { state, resetDemo, deleteAllData } = useApp();
   const progress = getHouseholdProgress(state);
   const doneCount = getCompletedIndividualCount(state);
+  const showHouse = useShowHouse();
+  // Decided once, when the panel opens. Otherwise the layout would jump when the first interview answer is saved.
+  const [houseFirst, setHouseFirst] = useState(() => hasOwnData(state));
+  // "Börja om från början" gives a new house: power on, rows closed.
+  const [houseRun, setHouseRun] = useState(0);
+  const house = showHouse && (
+    <Section id="hem" title={isSolo(state) ? "Mitt hem" : "Vårt hem"}>
+      <HouseSection key={houseRun} />
+    </Section>
+  );
 
   return (
     <>
@@ -139,9 +151,13 @@ function OverviewPanel({ onSelect, onOpenPrint }: { onSelect: (t: SubTab) => voi
         </div>
       </div>
 
+      {houseFirst && house}
+
       <Section title={hasOwnData(state) ? "Vår profil" : "Kom igång"}>
         <ProfileSection />
       </Section>
+
+      {!houseFirst && house}
 
       {hasOwnData(state) && (
         <Section id="viktigast" title="Viktigast just nu">
@@ -172,7 +188,10 @@ function OverviewPanel({ onSelect, onOpenPrint }: { onSelect: (t: SubTab) => voi
         <button
           type="button"
           onClick={() => {
-            if (confirm("Börja om från början? Det du har fyllt i försvinner.")) resetDemo();
+            if (!confirm("Börja om från början? Det du har fyllt i försvinner.")) return;
+            resetDemo();
+            setHouseFirst(false);
+            setHouseRun((n) => n + 1);
           }}
           className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-sand-300 bg-white font-medium text-ink"
         >

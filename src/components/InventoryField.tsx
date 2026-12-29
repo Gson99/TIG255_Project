@@ -1,10 +1,11 @@
 import { useApp } from "../state/AppStateContext";
 import { getActiveTarget, getBaseTarget, formatAmount } from "../logic/targets";
+import { isSolo } from "../logic/solo";
 import type { TargetId } from "../types";
 import NumberField from "./ui/NumberField";
 import ProgressBar from "./ui/ProgressBar";
 
-/** "Hur mycket har ni?" + a small bar against the active target. */
+/** "Hur mycket har ni?" ("du" when living alone) + a small bar against the active target. */
 export default function InventoryField({ targetId }: { targetId: TargetId }) {
   const { state, setInventory } = useApp();
   const base = getBaseTarget(state, targetId);
@@ -12,11 +13,12 @@ export default function InventoryField({ targetId }: { targetId: TargetId }) {
   if (!base || !target) return null;
 
   const have = state.inventory[targetId];
+  const solo = isSolo(state);
 
   return (
     <div className="space-y-2">
       <NumberField
-        label="Hur mycket har ni?"
+        label={solo ? "Hur mycket har du?" : "Hur mycket har ni?"}
         value={have}
         unit={base.unit}
         placeholder="0"
@@ -24,7 +26,9 @@ export default function InventoryField({ targetId }: { targetId: TargetId }) {
       />
       <ProgressBar value={target.value > 0 ? (have ?? 0) / target.value : 0} label="Förråd jämfört med mål" size="sm" />
       <p className="text-sm text-ink-soft">
-        Ni har {(have ?? 0).toLocaleString("sv-SE")} av {formatAmount(target.value, base.unit)}
+        {have === undefined
+          ? "Ej ifyllt än"
+          : `${solo ? "Du" : "Ni"} har ${have.toLocaleString("sv-SE")} av ${formatAmount(target.value, base.unit)}`}
       </p>
     </div>
   );

@@ -124,6 +124,12 @@ export default function AppearancePage() {
             checked={a.reduceMotion}
             onChange={(v) => setAppearance({ reduceMotion: v })}
           />
+          <Toggle
+            label="Visa hemmet på Översikt"
+            hint="Teckningen som visar hur länge vatten och mat räcker."
+            checked={a.showHouse}
+            onChange={(v) => setAppearance({ showHouse: v })}
+          />
         </div>
       </Section>
 

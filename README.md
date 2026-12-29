@@ -11,14 +11,20 @@ Fokus är FÖRE kris. Krisläget från tidigare versioner finns kvar.
 
 | Sida | Vad man gör där |
 |---|---|
-| Min beredskap | Fem underflikar. **Översikt:** framsteg, intervjun (startar av sig själv första gången), viktigast just nu och tips. **Hushåll:** hushållet och målen. **Analys:** hemberedskapsanalys mot MCF:s checklistor (AI:n granskar automatiskt), inköpslista med kryssrutor och bostadsanalys med valfria bilder. **Uppdrag:** uppgifter och uppdrag (quests). **Plan och övning:** gruppplanen och krisövningen. |
+| Min beredskap | Fem underflikar. **Översikt:** framsteg, huset (se nedan), intervjun (startar av sig själv första gången), viktigast just nu och tips. **Hushåll:** hushållet och målen. **Analys:** hemberedskapsanalys mot MCF:s checklistor (AI:n granskar automatiskt), inköpslista med kryssrutor och bostadsanalys med valfria bilder. **Uppdrag:** uppgifter och uppdrag (quests). **Plan och övning:** gruppplanen och krisövningen. |
 | Karta | Riktiga skyddsrum från MCF för den del av kartan som syns (zooma in om området är för stort), knappen "Visa min position", och närmaste skyddsrum för gruppens platser. |
 | Gemenskap | Vem kan vad i gruppen, vad du själv kan bidra med och hjälp i närområdet, med hänvisning till MCF:s grannsamarbete. Appen har ingen koppling till riktiga grannar: det du markerar sparas bara på enheten. |
 | Guide | Öppnar med en genomgång av läget. Förslagsfrågorna ger MCF:s svar direkt, och AI:n lägger till det som gäller just er grupp. Egna frågor går till AI:n. AI-läget väljs under "AI-inställningar". |
-| Utseende | Tema (ljust, mörkt eller som enheten), färg (skog, hav, ljung, terrakotta), textstorlek, hög kontrast och minskade rörelser. Sparas i LocalStorage under `nara-utseende`. Utskrifter blir alltid ljusa. |
+| Utseende | Tema (ljust, mörkt eller som enheten), färg (skog, hav, ljung, terrakotta), textstorlek, hög kontrast, minskade rörelser och reglaget "Visa hemmet på Översikt" (på som standard). Sparas i LocalStorage under `nara-utseende`. Utskrifter blir alltid ljusa. |
 | Utskrift | Gruppens plan på papper, med telefonnummer. |
 
 Gruppplanen (skydd, hur man säger "jag är okej", kontakter, mötesplatser) finns i Min beredskap och på utskriftssidan.
+
+### Huset
+
+Under Översikt i Min beredskap ritas hemmet. Under **Vatten** och **Mat** fyller du i hur mycket som finns hemma, och under **Värme** och **Ljus och laddning** bockar du av när det är klart. Huset visar sedan hur länge vattnet och maten räcker. Knappen **Släck strömmen** spelar upp en vecka utan el, dag för dag, och till sist visas resultatet.
+
+Det är en uträkning, inte AI. Vatten räknas med MCF:s minimum på 3 liter per person och dygn, även om målet under Hushåll har sänkts. Ett ej ifyllt värde räknas inte som noll. Värme och ljus är bara ja eller nej, eftersom appen inte vet hur länge de räcker. Huset går att stänga av under Utseende.
 
 ## Krav
 
@@ -85,7 +91,7 @@ Appen ger alltid ett svar direkt, utan att vänta på AI:n: tips, Guidens genomg
 
 Skyddsrummen på kartan kommer från MCF: var de finns, hur långt bort de är från din position och hur många personer de är byggda för.
 
-Några delar är vanliga uträkningar, inte AI, och märks så: hemberedskapsanalysen mot MCF:s mål, luckor i planen, nästa steg och vem-kan-vad.
+Några delar är vanliga uträkningar, inte AI: hemberedskapsanalysen mot MCF:s mål, luckor i planen, nästa steg, vem-kan-vad och huset.
 
 ### Kom igång
 
@@ -216,7 +222,7 @@ Börja på en viss flik med en URL-hash:
 npm test
 ```
 
-Testerna körs med vitest och ligger bredvid koden (`*.test.ts`) i både `src/` och `server/`. De täcker bland annat profil, plan, analys, krisövning, vem-kan-vad, skyddsrum, AI-lägen (inkl. SSE-tolkning), migrering av sparad data, kunskapsbasens sökning, systemprompt, verktyg och skills i backenden, bostadsanalysens bildregler och vägledning, samt hjälp i närområdet. Backendens tester använder mockade klienter för Gemini och Ollama. Ingen riktig API-nyckel eller riktigt AI-anrop krävs.
+Testerna körs med vitest och ligger bredvid koden (`*.test.ts`) i både `src/` och `server/`. De täcker bland annat profil, plan, analys, krisövning, vem-kan-vad, skyddsrum, AI-lägen (inkl. SSE-tolkning), migrering av sparad data, kunskapsbasens sökning, systemprompt, verktyg och skills i backenden, bostadsanalysens bildregler och vägledning, samt hjälp i närområdet och huset. Backendens tester använder mockade klienter för Gemini och Ollama. Ingen riktig API-nyckel eller riktigt AI-anrop krävs.
 
 Simulering mot den riktiga AI-tjänsten (kräver `GEMINI_API_KEY` och att servern är igång, använder Geminis kvot):
 

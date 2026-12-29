@@ -46,3 +46,8 @@ export function useAppearance(): Value {
   if (!ctx) throw new Error("useAppearance must be used inside AppearanceProvider");
   return ctx;
 }
+
+/** Om hemmet ska visas. Fungerar även utan provider (sidor som renderas för sig i tester). */
+export function useShowHouse(): boolean {
+  return useContext(Ctx)?.appearance.showHouse ?? DEFAULT_APPEARANCE.showHouse;
+}

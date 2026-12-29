@@ -13,6 +13,8 @@ export type Appearance = {
   textSize: TextSize;
   highContrast: boolean;
   reduceMotion: boolean;
+  /** Den tecknade bilden av hemmet på Översikt. */
+  showHouse: boolean;
 };
 
 export const APPEARANCE_STORAGE_KEY = "nara-utseende";
@@ -23,6 +25,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   textSize: "normal",
   highContrast: false,
   reduceMotion: false,
+  showHouse: true,
 };
 
 export const THEME_OPTIONS: { id: ThemeChoice; label: string; hint: string }[] = [
@@ -58,6 +61,7 @@ export function parseAppearance(raw: unknown): Appearance {
     textSize: oneOf(v.textSize, TEXT_SIZE_OPTIONS, DEFAULT_APPEARANCE.textSize),
     highContrast: v.highContrast === true,
     reduceMotion: v.reduceMotion === true,
+    showHouse: v.showHouse !== false,
   };
 }
 

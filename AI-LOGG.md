@@ -412,3 +412,37 @@ Sista körning 2026-12-15: `npm run typecheck` utan fel, `npm run build` klar, `
 - Testat: 408 gröna, typecheck utan fel, och en körning i webbläsaren där vattnet sparades och knapparna öppnade rätt underflik.
 
 **Fynd:** gratiskvoten hos Gemini (429) tar slut när flera personor kör efter varandra, eftersom den automatiska AI:n gör många anrop. Reservmodellen hos Gemini tar över, men kan själv vara överbelastad (503). Se [rapporten](docs/persona-test/2026-12-17-rapport.md#regressionstest-2026-12-22-gemini-och-lokal-reserv).
+
+## 2026-12-29 – Huset på Översikt: en vecka utan el
+
+**Vad gruppen bad om:** ett roligare sätt att motivera än en avatar med XP.
+
+**Vad Claude Code föreslog:** en ritad bostad på Översikt som visar hur länge vatten och mat räcker, och en genomgång av en vecka utan el, dag för dag. Den bygger på MCF:s siffror och inte på poäng. XP, streaks och topplistor valdes bort (se DESIGN_LOG.md).
+
+**Arbetsgång (agenter):**
+1. **developer** skrev första versionen av huset.
+2. **reviewer** granskade koden.
+3. **tester** och **persona-tester** kördes parallellt. Persona-testet använde syntetiska AI-personor, inte riktiga användare.
+4. Fynden rättades i koden. **docs-writer** skrev dokumentationen (README, denna logg och DESIGN_LOG.md).
+
+**Viktigaste filer:**
+- `src/logic/house.ts`: all uträkning (dagar kvar, texter, nästa steg). Ingen AI.
+- `src/logic/house.test.ts`: tester för uträkningen.
+- `src/components/HouseSection.tsx`: raderna för vatten, mat, värme och ljus, knapparna och dag 1–7 med resultat.
+- `src/components/HouseScene.tsx`: ritningen av hemmet.
+- `src/components/houseSection.test.ts`: tester för komponenten.
+- `src/pages/PreparednessPage.tsx`: visar huset på Översikt.
+- `src/logic/appearance.ts`, `src/state/AppearanceContext.tsx`, `src/pages/AppearancePage.tsx`: reglaget "Visa hemmet på Översikt".
+- `src/components/InventoryField.tsx`: mängderna för vatten och mat i huset (ändrad i samma arbete).
+
+**Fynd som rättades:**
+- En stor nolla i rubriken när bara vatten eller bara mat var ifyllt. Nu visas i stället vad som räcker.
+- Fel text för förråd som räcker över en vecka.
+- Resultatbilden visade dag 7 i stället för läget efter dag 7.
+- "Börja om från början" nollställde inte huset.
+- Texterna sa "ni" även till ensamboende. Nu används "du".
+
+**Testat:** 453 gröna tester, typecheck utan fel, och flödet kört i webbläsare.
+**Inte kontrollerat:** skärmläsare, riktig mobil och riktiga användare.
+
+Gruppen bör bekräfta besluten i DESIGN_LOG.md. Ändringarna är inte committade.

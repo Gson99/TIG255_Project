@@ -225,3 +225,43 @@ The prompt now says "the upper limit is a guard, not a target" and asks for mode
 ### Testing
 - `npm run typecheck`, `npx vitest run` (32 files, 390 tests) and `npm run build` pass.
 - Five persona agents in a real browser, in two rounds, plus a retest. See the report.
+
+## House on Overview (2026-12-29)
+
+The house is a drawn home on Min beredskap → Översikt that shows how long water and food last, and walks through
+seven days without power. Logic: `src/logic/house.ts`. Component: `src/components/HouseSection.tsx`.
+
+### Decisions
+- **Real preparedness instead of XP, streaks and leaderboards.** Points and streaks create stress and guilt, and
+  leaderboards favour those who can afford more supplies. The house shows what is actually at home.
+- **Water uses MCF's minimum of 3 litres per person per day**, even when the user has lowered their target under
+  Hushåll. Otherwise a lowered target would give a false sense of safety.
+- **Not filled in is not zero.** A missing value shows "ej ifyllt" and does not count as 0 days. Until something is
+  filled in, the headline asks what the household has at home.
+- **Heat and light are yes or no.** The app does not know how long a heater or a power bank lasts, so it does not
+  count days for them.
+- **The text never promises safety.** It says what lasts and what is not yet checked off, and never that anyone is safe.
+- **Arithmetic, not AI.** The house works without any AI. It is calculated from MCF's figures.
+- **Can be turned off.** "Visa hemmet på Översikt" under Utseende, on by default.
+- **The walk through the week is local.** The day shown is not saved. Leaving the sub-tab or pressing "Börja om" starts
+  again with the power on.
+- **Solo households** read "du" instead of "ni".
+
+### Persona test
+- A synthetic AI persona ("Ahmed") rated the house 4 of 5. This is an AI persona, not a user test, and it does not
+  replace testing with real users.
+
+### AI coding assistant suggestions
+- Claude Code proposed the drawn house as a replacement for an XP avatar, and the decisions above.
+- The group should confirm these decisions. None of them is approved yet.
+
+### Open questions for the group
+- The percentage ring next to the house gives two different measures.
+- The tips have two fields for water and food.
+- The next step does not link to the shopping list.
+- "ert" and "ni" remain in QuestCard and TargetCard for solo households.
+- On day 1 at the largest text size, the "Visa resultatet" link ends up below the bottom menu.
+
+### Testing
+- 453 tests pass, typecheck gives no errors, and the flow was run in a browser.
+- Not checked: screen readers, a real phone, and real users.
