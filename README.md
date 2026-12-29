@@ -11,7 +11,7 @@ Fokus är FÖRE kris. Krisläget från tidigare versioner finns kvar.
 
 | Sida | Vad man gör där |
 |---|---|
-| Min beredskap | Fem underflikar. **Översikt:** framsteg, huset (se nedan), intervjun (startar av sig själv första gången), viktigast just nu och tips. **Hushåll:** hushållet (antal vuxna och barn, bostad, husdjur) och målen. **Analys:** hemberedskapsanalys mot MCF:s checklistor (AI:n granskar automatiskt), inköpslista med kryssrutor och bostadsanalys med valfria bilder. **Uppdrag:** uppgifter och uppdrag (quests). **Plan och övning:** gruppplanen och krisövningen. |
+| Min beredskap | Fem underflikar. **Översikt:** framsteg, huset (se nedan), intervjun (startar av sig själv första gången), viktigast just nu och tips. **Hushåll:** hushållet (antal vuxna och barn, bostad, husdjur) och målen. **Analys:** hemberedskapsanalys mot MCF:s checklistor (AI:n granskar automatiskt), inköpslista med kryssrutor och bostadsanalys med valfria bilder. **Uppdrag:** uppgifter och uppdrag (quests). **Plan och övning:** gruppplanen, krisövningen, inställningen "Påminn om att öva" och "Planera en övning" (fil till kalendern). |
 | Karta | Riktiga skyddsrum från MCF för den del av kartan som syns (zooma in om området är för stort), knappen "Visa min position", och närmaste skyddsrum för gruppens platser. |
 | Gemenskap | Vem kan vad i gruppen, vad du själv kan bidra med och hjälp i närområdet, med hänvisning till MCF:s grannsamarbete. Appen har ingen koppling till riktiga grannar: det du markerar sparas bara på enheten. |
 | Guide | Öppnar med en genomgång av läget. Förslagsfrågorna ger MCF:s svar direkt, och AI:n lägger till det som gäller just er grupp. Egna frågor går till AI:n. AI-läget väljs under "AI-inställningar". |
@@ -27,6 +27,34 @@ Under Översikt i Min beredskap ritas hemmet. Under **Vatten** och **Mat** fylle
 Under huset står vad som ger en dag till, till exempel "Med 9 liter till räcker vattnet en dag längre". **Lägg i inköpslistan** lägger det överst i inköpslistan (fliken Analys) som "Nästa inköp". **Jag har köpt det** fyller på förrådet, så att huset uppdateras, och går att ångra. Vatten och mat har var sin ångra-knapp.
 
 Det är en uträkning, inte AI. Vatten räknas med MCF:s minimum på 3 liter per person och dygn, även om målet under Hushåll har sänkts. Ett ej ifyllt värde räknas inte som noll. Värme och ljus är bara ja eller nej, eftersom appen inte vet hur länge de räcker. Huset går att stänga av under Utseende.
+
+### Lampan påminner om att öva
+
+Taklampan i huset påminner om en kort övning. Den är en varm glöd med en liten skylt "ÖVA", inte ett larm. Lampan blinkar en gång per besök i appen, och aldrig om systemet har minskade rörelser påslaget.
+
+- **När:** Standard är var tredje månad efter senaste övningen. Nya användare påminns först när vatten och mat är ifyllda. Syns inte huset (av under Utseende) syns inte heller någon påminnelse.
+- **Hur ofta:** Under Plan och övning väljer du **Påminn om att öva**: Aldrig, Varje månad, Var tredje månad eller Var sjätte månad. Påminnelsen i huset har också knappen "Ändra hur ofta", som tar dig dit.
+- **Stänga av:** Välj **Aldrig**. Då påminner lampan inte mer.
+- **Påminn om en vecka:** Knappen i påminnelsen skjuter upp den sju dagar.
+- **Gör en kort övning:** Lampan (eller knappen i påminnelsen) startar övningen "Övning: strömmen gick precis". Den har tre steg: hitta ficklampan, ett rum att hålla värmen i och få information utan internet (radion P4). Du svarar "Det gick bra" eller "Behöver fixas" på varje steg. Tidtagningen är frivillig och sparas inte. Resultatet visar vad som gick bra och vilket uppdrag som kan hjälpa. Övningen räknas som gjord, men uppdragen bockas aldrig av automatiskt.
+
+Exempel: lampan påminner. Du trycker på "Gör en kort övning", svarar på de tre stegen och ser resultatet. Övningen räknas, så nästa påminnelse kommer först när intervallet har gått (tre månader som standard).
+
+### Planera en övning
+
+Under Plan och övning, under "Öva en kris", finns **Planera en övning**. Samma formulär finns också i slutet av den korta övningen. Välj övning (Middag utan el, Hitta ficklampan i mörkret eller En timme utan mobil och internet), datum och tid, och tryck på **Skapa fil till kalendern**.
+
+- Appen laddar ner en fil i formatet `.ics` (ett vanligt kalenderformat). **Du måste öppna filen** för att händelsen ska hamna i kalendern. Appen kan inte se om den har sparats, så kontrollera att kalendern har en påminnelse.
+- Filen innehåller inga personuppgifter. Det står inga namn, adresser, platser eller förråd i den, bara övningens fasta text. Tiden är lokal tid.
+- Kalenderns larm: en dag före, eller en timme före om det är mindre än ett dygn kvar. Om mindre än en timme är kvar sätts inget larm.
+- Det går att planera en övning i taget. Tryck på **Ta bort planen** för att ta bort den i appen. En händelse som redan är sparad i kalendern ligger kvar där tills du tar bort den.
+- När den planerade tiden har passerat frågar huset "Blev övningen ... av?". **Ja** räknas på den dag den planerades. **Inte än** tar bort planen och påminner om en vecka.
+
+Att filen går att importera i den egna kalendern är inte kontrollerat på iPhone eller Android.
+
+### Inte AI och inga pushnotiser
+
+Påminnelserna är vanlig datumräkning, inte AI. Appen skickar inga pushnotiser och kan inte väcka dig. Påminnelsen syns bara när du öppnar appen. Larmet i kalendern kommer från kalenderappen, inte från Nära.
 
 ### Personerna styr hushållet
 
@@ -169,6 +197,7 @@ Modell: `OLLAMA_MODEL` i `src/config.ts` (standard `llama3.2:3b`). Den lokala re
 - I hjälp i närområdet visas inga exakta adresser. Ett resursnamn som ser ut som adress eller telefonnummer spärras av en enkel kontroll (en grov heuristik, den fångar inte allt).
 - På sidan Min beredskap finns knappen **"Börja om från början"** (tömmer det du fyllt i) och knappen **"Radera all data"** (tar bort all sparad data i webbläsaren).
 - Ändringar som AI:n föreslår (profil, plan, uppgifter) genomförs först när användaren godkänner dem.
+- Kalenderfilen för en planerad övning (se "Planera en övning") innehåller inga personuppgifter. Den laddas bara ner till enheten och skickas inte någonstans.
 
 ## Struktur
 
@@ -238,7 +267,7 @@ Börja på en viss flik med en URL-hash:
 npm test
 ```
 
-Testerna körs med vitest och ligger bredvid koden (`*.test.ts`) i både `src/` och `server/`. De täcker bland annat profil (även hur antalet vuxna och barn följer med personerna), plan, analys, krisövning, vem-kan-vad, skyddsrum, AI-lägen (inkl. SSE-tolkning), migrering av sparad data, kunskapsbasens sökning, systemprompt, verktyg och skills i backenden, bostadsanalysens bildregler och vägledning, samt hjälp i närområdet och huset. Backendens tester använder mockade klienter för Gemini och Ollama. Ingen riktig API-nyckel eller riktigt AI-anrop krävs.
+Testerna körs med vitest och ligger bredvid koden (`*.test.ts`) i både `src/` och `server/`. De täcker bland annat profil (även hur antalet vuxna och barn följer med personerna), plan, analys, krisövning, vem-kan-vad, skyddsrum, AI-lägen (inkl. SSE-tolkning), migrering av sparad data, kunskapsbasens sökning, systemprompt, verktyg och skills i backenden, bostadsanalysens bildregler och vägledning, samt hjälp i närområdet, huset, påminnelsen om övning (`exerciseReminder`) och kalenderfilen (`calendar`). Backendens tester använder mockade klienter för Gemini och Ollama. Ingen riktig API-nyckel eller riktigt AI-anrop krävs.
 
 Simulering mot den riktiga AI-tjänsten (kräver `GEMINI_API_KEY` och att servern är igång, använder Geminis kvot):
 

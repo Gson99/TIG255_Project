@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, ExternalLink, GraduationCap, Map as MapIcon, Printer, NotebookPen, Undo2, Users } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
+import { GRILL_WARNING } from "../logic/calendar";
 import { getActiveTarget, getBaseTarget, formatAmount } from "../logic/targets";
 import type { Household, Quest, QuestHint } from "../types";
 import InventoryField from "./InventoryField";
@@ -65,6 +66,17 @@ export default function QuestCard({ quest, onOpenPrint, onOpenPlan, onOpenCompet
       <p className="text-xs font-medium tracking-wide text-forest-700 uppercase">{quest.category}</p>
       <h3 className="mt-1 text-lg leading-snug font-semibold">{quest.title}</h3>
       <p className="mt-1 text-ink">{quest.description}</p>
+      {quest.id === "q-mat-utan-el" && (
+        <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-sm text-amber-950">
+          <p>
+            <strong>Tillägg från Nära:</strong> {GRILL_WARNING}
+          </p>
+          <p className="mt-1 text-xs">
+            Varningen för grill inomhus finns hos Ready Together. Garage, tält och balkong är Näras tillägg. Det är inte MCF:s text.
+          </p>
+        </div>
+      )}
+
       {quest.scope === "collective" && (
         <p className="mt-2 flex items-center gap-1 text-sm text-ink-soft">
           <Users size={16} aria-hidden="true" /> Görs tillsammans med grannskapet

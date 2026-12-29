@@ -78,4 +78,5 @@ export const defaultState: AppState = {
   sharedResources: [],
   houseGoals: {},
   dismissedTips: [],
+  exercise: { lastDone: null, snoozedUntil: null, everyMonths: 3, planned: null },
 };

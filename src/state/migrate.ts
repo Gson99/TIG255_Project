@@ -1,7 +1,9 @@
 // Turns saved data (any older version, or garbage) into a valid AppState. Pure, so it can be tested.
+import { findActivity } from "../logic/calendar";
+import { EXERCISE_INTERVALS } from "../logic/exerciseReminder";
 import { HOUSE_DAYS } from "../logic/house";
 import { cleanPlan } from "../logic/plan";
-import type { AppState, Consent, CustomQuest, GroupMember, HouseGoals, OkayStatus, PhoneEntry, Profile } from "../types";
+import type { AppState, Consent, CustomQuest, ExerciseState, GroupMember, HouseGoals, OkayStatus, PhoneEntry, Profile } from "../types";
 import { defaultState, emptyOkay, emptyProfile } from "./defaultState";
 
 export const CURRENT_VERSION = 2;
@@ -116,6 +118,32 @@ function cleanHouseGoals(value: unknown): HouseGoals {
   return { ...(valid(value.water) ? { water: value.water } : {}), ...(valid(value.food) ? { food: value.food } : {}) };
 }
 
+/** A real calendar date on the form "ÅÅÅÅ-MM-DD". */
+function isDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+}
+
+function isDateTime(value: unknown): value is string {
+  return typeof value === "string" && /^.{10}T([01]\d|2[0-3]):[0-5]\d$/.test(value) && isDate(value.slice(0, 10));
+}
+
+function cleanExercise(value: unknown): ExerciseState {
+  if (!isRecord(value)) return defaultState.exercise;
+  const interval = EXERCISE_INTERVALS.find((i) => i.months === value.everyMonths);
+  const planned = value.planned;
+  return {
+    lastDone: isDate(value.lastDone) ? value.lastDone : null,
+    snoozedUntil: isDate(value.snoozedUntil) ? value.snoozedUntil : null,
+    everyMonths: interval ? interval.months : defaultState.exercise.everyMonths,
+    planned:
+      isRecord(planned) && typeof planned.activity === "string" && findActivity(planned.activity) && isDateTime(planned.at)
+        ? { activity: planned.activity, at: planned.at }
+        : null,
+  };
+}
+
 /**
  * Version 1 (before the profile existed) and version 2 are accepted. Anything else gives the default state.
  * Version 2 data saved before the group plan existed gets an empty plan; the old free-text plan is kept.
@@ -137,6 +165,7 @@ export function migrateState(raw: unknown): AppState {
     phoneBook: cleanPhoneBook(raw.phoneBook),
     houseGoals: cleanHouseGoals(raw.houseGoals),
     dismissedTips: strings(raw.dismissedTips),
+    exercise: cleanExercise(raw.exercise),
   };
   // Saved before housingKnown existed: only "lägenhet" was ambiguous (it was the default), unless the interview asked.
   if (!isRecord(raw.household) || typeof raw.household.housingKnown !== "boolean") {

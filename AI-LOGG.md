@@ -486,3 +486,25 @@ Gruppen bör bekräfta besluten i DESIGN_LOG.md.
 **Inte kontrollerat:** skärmläsare, riktig mobil och riktiga användare.
 
 Gruppen bör bekräfta besluten ovan innan de räknas som godkända.
+
+## 2026-12-29 – Blinkande lampa och kalenderhändelse: påminnelse om att öva
+
+**Vad gruppen bad om:** ett roligt sätt att påminna om att öva. Gruppen valde en blinkande lampa i huset och en händelse i kalendern.
+
+**Arbetsgång (agenter):** **developer** byggde funktionen. **reviewer**, **tester** och persona-tester kördes parallellt. Persona-testet använde syntetiska AI-personor, inte riktiga användare. **developer** rättade 21 punkter.
+
+**Viktigaste fynd som rättades:**
+- "Middag utan el" kunde läsas som att grill går bra inomhus, fast projektets kunskapsbas varnar för det. Nu står en tydlig varning i övningen och på uppdragskortet, märkt som appens tillägg.
+- Fel datum när man svarade "Ja" på en planerad övning. Nu räknas den på dagen den planerades.
+- "Inte än" gav en ny påminnelse direkt. Nu skjuts påminnelsen upp en vecka.
+- En plan för senare samma dag försvann. Nu finns den kvar tills tiden har passerat.
+- Ett långt årtal gav en trasig kalenderfil. Nu får datumet ligga högst två år fram, och året måste ha fyra siffror.
+- Kalendertexten förklarade inte att filen måste öppnas. Nu står i appen att du måste öppna filen och att appen inte kan se om den har sparats.
+
+**Viktigaste filer:** `src/logic/exerciseReminder.ts` (när påminnelsen gäller), `src/logic/calendar.ts` (kalenderfilen och övningarna), `src/components/HouseScene.tsx` (lampan), `ExerciseReminderCard.tsx`, `MiniExercise.tsx`, `PlanExercise.tsx`, `PlannedQuestion.tsx`, `ExerciseInterval.tsx`, `HouseSection.tsx`.
+
+**Testat:** 669 gröna tester, typecheck och bygge utan fel, och flödet i en webbläsare. Slumptesterna för hushållet (`updateMembers.property.test.ts`) fick längre tidsgräns, eftersom ett av dem slog i 5 sekunder på en belastad dator.
+
+**Inte kontrollerat:** import i riktig kalender på iPhone och Android, skärmläsare, riktig mobil och riktiga användare.
+
+Gruppen bör bekräfta besluten i DESIGN_LOG.md.

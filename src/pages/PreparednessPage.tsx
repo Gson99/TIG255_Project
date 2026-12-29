@@ -11,6 +11,8 @@ import TipsBox from "../components/TipsBox";
 import AnalysisSection from "../components/AnalysisSection";
 import ShoppingList from "../components/ShoppingList";
 import ExerciseSection from "../components/ExerciseSection";
+import PlanExercise from "../components/PlanExercise";
+import { INTERVAL_ID } from "../components/ExerciseInterval";
 import HomeAnalysisSection from "../components/HomeAnalysisSection";
 import { scrollBelowTabs } from "../components/ui/scrollBelowTabs";
 import ProgressRing from "../components/ui/ProgressRing";
@@ -107,7 +109,8 @@ export default function PreparednessPage({ onOpenPrint, initialTab }: Props) {
       firstRender.current = false;
       return;
     }
-    const heading = jumpTo.current ? document.getElementById(`${jumpTo.current}-h`) : null;
+    // A section's heading, or else an element with exactly that id.
+    const heading = jumpTo.current ? (document.getElementById(`${jumpTo.current}-h`) ?? document.getElementById(jumpTo.current)) : null;
     jumpTo.current = null;
     if (heading) {
       scrollBelowTabs(heading, "auto");
@@ -131,6 +134,14 @@ export default function PreparednessPage({ onOpenPrint, initialTab }: Props) {
               jumpTo.current = "inkopslista";
               setTab("analys");
             }}
+            onOpenQuests={() => {
+              jumpTo.current = "uppdrag";
+              setTab("uppdrag");
+            }}
+            onChangeInterval={() => {
+              jumpTo.current = INTERVAL_ID;
+              setTab("plan");
+            }}
           />
         )}
         {tab === "hushall" && <HouseholdPanel />}
@@ -147,10 +158,14 @@ function OverviewPanel({
   onSelect,
   onOpenPrint,
   onOpenShoppingList,
+  onOpenQuests,
+  onChangeInterval,
 }: {
   onSelect: (t: SubTab) => void;
   onOpenPrint: () => void;
   onOpenShoppingList: () => void;
+  onOpenQuests: () => void;
+  onChangeInterval: () => void;
 }) {
   const { state, resetDemo, deleteAllData } = useApp();
   const progress = getHouseholdProgress(state);
@@ -162,7 +177,7 @@ function OverviewPanel({
   const [houseRun, setHouseRun] = useState(0);
   const house = showHouse && (
     <Section id="hem" title={livesAlone(state) ? "Mitt hem" : "Vårt hem"}>
-      <HouseSection key={houseRun} onOpenShoppingList={onOpenShoppingList} />
+      <HouseSection key={houseRun} onOpenShoppingList={onOpenShoppingList} onOpenQuests={onOpenQuests} onChangeInterval={onChangeInterval} />
     </Section>
   );
 
@@ -355,6 +370,9 @@ function PlanPanel({ onOpenPrint }: { onOpenPrint: () => void }) {
 
       <Section id="ova" title="Öva en kris">
         <ExerciseSection />
+        <div className="mt-4 rounded-2xl border border-sand-200 bg-white p-4 shadow-sm">
+          <PlanExercise />
+        </div>
       </Section>
 
       <div className="px-4 pb-10">

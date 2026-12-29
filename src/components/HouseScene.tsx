@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import { HOUSE_DAYS } from "../logic/house";
 
 type Props = {
@@ -13,6 +13,12 @@ type Props = {
   warm: boolean;
   light: boolean;
   blackout: boolean;
+  /** The blackout is an exercise, not the week without power. */
+  practising?: boolean;
+  /** Time for an exercise: the ceiling lamp blinks softly and then stays marked. Ignored in the dark. */
+  reminder?: boolean;
+  /** Mouse and touch shortcut. The accessible way is the button under the drawing. */
+  onLampClick?: () => void;
 };
 
 const MAX_FIGURES = 4;
@@ -29,10 +35,11 @@ function supplyLabel(days: number | undefined, unit: string): string {
   return days === undefined ? `${unit} ej ifyllt` : `${days} av ${HOUSE_DAYS} ${unit}`;
 }
 
-function sceneLabel({ adults, children, pets, home, water, food, warm, light, blackout }: Props): string {
+function sceneLabel({ adults, children, pets, home, water, food, warm, light, blackout, practising, reminder }: Props): string {
   return [
     `Teckning av ${home === "lägenhet" ? "en lägenhet" : `ett ${home}`} i genomskärning.`,
-    blackout ? "Strömmen är släckt." : "Strömmen är på.",
+    practising ? "Övning: strömmen är släckt på låtsas." : blackout ? "Strömmen är släckt." : "Strömmen är på.",
+    ...(reminder && !blackout ? ["Taklampan påminner om att det är dags för en kort övning."] : []),
     `I köket: ${supplyLabel(water, "vattendunkar")} och ${supplyLabel(food, "matkonserver")}.`,
     `I vardagsrummet: ${adults} ${adults === 1 ? "vuxen" : "vuxna"}, ${children} barn${pets ? " och husdjur" : ""}.`,
     warm ? "Filtar är framme." : "Filtar: inte avbockat än.",
@@ -42,7 +49,7 @@ function sceneLabel({ adults, children, pets, home, water, food, warm, light, bl
 
 /** A hand-drawn cutaway of the home. The illustration keeps its own colours in both themes. */
 export default function HouseScene(props: Props) {
-  const { adults, children, pets, home, water, food, warm, light, blackout } = props;
+  const { adults, children, pets, home, water, food, warm, light, blackout, reminder, onLampClick } = props;
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const night = blackout ? 1 : 0;
 
@@ -77,7 +84,36 @@ export default function HouseScene(props: Props) {
           <circle cx="315.5" cy="187" r="4.5" fill="#fff3c4" />
         </g>
       )}
+      {reminder && !blackout && <LampReminder uid={uid} onClick={onLampClick} />}
     </svg>
+  );
+}
+
+/** The lamp blinks once per visit to the app (module scope, so a reload is a new visit). */
+let hasBlinked = false;
+
+/** A warm glow round the ceiling lamp and a small "ÖVA" sign, so that it never looks like an alarm. */
+function LampReminder({ uid, onClick }: { uid: string; onClick?: () => void }) {
+  const [blink] = useState(() => !hasBlinked);
+  useEffect(() => {
+    hasBlinked = true;
+  }, []);
+
+  return (
+    <g onClick={onClick} className={onClick ? "cursor-pointer" : undefined}>
+      <g className={blink ? "lamp-blink" : undefined}>
+        <circle cx="254" cy="117" r="30" fill={`url(#${uid}-glow)`} />
+        <ellipse cx="254" cy="117" rx="7" ry="4" fill="#ffd34d" stroke="#b86e1c" strokeWidth="1.4" />
+      </g>
+      <rect x="260" y="93" width="23" height="13" rx="6.5" fill="#fff8e6" stroke="#b86e1c" strokeWidth="1.4" />
+      {/* "ÖVA" as strokes: <text> in the drawing is only used for unknown amounts and the +N sign. */}
+      <g fill="none" stroke={OUTLINE} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+        <ellipse cx="265.5" cy="101" rx="2.2" ry="2.8" />
+        <path d="M264.5 96h.1M266.5 96h.1M269.5 98l2 6 2-6M275 104l2.5-6 2.5 6M276 102h3" />
+      </g>
+      {/* A larger area to hit with a finger */}
+      <rect x="230" y="92" width="54" height="46" fill="transparent" />
+    </g>
   );
 }
 

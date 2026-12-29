@@ -1,10 +1,12 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Check, ListPlus, Loader2, Sparkles } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { useAi } from "../state/AiContext";
 import { addQuestOnce, questExists, questFromProposalInput } from "../logic/customQuests";
 import { exerciseQuestInput, SCENARIO_LIST, scenarioFacit, type ExerciseAnalysis, type ExerciseQuest, type Scenario, type ScenarioId } from "../logic/exercise";
 import { getScenario, runAiExercise, type ExerciseResult } from "../logic/exerciseRunner";
+import { markExercised } from "../logic/exerciseReminder";
+import { livesAlone } from "../logic/solo";
 import AiTag from "./ui/AiTag";
 import LabelledText from "./ui/LabelledText";
 
@@ -63,7 +65,7 @@ function QuestSuggestion({ quest, linkedBy }: { quest: ExerciseQuest; linkedBy: 
  * Without AI (or when it is slow) the app's own scenario is used, and the answer is compared with MCF's advice.
  */
 export default function ExerciseSection() {
-  const { state } = useApp();
+  const { state, update } = useApp();
   const ai = useAi();
   const answerId = useId();
   const [scenarioId, setScenarioId] = useState<ScenarioId | null>(null);
@@ -74,6 +76,25 @@ export default function ExerciseSection() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ analysis: ExerciseAnalysis; sources: ExerciseResult["sources"] } | null>(null);
   const [analysisError, setAnalysisError] = useState<string | undefined>();
+  /** This answer has been counted as an exercise. */
+  const [counted, setCounted] = useState(false);
+  const confirmation = useRef<HTMLParagraphElement>(null);
+  const focusConfirmation = useRef(false);
+  // False once the section is gone (another tab, e.g. to "Börja om"), so that a late AI answer counts nothing.
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!counted || !focusConfirmation.current) return;
+    focusConfirmation.current = false;
+    confirmation.current?.focus({ preventScroll: true });
+  }, [counted]);
 
   // The scenario is rebuilt when the choice changes, so names and places always match the profile.
   useEffect(() => {
@@ -99,9 +120,17 @@ export default function ExerciseSection() {
     if (!scenario || !answer.trim()) return;
     setBusy(true);
     const r = await runAiExercise(ai.adapter, state, scenario, answer);
+    if (!alive.current) return;
     setResult(r.analysis ? { analysis: r.analysis, sources: r.sources } : null);
     setAnalysisError(r.error);
     setBusy(false);
+    // A finished analysis counts as an exercise (see the reminder in the house).
+    if (r.analysis) count();
+  }
+
+  function count() {
+    update((s) => markExercised(s, new Date()));
+    setCounted(true);
   }
 
   const analysis = result?.analysis;
@@ -123,6 +152,7 @@ export default function ExerciseSection() {
             onClick={() => {
               setScenarioId(s.id);
               setAnswer("");
+              setCounted(false);
             }}
             className={`min-h-12 rounded-xl border p-3 text-left ${
               scenarioId === s.id ? "border-forest-600 bg-forest-50" : "border-sand-200 bg-white"
@@ -206,6 +236,23 @@ export default function ExerciseSection() {
                 )}
               </p>
             </details>
+          )}
+          {counted ? (
+            <p ref={confirmation} tabIndex={-1} role="status" className="flex items-center gap-2 text-forest-800">
+              <Check size={18} aria-hidden="true" /> Övningen är noterad.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                focusConfirmation.current = true;
+                count();
+              }}
+              disabled={!answer.trim()}
+              className="btn-secondary w-full justify-center disabled:opacity-50"
+            >
+              {livesAlone(state) ? "Jag är klar med övningen" : "Vi är klara med övningen"}
+            </button>
           )}
         </div>
       )}

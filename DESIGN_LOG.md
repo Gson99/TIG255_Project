@@ -318,3 +318,72 @@ The group should confirm these decisions. None of them is approved yet.
 - Nine red tests exposed two faults: wrong counts when a choice was corrected, and a sentence that disappeared when the
   amounts had decimals. Both were fixed.
 - Not checked: screen readers, a real phone, and real users.
+
+## Exercise reminder: the lamp and the calendar file (2026-12-29)
+
+The ceiling lamp in the house reminds the household to practise a short exercise. A planned exercise can be
+saved as a calendar file. Logic: `src/logic/exerciseReminder.ts` (when the reminder applies) and
+`src/logic/calendar.ts` (the calendar file and the three exercises). Components: the lamp in `HouseScene.tsx`,
+`ExerciseReminderCard.tsx`, `MiniExercise.tsx`, `PlanExercise.tsx`, `PlannedQuestion.tsx` and `ExerciseInterval.tsx`.
+
+### Decisions
+- **The house is the sender.** The reminder comes from the lamp in the house, not from a notification. The lamp has a
+  warm glow and a small "ÖVA" sign, so it does not look like an alarm. The text says that it is an exercise, not an
+  alarm, both in the app and in the calendar file.
+- **The lamp blinks once per visit.** A reload counts as a new visit. With reduced motion on, it does not blink at all.
+- **Calm tone.** No streaks, points, alarm sounds or red colours. The reminder never says that someone has failed. The
+  last exercise is shown as a quiet line ("You practised three months ago").
+- **Every three months by default.** The choices are never, monthly, every three months and every six months.
+  "Never" turns the reminder off.
+- **New users wait.** A new user is reminded only after water and food are filled in, so the first reminder does not
+  come before the house has anything to say.
+- **Snooze for one week.** "Remind me in a week" and "Not yet" both wait seven days.
+- **A calendar file instead of push notifications.** There is no account, no server and no permission prompt, and nothing
+  is sent anywhere. The cost is that the user must open the file, and the app cannot see whether it was saved. The
+  screen says so.
+- **No personal data in the file.** The file holds only the title, the fixed description and the time. No names,
+  places, supplies or household details. The same plan gives the same event id, so downloading it again should not
+  create a second event (not checked in iPhone or Android calendars).
+- **Calendar alarm.** One day before, or one hour before when less than a day is left. No alarm when less than an hour
+  is left. The alarm belongs to the calendar app, not to Nära.
+- **Yes counts on the planned day.** When the user answers "Yes", the exercise is counted on the day it was planned,
+  not on the day of the answer. A plan for later the same day is kept until its time has passed.
+- **Quests are never ticked automatically.** Finishing the short exercise counts as an exercise and resets the
+  reminder, but it does not change any quest. A planned exercise only pauses the reminder until its time has passed.
+- **Cooking outdoors is stricter than MCF.** MCF's advice is "preferably outdoors" for cooking without power. The
+  "Middag utan el" exercise says to cook outdoors only, on a surface that will not burn, with something to put out a
+  fire. This is the app's own choice. The warning against indoor grilling comes from the knowledge base (Ready
+  Together). The extra warning against garages, tents and glassed-in balconies is the app's own addition. It is labelled
+  as such on the quest card, and it is not MCF's text.
+- **Solo households** read "du" instead of "ni".
+- **The stopwatch is optional and not saved.** Only the time for the first step is shown in the result.
+- **The reminder is part of the house.** If the house is hidden under Appearance, no reminder is shown either.
+
+### Known limitations
+- Only one planned exercise at a time.
+- The app cannot see whether the calendar file has been saved.
+- If the clock is changed, dates ahead of today are ignored, so that a wrong clock cannot silence the reminder for years.
+
+### Persona test
+- A synthetic AI persona ("Fatima") rated the first version 3.5 of 5, before the fixes. This is an AI persona, not a
+  real user.
+
+### AI coding assistant suggestions
+- Claude Code built the lamp and the calendar file after the group chose them. The decisions above are the
+  assistant's. The group should confirm them. None of them is approved yet.
+
+### Open questions for the group
+- Is three months the right default?
+- Should there be an exercise for neighbours (grannövning)?
+- Should a reminder also show when the house is hidden?
+- Someone with safety knowledge should read the safety texts, especially the cooking and grill texts in the
+  "Middag utan el" exercise and the calendar text.
+- Should the warning against running a generator (elverk) indoors also go in? It is not in the app's texts today.
+
+The group should confirm these decisions. None of them is approved yet.
+
+### Testing
+- 669 tests pass, typecheck and build give no errors, and the flow was run in a browser.
+- The random tests of the household count (`updateMembers.property.test.ts`) got a longer time limit, because one of them
+  timed out at 5 seconds on a loaded computer.
+- Not checked: importing the file into a real calendar on iPhone or Android, screen readers, a real phone and real users.

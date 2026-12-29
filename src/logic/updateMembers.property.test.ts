@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { AgeGroup, AppState, GroupMember } from "../types";
 import { type HouseholdBase, householdBase, resizeHousehold, updateMembers } from "./profile";
 import { type Event, random, AGES, KEYS, keyOf, listed, apply, nextEvent, home, sizeOf, forSequences, anyNamed, smallNamed, unnamed, must } from "./updateMembers.testkit";
+
+// Thousands of sequences: the default 5 s is too short on a busy computer.
+vi.setConfig({ testTimeout: 60_000 });
 
 describe.each([
   ["alla namngivna (små hushåll)", smallNamed],

@@ -15,10 +15,14 @@ import {
   nextPurchase,
   planPurchase,
 } from "../logic/house";
+import { isExerciseDue, markExercised, passedPlan } from "../logic/exerciseReminder";
 import { livesAlone } from "../logic/solo";
 import { useApp } from "../state/AppStateContext";
+import { useRerenderOnReturn } from "../state/useRerenderOnReturn";
+import ExerciseReminderCard from "./ExerciseReminderCard";
 import HouseScene from "./HouseScene";
 import InventoryField from "./InventoryField";
+import MiniExercise from "./MiniExercise";
 import { scrollBelowTabs } from "./ui/scrollBelowTabs";
 
 /** After day 7 comes the result. */
@@ -26,26 +30,60 @@ const RESULT = HOUSE_DAYS + 1;
 
 type RowId = "water" | "food" | "heat" | "light";
 
+type Props = { onOpenShoppingList?: () => void; onOpenQuests?: () => void; onChangeInterval?: () => void };
+
 /** The drawn home: what is there, and a walk through seven days without power. */
-export default function HouseSection({ onOpenShoppingList }: { onOpenShoppingList?: () => void }) {
-  const { state } = useApp();
+export default function HouseSection({ onOpenShoppingList, onOpenQuests, onChangeInterval }: Props) {
+  const { state, update } = useApp();
+  useRerenderOnReturn();
   const status = houseStatus(state);
   // null = the power is on. Local only, never saved.
   const [day, setDay] = useState<number | null>(null);
   const [open, setOpen] = useState<RowId | null>(null);
   const mainButton = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  // The two-minute exercise: the steps are done in the dark, the result with the lamp on again.
+  const [exercise, setExercise] = useState<"steps" | "result" | null>(null);
 
   const today = day === null ? null : houseDay(status, day);
   const { household } = state;
   const filledIn = status.waterDays !== undefined && status.foodDays !== undefined;
   // No announcements while an amount is being typed, or the whole day would be read out at every key.
   const typing = open === "water" || open === "food";
+  // A first reminder waits until the field is closed, or it would push the field down while it is typed in.
+  const [fillingIn, setFillingIn] = useState(false);
+  const waiting = typing && fillingIn;
+  const now = new Date();
+  const reminder = day === null && exercise === null && !waiting && isExerciseDue(state, now) && !passedPlan(state.exercise, now);
 
   // Keeps the drawing, the text and the buttons together below the sticky tab bar.
   useEffect(() => {
-    if (day !== null && card.current) scrollBelowTabs(card.current);
-  }, [day]);
+    if ((day !== null || exercise !== null) && card.current) scrollBelowTabs(card.current);
+  }, [day, exercise]);
+
+  // Back from the exercise: its buttons are gone, so the house is shown again and the focus goes to the main button.
+  const wasExercising = useRef(false);
+  useEffect(() => {
+    if (exercise === null && wasExercising.current) {
+      if (card.current) scrollBelowTabs(card.current);
+      focusMain();
+    }
+    wasExercising.current = exercise !== null;
+  }, [exercise]);
+
+  function focusMain() {
+    mainButton.current?.focus({ preventScroll: true });
+  }
+
+  function startExercise() {
+    setOpen(null);
+    setExercise("steps");
+  }
+
+  function finishExercise() {
+    update((s) => markExercised(s, new Date()));
+    setExercise("result");
+  }
 
   function goTo(next: number | null) {
     setDay(next);
@@ -55,7 +93,7 @@ export default function HouseSection({ onOpenShoppingList }: { onOpenShoppingLis
   /** For buttons that disappear: keyboard focus moves to the one that stays. */
   function goToFromSideButton(next: number | null) {
     goTo(next);
-    mainButton.current?.focus({ preventScroll: true });
+    focusMain();
   }
 
   function handleMain() {
@@ -63,7 +101,10 @@ export default function HouseSection({ onOpenShoppingList }: { onOpenShoppingLis
     else goTo(day === RESULT ? null : day + 1);
   }
 
-  const toggle = (id: RowId) => setOpen(open === id ? null : id);
+  function toggle(id: RowId) {
+    setOpen(open === id ? null : id);
+    setFillingIn(waiting || !filledIn);
+  }
   const supplyStatus = (days: number | undefined) => (days === undefined ? "ej ifyllt" : `${days} av ${HOUSE_DAYS} dagar`);
 
   return (
@@ -78,10 +119,17 @@ export default function HouseSection({ onOpenShoppingList }: { onOpenShoppingLis
           food={today ? today.foodLeft : status.foodDays}
           warm={status.warm}
           light={status.light}
-          blackout={day !== null}
+          blackout={day !== null || exercise === "steps"}
+          practising={exercise === "steps"}
+          reminder={reminder}
+          onLampClick={startExercise}
         />
 
-        {day === null && (
+        {exercise !== null && <MiniExercise onDone={finishExercise} onClose={() => setExercise(null)} onOpenQuests={onOpenQuests} />}
+
+        {day === null && exercise === null && !waiting && <ExerciseReminderCard onStart={startExercise} onLeave={focusMain} onChangeInterval={onChangeInterval} />}
+
+        {day === null && exercise === null && (
           <div className="mt-3">
             <p className="text-2xl font-semibold text-forest-900">{houseHeadline(status)}</p>
             <p className="text-sm text-ink-soft">{coverageText(status)}</p>
@@ -113,7 +161,7 @@ export default function HouseSection({ onOpenShoppingList }: { onOpenShoppingLis
         {/* Outside the live region, or the whole result would be read out again when the button changes. */}
         {day === RESULT && <PurchaseButton onOpenShoppingList={onOpenShoppingList} />}
 
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div hidden={exercise !== null} className={exercise === null ? "mt-3 flex flex-wrap gap-2" : undefined}>
           <button
             ref={mainButton}
             type="button"
@@ -151,7 +199,8 @@ export default function HouseSection({ onOpenShoppingList }: { onOpenShoppingLis
         )}
       </div>
 
-      <ul className="divide-y divide-sand-200 rounded-2xl border border-sand-200 bg-white shadow-sm">
+      {/* Out of the way while the exercise is going on. */}
+      <ul hidden={exercise !== null} className="divide-y divide-sand-200 rounded-2xl border border-sand-200 bg-white shadow-sm">
         <Row id="water" label="Vatten" status={supplyStatus(status.waterDays)} open={open === "water"} onToggle={toggle}>
           <InventoryField targetId="water" />
           <p className="mt-2 text-sm text-ink-soft">

@@ -158,6 +158,18 @@ body {
   .check-pop, .feedback-in { animation: none; }
 }
 
+/* ---------- The house: the ceiling lamp reminds about an exercise ---------- */
+/* Four soft blinks (under one per second, five seconds in all), then a still, warm glow. */
+@keyframes lamp-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.1; }
+}
+.lamp-blink { animation: lamp-blink 1.25s ease-in-out 4; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp-blink { animation: none; }
+}
+
 /* ---------- Print ---------- */
 @media print {
   html, body, #root { height: auto; background: white; }

@@ -118,3 +118,27 @@ describe("radera all data", () => {
     expect(isAppStorageKey("theme")).toBe(false);
   });
 });
+
+describe("migrateState: övningar", () => {
+  const exercise = (value: unknown) => migrateState({ ...v1, version: 2, exercise: value }).exercise;
+
+  it("gammal data får standardvärdena", () => {
+    expect(migrateState(v1).exercise).toEqual(defaultState.exercise);
+    expect(exercise(undefined)).toEqual(defaultState.exercise);
+    expect(exercise("skräp")).toEqual(defaultState.exercise);
+  });
+
+  it("behåller giltiga värden", () => {
+    const saved = { lastDone: "2028-02-29", snoozedUntil: "2028-03-07", everyMonths: 0, planned: { activity: "middag", at: "2028-03-10T18:00" } };
+    expect(exercise(saved)).toEqual(saved);
+  });
+
+  it("tar bort trasiga värden", () => {
+    expect(exercise({ lastDone: "2027-02-29", snoozedUntil: 7, everyMonths: 2, planned: { activity: "okänd", at: "2027-03-10T18:00" } })).toEqual(
+      defaultState.exercise,
+    );
+    for (const at of ["2027-03-10", "2027-03-10T25:00", "2027-13-10T18:00", 3]) {
+      expect(exercise({ planned: { activity: "middag", at } }).planned).toBeNull();
+    }
+  });
+});

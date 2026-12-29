@@ -152,6 +152,21 @@ export type PhoneEntry = { name: string; phone: string };
 
 export type HouseGoals = { water?: number; food?: number };
 
+/** How often the house reminds about an exercise. 0 = never. */
+export type ExerciseInterval = 0 | 1 | 3 | 6;
+
+/** An exercise put in the calendar. `at` is local time, "ÅÅÅÅ-MM-DDTHH:mm". */
+export type PlannedExercise = { activity: string; at: string };
+
+export type ExerciseState = {
+  /** Local date, "ÅÅÅÅ-MM-DD". */
+  lastDone: string | null;
+  /** Local date. No reminder before that day. */
+  snoozedUntil: string | null;
+  everyMonths: ExerciseInterval;
+  planned: PlannedExercise | null;
+};
+
 export type AppState = {
   version: 2;
   household: Household;
@@ -173,6 +188,7 @@ export type AppState = {
   houseGoals: HouseGoals;
   /** Ids of proactive tips the user dismissed ("Inte nu"). Saved on this device only. */
   dismissedTips: string[];
+  exercise: ExerciseState;
 };
 
 // ---------- Static data ----------
