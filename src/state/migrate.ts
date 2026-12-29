@@ -1,6 +1,7 @@
 // Turns saved data (any older version, or garbage) into a valid AppState. Pure, so it can be tested.
+import { HOUSE_DAYS } from "../logic/house";
 import { cleanPlan } from "../logic/plan";
-import type { AppState, Consent, CustomQuest, GroupMember, OkayStatus, PhoneEntry, Profile } from "../types";
+import type { AppState, Consent, CustomQuest, GroupMember, HouseGoals, OkayStatus, PhoneEntry, Profile } from "../types";
 import { defaultState, emptyOkay, emptyProfile } from "./defaultState";
 
 export const CURRENT_VERSION = 2;
@@ -37,6 +38,7 @@ function cleanMember(value: unknown): GroupMember | null {
     id: value.id,
     name: value.name,
     ...(ageGroup ? { ageGroup } : {}),
+    ...(value.livesElsewhere === true ? { livesElsewhere: true as const } : {}),
     ...(typeof value.specialNeeds === "string" && value.specialNeeds ? { specialNeeds: value.specialNeeds } : {}),
     places,
     ...(skills.length > 0 ? { skills } : {}),
@@ -108,6 +110,12 @@ function cleanPhoneBook(value: unknown): Record<string, PhoneEntry> {
   return book;
 }
 
+function cleanHouseGoals(value: unknown): HouseGoals {
+  if (!isRecord(value)) return {};
+  const valid = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= HOUSE_DAYS;
+  return { ...(valid(value.water) ? { water: value.water } : {}), ...(valid(value.food) ? { food: value.food } : {}) };
+}
+
 /**
  * Version 1 (before the profile existed) and version 2 are accepted. Anything else gives the default state.
  * Version 2 data saved before the group plan existed gets an empty plan; the old free-text plan is kept.
@@ -127,6 +135,7 @@ export function migrateState(raw: unknown): AppState {
     plan: cleanPlan(raw.plan),
     okay: cleanOkay(raw.okay),
     phoneBook: cleanPhoneBook(raw.phoneBook),
+    houseGoals: cleanHouseGoals(raw.houseGoals),
     dismissedTips: strings(raw.dismissedTips),
   };
   // Saved before housingKnown existed: only "lägenhet" was ambiguous (it was the default), unless the interview asked.

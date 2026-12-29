@@ -11,7 +11,7 @@ Fokus är FÖRE kris. Krisläget från tidigare versioner finns kvar.
 
 | Sida | Vad man gör där |
 |---|---|
-| Min beredskap | Fem underflikar. **Översikt:** framsteg, huset (se nedan), intervjun (startar av sig själv första gången), viktigast just nu och tips. **Hushåll:** hushållet och målen. **Analys:** hemberedskapsanalys mot MCF:s checklistor (AI:n granskar automatiskt), inköpslista med kryssrutor och bostadsanalys med valfria bilder. **Uppdrag:** uppgifter och uppdrag (quests). **Plan och övning:** gruppplanen och krisövningen. |
+| Min beredskap | Fem underflikar. **Översikt:** framsteg, huset (se nedan), intervjun (startar av sig själv första gången), viktigast just nu och tips. **Hushåll:** hushållet (antal vuxna och barn, bostad, husdjur) och målen. **Analys:** hemberedskapsanalys mot MCF:s checklistor (AI:n granskar automatiskt), inköpslista med kryssrutor och bostadsanalys med valfria bilder. **Uppdrag:** uppgifter och uppdrag (quests). **Plan och övning:** gruppplanen och krisövningen. |
 | Karta | Riktiga skyddsrum från MCF för den del av kartan som syns (zooma in om området är för stort), knappen "Visa min position", och närmaste skyddsrum för gruppens platser. |
 | Gemenskap | Vem kan vad i gruppen, vad du själv kan bidra med och hjälp i närområdet, med hänvisning till MCF:s grannsamarbete. Appen har ingen koppling till riktiga grannar: det du markerar sparas bara på enheten. |
 | Guide | Öppnar med en genomgång av läget. Förslagsfrågorna ger MCF:s svar direkt, och AI:n lägger till det som gäller just er grupp. Egna frågor går till AI:n. AI-läget väljs under "AI-inställningar". |
@@ -24,7 +24,23 @@ Gruppplanen (skydd, hur man säger "jag är okej", kontakter, mötesplatser) fin
 
 Under Översikt i Min beredskap ritas hemmet. Under **Vatten** och **Mat** fyller du i hur mycket som finns hemma, och under **Värme** och **Ljus och laddning** bockar du av när det är klart. Huset visar sedan hur länge vattnet och maten räcker. Knappen **Släck strömmen** spelar upp en vecka utan el, dag för dag, och till sist visas resultatet.
 
+Under huset står vad som ger en dag till, till exempel "Med 9 liter till räcker vattnet en dag längre". **Lägg i inköpslistan** lägger det överst i inköpslistan (fliken Analys) som "Nästa inköp". **Jag har köpt det** fyller på förrådet, så att huset uppdateras, och går att ångra. Vatten och mat har var sin ångra-knapp.
+
 Det är en uträkning, inte AI. Vatten räknas med MCF:s minimum på 3 liter per person och dygn, även om målet under Hushåll har sänkts. Ett ej ifyllt värde räknas inte som noll. Värme och ljus är bara ja eller nej, eftersom appen inte vet hur länge de räcker. Huset går att stänga av under Utseende.
+
+### Personerna styr hushållet
+
+Antalet vuxna och barn följer med personerna i profilen. Lägger du till ett barn ökar antalet barn, och vattenmålet, inköpslistan och huset räknas om.
+
+1. Under Min beredskap lägger du till en person med **Namn eller roll** och **Åldersgrupp** (barn, vuxen eller äldre).
+2. Kryssrutan **Bor i hushållet** är ikryssad från början. Bockar du av den räknas personen inte, till exempel en släkting som bor på annan ort. Utan åldersgrupp räknas personen inte heller.
+3. Stegknapparna **Vuxna** och **Barn** ligger under listan. Antalet går också att ändra under Hushåll.
+
+Antalet räknas från läget när redigeringen öppnades, så ett rättat felval lämnar inga spår. Personer som redan räknats i intervjun räknas inte en gång till. Intervjun och AI:n ändrar inte antalet utifrån namn. AI:n får `bor_i_hushallet` för varje person.
+
+Begränsning: ändrar du en person i en senare redigering kan appen inte veta om någon flyttat ut eller om det var fel från början. Egna mål följer inte hushållet.
+
+**Ensam:** bor du ensam (en vuxen, inga barn och högst en person som bor hemma) skriver appen "du" i stället för "ni" i hushållstexter och inköpslistan. Är du ensam i gruppen, utan någon annan medlem alls, får planen och tipsen också "du" och AI:n får `bor_ensam`. Guidens fasta svar säger fortfarande "ni" till ensamboende.
 
 ## Krav
 
@@ -222,7 +238,7 @@ Börja på en viss flik med en URL-hash:
 npm test
 ```
 
-Testerna körs med vitest och ligger bredvid koden (`*.test.ts`) i både `src/` och `server/`. De täcker bland annat profil, plan, analys, krisövning, vem-kan-vad, skyddsrum, AI-lägen (inkl. SSE-tolkning), migrering av sparad data, kunskapsbasens sökning, systemprompt, verktyg och skills i backenden, bostadsanalysens bildregler och vägledning, samt hjälp i närområdet och huset. Backendens tester använder mockade klienter för Gemini och Ollama. Ingen riktig API-nyckel eller riktigt AI-anrop krävs.
+Testerna körs med vitest och ligger bredvid koden (`*.test.ts`) i både `src/` och `server/`. De täcker bland annat profil (även hur antalet vuxna och barn följer med personerna), plan, analys, krisövning, vem-kan-vad, skyddsrum, AI-lägen (inkl. SSE-tolkning), migrering av sparad data, kunskapsbasens sökning, systemprompt, verktyg och skills i backenden, bostadsanalysens bildregler och vägledning, samt hjälp i närområdet och huset. Backendens tester använder mockade klienter för Gemini och Ollama. Ingen riktig API-nyckel eller riktigt AI-anrop krävs.
 
 Simulering mot den riktiga AI-tjänsten (kräver `GEMINI_API_KEY` och att servern är igång, använder Geminis kvot):
 

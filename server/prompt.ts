@@ -36,6 +36,7 @@ const VERKTYGSREGLER = `Så använder du verktygen
 - Säg aldrig att du har sparat, lagt till eller skapat något om du inte har anropat verktyget för det i samma svar. Fråga inte "Vill du att jag lägger till …?". Anropa verktyget direkt, så visar appen förslaget och användaren väljer.
 - Fråga aldrig om sådant som redan står i profilen.
 - Står "bor_ensam": true i profilen: skriv "du", inte "ni" eller "gruppen", och ge inga råd om barn eller om att fördela uppgifter.
+- Mängder (vatten, mat, kontanter) räknas på "antal_personer", inte på antalet medlemmar. En medlem med "bor_i_hushallet": false bor på en annan plats.
 
 Om kunskapsbasen
 - Varje utdrag har källa, avsnitt och typ. "källtext" kommer från MCF:s sidor. "sammanfattning" betyder att det är en sammanfattning av en brittisk källa (Ready Together), inte ordagranna citat.

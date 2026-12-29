@@ -7,6 +7,7 @@ import type { AiSource } from "./ai/types";
 import { topGaps } from "./analysis";
 import { suggestNextStep } from "./nextStep";
 import { getActiveTarget } from "./targets";
+import { livesAlone } from "./solo";
 
 export type QuickAnswer = { text: string; sources: AiSource[] };
 
@@ -103,7 +104,7 @@ export function shoppingList(state: AppState): ShoppingItem[] {
     items.push({ id: "powerbank", text: "Powerbank, laddad", why: "Så att mobilen fungerar vid strömavbrott.", source: "MCF · Grunder i hemberedskap" });
   }
   if (has(res, "elverk", "generator", "reservkraft")) {
-    items.push({ id: "bransle", text: "Bränsle till reservelverket för en vecka, och provkör det", why: "Har ni egen brunn behövs reservkraft eller annat sätt att få upp vatten utan el.", source: "MCF · Vatten" });
+    items.push({ id: "bransle", text: "Bränsle till reservelverket för en vecka, och provkör det", why: `Har ${livesAlone(state) ? "du" : "ni"} egen brunn behövs reservkraft eller annat sätt att få upp vatten utan el.`, source: "MCF · Vatten" });
   }
   if (/(^|[^\p{L}])(kor|kossor|kvigor|mjölkkor|boskap|får|hästar?|höns|grisar|getter|lantbruksdjur)([^\p{L}]|$)/iu.test(res)) {
     items.push({ id: "djur", text: "Vatten och foder till djuren för en vecka, och ett sätt att ge dem vatten utan el", why: "Djur behöver också vatten. Räkna behovet per djur.", source: "MCF · Vatten" });

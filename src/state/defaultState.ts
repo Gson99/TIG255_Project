@@ -76,5 +76,6 @@ export const defaultState: AppState = {
   completedQuestIds: [],
   sharedCompetencyIds: [],
   sharedResources: [],
+  houseGoals: {},
   dismissedTips: [],
 };

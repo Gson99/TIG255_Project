@@ -58,6 +58,8 @@ export type GroupMember = {
   /** Name or role, e.g. "Anna" or "morfar". */
   name: string;
   ageGroup?: AgeGroup;
+  /** Part of the group but not of the household, e.g. a grandparent. Missing = lives in the household. */
+  livesElsewhere?: true;
   /** Sensitive (health). Only stored and sent to AI with consent. */
   specialNeeds?: string;
   places: MemberPlace[];
@@ -148,6 +150,8 @@ export type OkayStatus = { me: string | null; members: Record<string, string> };
 /** Phone numbers the group fills in for the printed plan. Stored on this device only, never sent to AI. */
 export type PhoneEntry = { name: string; phone: string };
 
+export type HouseGoals = { water?: number; food?: number };
+
 export type AppState = {
   version: 2;
   household: Household;
@@ -165,6 +169,8 @@ export type AppState = {
   completedQuestIds: string[];
   sharedCompetencyIds: string[];
   sharedResources: UserResource[];
+  /** Next purchases picked from the house: how many days (1–7) the water or food should last. The amount is always calculated. */
+  houseGoals: HouseGoals;
   /** Ids of proactive tips the user dismissed ("Inte nu"). Saved on this device only. */
   dismissedTips: string[];
 };

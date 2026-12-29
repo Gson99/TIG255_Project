@@ -258,10 +258,63 @@ seven days without power. Logic: `src/logic/house.ts`. Component: `src/component
 ### Open questions for the group
 - The percentage ring next to the house gives two different measures.
 - The tips have two fields for water and food.
-- The next step does not link to the shopping list.
 - "ert" and "ni" remain in QuestCard and TargetCard for solo households.
 - On day 1 at the largest text size, the "Visa resultatet" link ends up below the bottom menu.
 
 ### Testing
 - 453 tests pass, typecheck gives no errors, and the flow was run in a browser.
+- Not checked: screen readers, a real phone, and real users.
+
+### From the house to the shopping list (2026-12-29)
+- **The next step can be acted on.** "Lägg i inköpslistan" puts it first in the shopping list as "Nästa inköp". The synthetic
+  persona Ahmed called this sentence the best part of the app but had no way to act on it.
+- **A separate box, not another row.** The full list already says how much water is missing in total, so a second water row
+  would look like a duplicate.
+- **"Jag har köpt det" fills up the stock.** The house then shows the extra day at once. It can be undone, since it changes
+  the user's own figures. Water and food each have their own undo, so one does not undo the other. The ticks in the full list still do not change the stock.
+- **The goal is saved, not the amount.** Litres are recalculated when the household or the stock changes.
+
+## Household follows the people (2026-12-29)
+
+A child added in the profile did not change the household. Now the number of adults and children is counted from the
+member list in the profile editor. The water target, the shopping list and the house follow from that count.
+Logic: `src/logic/profile.ts` (`resizeHousehold`, `currentBase`, `updateMembers`). Component: `src/components/ProfileEditor.tsx`.
+
+### Decisions
+- **Age group decides the category.** "barn" counts as a child, "vuxen" and "äldre" as adults. A member without an age
+  group is not counted, since the app cannot know which group they belong to.
+- **"Bor i hushållet" (lives at home).** A member who lives elsewhere (for example a relative in another town) stays on
+  the list but is not counted, and does not change the water target. The checkbox is ticked by default.
+- **Counted from when the editor opened.** The editor keeps the household as it was when it opened (`householdBase`).
+  All changes are counted from that base, so a corrected mistake (wrong person added, then removed) leaves no trace.
+  If the counts are changed somewhere else, the current state becomes the new base (`currentBase`).
+- **Steppers next to the list.** "Vuxna" and "Barn" in the editor set the count by hand, and that number becomes the new
+  starting point. The same steppers exist under Hushåll.
+- **No double counting from the interview.** A new named member first fills a place that was counted without a name.
+  A person the interview already counted is not added again.
+- **Names do not change the count from the interview or the AI.** The AI gets `bor_i_hushallet` for each member
+  (`toAiProfile`). The AI can still set a number directly (`antal_vuxna`, `antal_barn`), as before.
+- **Two solo measures.** `livesAlone` (one adult, no children, at most one member living at home) decides "du" in the
+  house, inventory and shopping list texts. `isSolo` is stricter: nobody else in the group, not even someone living
+  elsewhere. It decides the plan and tip texts, and is sent to the AI as `bor_ensam`.
+
+### Known limitations
+- If a member is changed in a later edit, the app cannot tell whether someone moved out or whether the first entry was
+  wrong.
+- Own targets (set by hand under Hushåll) do not follow the household size.
+- The fixed answers in the Guide (`src/logic/quickAnswers.ts`) still say "ni" to people who live alone.
+
+### Open questions for the group
+- When someone moves out: remove the member, or untick "Bor i hushållet"?
+- Should own targets follow the household size, or stay as the user set them?
+- Should the Guide's fixed answers say "du" to people who live alone, as the house already does?
+
+The group should confirm these decisions. None of them is approved yet.
+
+### Testing
+- 548 tests pass, and typecheck and build give no errors. The flow was run in a browser.
+- A question to Gemini with invented people gave the right amount: 42 litres for two adults. A grandfather who lives
+  elsewhere was not counted.
+- Nine red tests exposed two faults: wrong counts when a choice was corrected, and a sentence that disappeared when the
+  amounts had decimals. Both were fixed.
 - Not checked: screen readers, a real phone, and real users.

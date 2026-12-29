@@ -3,9 +3,17 @@
 import { PLAN_TEMPLATE, PLAN_TEMPLATE_NO_KIDS } from "../state/defaultState";
 import type { AppState } from "../types";
 
-/** One adult, no children, and at most one person in the group. */
-export function isSolo(state: Pick<AppState, "household" | "profile">): boolean {
-  return state.household.adults === 1 && state.household.children === 0 && state.profile.members.length <= 1;
+type Group = Pick<AppState, "household" | "profile">;
+
+/** One adult, no children, and at most one member who lives at home. For texts about home, supplies and purchases. */
+export function livesAlone(state: Group): boolean {
+  const atHome = state.profile.members.filter((m) => !m.livesElsewhere);
+  return state.household.adults === 1 && state.household.children === 0 && atHome.length <= 1;
+}
+
+/** Alone in the group too: nobody to share a plan or tasks with, not even someone living elsewhere. */
+export function isSolo(state: Group): boolean {
+  return livesAlone(state) && !state.profile.members.some((m) => m.livesElsewhere);
 }
 
 /** True if the notes are still one of the empty templates. */

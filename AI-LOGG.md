@@ -445,4 +445,44 @@ Sista körning 2026-12-15: `npm run typecheck` utan fel, `npm run build` klar, `
 **Testat:** 453 gröna tester, typecheck utan fel, och flödet kört i webbläsare.
 **Inte kontrollerat:** skärmläsare, riktig mobil och riktiga användare.
 
-Gruppen bör bekräfta besluten i DESIGN_LOG.md. Ändringarna är inte committade.
+Gruppen bör bekräfta besluten i DESIGN_LOG.md.
+
+**2026-12-29, från huset till inköpslistan (önskemål från gruppen, Claude Code):** rådet "Med 9 liter till räcker vattnet en dag längre" går nu att agera på.
+- Knappen "Lägg i inköpslistan" under huset och i resultatet. Steget visas överst i inköpslistan som "Nästa inköp", med "Jag har köpt det" (fyller på förrådet, går att ångra, vatten och mat har var sin ångra-knapp) och "Ta bort".
+- Bara målet i antal dagar sparas (`houseGoals` i `types.ts`). Mängden räknas alltid om i `house.ts`, så den stämmer när förrådet eller hushållet ändras.
+- Filer: `house.ts`, `housePurchase.test.ts`, `HouseSection.tsx`, `ShoppingList.tsx`, `PreparednessPage.tsx`, `migrate.ts`, `ui/scrollBelowTabs.ts`.
+- Testat: 459 gröna, typecheck utan fel, och hela flödet i en webbläsare i mobilstorlek. Inte kontrollerat: skärmläsare, riktig mobil och riktiga användare.
+
+## 2026-12-29 – Personer i profilen styr hushållet
+
+**Vad gruppen bad om:** ett barn som lades till i profilen ändrade inte hushållet. Vattenmålet, inköpslistan och huset räknade fortfarande med det gamla antalet.
+
+**Arbetsgång (agenter):** Inköpskopplingen ovan byggdes av huvudsessionen utan agenter. Hushållskopplingen byggdes av **developer**, granskades av **reviewer** och testades av **tester**. Nio röda tester visade att antalet räknades fel när ett felval rättades, och att en mening försvann när mängderna hade decimaler. Båda rättades.
+
+**Vad som ändrades:**
+- Antalet vuxna och barn räknas från personerna i profilen. Barn räknas som barn, vuxen och äldre som vuxna. En person utan åldersgrupp räknas inte.
+- Kryssrutan "Bor i hushållet" gör att en person som bor på annat håll inte räknas. Stegknapparna "Vuxna" och "Barn" ligger under listan och finns också under Hushåll.
+- Antalet räknas från läget när redigeringen öppnades (`householdBase`, `currentBase`, `resizeHousehold`). Ett rättat felval lämnar därför inga spår, och en person som redan räknats i intervjun räknas inte två gånger.
+- Intervjun och AI:n ändrar inte antalet utifrån namn. AI:n får `bor_i_hushallet` för varje person (`toAiProfile`).
+- `isSolo` betyder ensam i gruppen. `livesAlone` betyder bor ensam och styr "du" i hushålls- och inköpstexter.
+- Inköpslistan: vatten och mat kan ångras var för sig.
+
+**Viktigaste filer:** `src/logic/profile.ts` (`resizeHousehold`, `currentBase`, `updateMembers`, `toAiProfile`), `src/components/ProfileEditor.tsx`, `src/logic/solo.ts`, `src/components/ShoppingList.tsx`.
+
+**Beslut som gruppen bör bekräfta:**
+1. Åldersgruppen avgör om en person räknas som barn eller vuxen, och utan åldersgrupp räknas personen inte.
+2. Den som bor på annat håll står kvar i listan men räknas inte i hushållet.
+3. Antalet räknas från läget när redigeringen öppnades, inte från den senaste ändringen.
+4. Intervjun och AI:n ändrar inte antalet utifrån namn. AI:n kan fortfarande sätta antalet direkt med `antal_vuxna` och `antal_barn`.
+5. Den som bor ensam får "du". Den som är ensam i gruppen skickas till AI:n som `bor_ensam`.
+
+**Begränsningar:**
+- Ändrar man en person i en senare redigering kan appen inte veta om någon flyttat ut eller om det var fel från början.
+- Egna mål följer inte hushållet.
+- Guidens fasta svar (`src/logic/quickAnswers.ts`) säger fortfarande "ni" till ensamboende.
+
+**Testat:** 548 gröna tester, typecheck och bygge utan fel, och flödet i en webbläsare. En fråga till Gemini med påhittade personer gav rätt mängd: 42 liter för två vuxna, och morfar som bor på annat håll räknades inte. Antalet 459 ovan gäller inköpssteget och ersätts inte.
+
+**Inte kontrollerat:** skärmläsare, riktig mobil och riktiga användare.
+
+Gruppen bör bekräfta besluten ovan innan de räknas som godkända.

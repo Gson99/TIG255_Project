@@ -1,6 +1,6 @@
 import { useApp } from "../state/AppStateContext";
 import { getActiveTarget, getBaseTarget, formatAmount } from "../logic/targets";
-import { isSolo } from "../logic/solo";
+import { livesAlone } from "../logic/solo";
 import type { TargetId } from "../types";
 import NumberField from "./ui/NumberField";
 import ProgressBar from "./ui/ProgressBar";
@@ -13,7 +13,7 @@ export default function InventoryField({ targetId }: { targetId: TargetId }) {
   if (!base || !target) return null;
 
   const have = state.inventory[targetId];
-  const solo = isSolo(state);
+  const solo = livesAlone(state);
 
   return (
     <div className="space-y-2">

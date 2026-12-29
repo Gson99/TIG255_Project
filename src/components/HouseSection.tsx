@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, ChevronDown, Lightbulb, LightbulbOff, Undo2 } from "lucide-react";
+import { Check, ChevronDown, Lightbulb, LightbulbOff, ShoppingCart, Undo2 } from "lucide-react";
 import { TARGETS } from "../config";
 import {
   coverageText,
@@ -12,25 +12,22 @@ import {
   houseStatus,
   houseTaskText,
   LIGHT_QUEST_ID,
+  nextPurchase,
+  planPurchase,
 } from "../logic/house";
-import { isSolo } from "../logic/solo";
+import { livesAlone } from "../logic/solo";
 import { useApp } from "../state/AppStateContext";
 import HouseScene from "./HouseScene";
 import InventoryField from "./InventoryField";
+import { scrollBelowTabs } from "./ui/scrollBelowTabs";
 
 /** After day 7 comes the result. */
 const RESULT = HOUSE_DAYS + 1;
 
 type RowId = "water" | "food" | "heat" | "light";
 
-/** Smooth, unless the user has asked for less motion (in the app or on the device). */
-function scrollBehavior(): ScrollBehavior {
-  const reduce = document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  return reduce ? "auto" : "smooth";
-}
-
 /** The drawn home: what is there, and a walk through seven days without power. */
-export default function HouseSection() {
+export default function HouseSection({ onOpenShoppingList }: { onOpenShoppingList?: () => void }) {
   const { state } = useApp();
   const status = houseStatus(state);
   // null = the power is on. Local only, never saved.
@@ -47,11 +44,7 @@ export default function HouseSection() {
 
   // Keeps the drawing, the text and the buttons together below the sticky tab bar.
   useEffect(() => {
-    if (day === null || !card.current) return;
-    // Measured, because the tab bar wraps to more rows with large text.
-    const tabBar = document.querySelector('[role="tablist"]')?.parentElement;
-    card.current.style.scrollMarginTop = `${(tabBar?.offsetHeight ?? 0) + 2}px`;
-    card.current.scrollIntoView({ block: "start", behavior: scrollBehavior() });
+    if (day !== null && card.current) scrollBelowTabs(card.current);
   }, [day]);
 
   function goTo(next: number | null) {
@@ -93,6 +86,7 @@ export default function HouseSection() {
             <p className="text-2xl font-semibold text-forest-900">{houseHeadline(status)}</p>
             <p className="text-sm text-ink-soft">{coverageText(status)}</p>
             {filledIn && <p className="mt-2 rounded-xl bg-forest-50 p-3 text-forest-900">{houseNextStep(state)}</p>}
+            <PurchaseButton onOpenShoppingList={onOpenShoppingList} />
             <p className="mt-2 text-sm text-ink-soft">Knappen nedanför spelar upp en vecka utan el, dag för dag.</p>
           </div>
         )}
@@ -115,6 +109,9 @@ export default function HouseSection() {
             </div>
           )}
         </div>
+
+        {/* Outside the live region, or the whole result would be read out again when the button changes. */}
+        {day === RESULT && <PurchaseButton onOpenShoppingList={onOpenShoppingList} />}
 
         <div className="mt-3 flex flex-wrap gap-2">
           <button
@@ -176,6 +173,35 @@ export default function HouseSection() {
   );
 }
 
+/** Puts the next step on the shopping list. Once it is there, the same button opens the list. */
+function PurchaseButton({ onOpenShoppingList }: { onOpenShoppingList?: () => void }) {
+  const { state, update } = useApp();
+  const purchase = nextPurchase(state);
+  if (!purchase) return null;
+  const planned = (state.houseGoals[purchase.supply] ?? 0) >= purchase.goalDays;
+
+  return (
+    <div className="mt-2">
+      <p role="status" className={planned ? "mb-1 flex items-center gap-1 text-sm text-ink-soft" : "sr-only"}>
+        {planned && (
+          <>
+            <Check size={16} aria-hidden="true" /> Ligger i inköpslistan.
+          </>
+        )}
+      </p>
+      {(!planned || onOpenShoppingList) && (
+        <button
+          type="button"
+          onClick={() => (planned ? onOpenShoppingList?.() : update((s) => planPurchase(s, purchase)))}
+          className="btn-secondary w-full justify-center"
+        >
+          <ShoppingCart size={18} aria-hidden="true" /> {planned ? "Öppna inköpslistan" : "Lägg i inköpslistan"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 type RowProps = {
   id: RowId;
   label: string;
@@ -212,7 +238,7 @@ function QuestToggle({ questId }: { questId: string }) {
 
   return (
     <div className="space-y-3">
-      <p>{houseTaskText(questId, isSolo(state))}</p>
+      <p>{houseTaskText(questId, livesAlone(state))}</p>
       <button type="button" onClick={() => toggleQuest(questId)} className="btn-secondary">
         {done ? <Undo2 size={18} aria-hidden="true" /> : <Check size={18} aria-hidden="true" />}
         {done ? "Ångra" : "Bocka av"}

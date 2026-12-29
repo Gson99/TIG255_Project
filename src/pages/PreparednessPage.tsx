@@ -12,6 +12,7 @@ import AnalysisSection from "../components/AnalysisSection";
 import ShoppingList from "../components/ShoppingList";
 import ExerciseSection from "../components/ExerciseSection";
 import HomeAnalysisSection from "../components/HomeAnalysisSection";
+import { scrollBelowTabs } from "../components/ui/scrollBelowTabs";
 import ProgressRing from "../components/ui/ProgressRing";
 import ProgressBar from "../components/ui/ProgressBar";
 import HouseSection from "../components/HouseSection";
@@ -22,7 +23,7 @@ import { TARGET_IDS } from "../logic/targets";
 import { hasOwnData } from "../logic/quickAnswers";
 import { useApp } from "../state/AppStateContext";
 import { useShowHouse } from "../state/AppearanceContext";
-import { isSolo } from "../logic/solo";
+import { livesAlone } from "../logic/solo";
 
 export type SubTab = "oversikt" | "hushall" | "analys" | "uppdrag" | "plan";
 
@@ -51,7 +52,7 @@ type Props = { onOpenPrint: () => void; initialTab?: SubTab };
 function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
     <section id={id} className="scroll-mt-4 px-4 pb-8" aria-labelledby={id ? `${id}-h` : undefined}>
-      <h2 id={id ? `${id}-h` : undefined} className="mb-3 text-xl font-semibold text-forest-800">
+      <h2 id={id ? `${id}-h` : undefined} tabIndex={id ? -1 : undefined} className="mb-3 text-xl font-semibold text-forest-800">
         {title}
       </h2>
       {children}
@@ -93,6 +94,8 @@ export default function PreparednessPage({ onOpenPrint, initialTab }: Props) {
   const [tab, setTab] = useState<SubTab>(() => initialTab ?? loadSubTab());
   const topRef = useRef<HTMLDivElement>(null);
   const firstRender = useRef(true);
+  /** Set when a shortcut leads to a section further down on the next sub-tab. */
+  const jumpTo = useRef<string | null>(null);
 
   useEffect(() => {
     try {
@@ -104,6 +107,13 @@ export default function PreparednessPage({ onOpenPrint, initialTab }: Props) {
       firstRender.current = false;
       return;
     }
+    const heading = jumpTo.current ? document.getElementById(`${jumpTo.current}-h`) : null;
+    jumpTo.current = null;
+    if (heading) {
+      scrollBelowTabs(heading, "auto");
+      heading.focus({ preventScroll: true });
+      return;
+    }
     topRef.current?.scrollIntoView({ block: "start" });
   }, [tab]);
 
@@ -113,7 +123,16 @@ export default function PreparednessPage({ onOpenPrint, initialTab }: Props) {
       <PageHeader title="Min beredskap" subtitle="Ett steg i taget. Det du fyller i sparas på den här enheten. Bara det du skickar till AI:n lämnar telefonen." />
       <SubTabBar active={tab} onSelect={setTab} />
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`flik-${tab}`}>
-        {tab === "oversikt" && <OverviewPanel onSelect={setTab} onOpenPrint={onOpenPrint} />}
+        {tab === "oversikt" && (
+          <OverviewPanel
+            onSelect={setTab}
+            onOpenPrint={onOpenPrint}
+            onOpenShoppingList={() => {
+              jumpTo.current = "inkopslista";
+              setTab("analys");
+            }}
+          />
+        )}
         {tab === "hushall" && <HouseholdPanel />}
         {tab === "analys" && <AnalysisPanel />}
         {tab === "uppdrag" && <QuestsPanel onOpenPrint={onOpenPrint} onOpenPlan={() => setTab("plan")} />}
@@ -124,7 +143,15 @@ export default function PreparednessPage({ onOpenPrint, initialTab }: Props) {
 }
 
 /** Progress, the drawn home, AI tips, profile, what matters most, and shortcuts to the other sub-tabs. */
-function OverviewPanel({ onSelect, onOpenPrint }: { onSelect: (t: SubTab) => void; onOpenPrint: () => void }) {
+function OverviewPanel({
+  onSelect,
+  onOpenPrint,
+  onOpenShoppingList,
+}: {
+  onSelect: (t: SubTab) => void;
+  onOpenPrint: () => void;
+  onOpenShoppingList: () => void;
+}) {
   const { state, resetDemo, deleteAllData } = useApp();
   const progress = getHouseholdProgress(state);
   const doneCount = getCompletedIndividualCount(state);
@@ -134,8 +161,8 @@ function OverviewPanel({ onSelect, onOpenPrint }: { onSelect: (t: SubTab) => voi
   // "Börja om från början" gives a new house: power on, rows closed.
   const [houseRun, setHouseRun] = useState(0);
   const house = showHouse && (
-    <Section id="hem" title={isSolo(state) ? "Mitt hem" : "Vårt hem"}>
-      <HouseSection key={houseRun} />
+    <Section id="hem" title={livesAlone(state) ? "Mitt hem" : "Vårt hem"}>
+      <HouseSection key={houseRun} onOpenShoppingList={onOpenShoppingList} />
     </Section>
   );
 
@@ -219,7 +246,7 @@ function OverviewPanel({ onSelect, onOpenPrint }: { onSelect: (t: SubTab) => voi
 
 /** Who lives here, and the household's targets (water, food, cash ...). */
 function HouseholdPanel() {
-  const solo = isSolo(useApp().state);
+  const solo = livesAlone(useApp().state);
   return (
     <>
       <Section title={solo ? "Mitt hushåll" : "Vårt hushåll"}>

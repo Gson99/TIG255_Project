@@ -2,6 +2,7 @@
 // Everything here is pure (AppState in, AppState out) so it can be tested without a browser.
 import type { AgeGroup, AppState, GroupMember, HousingType, MemberPlace, PlaceKind, TargetId } from "../types";
 import { competencies } from "../data/community";
+import { isSolo } from "./solo";
 import { THING_OPTIONS, skillLabel, thingLabel } from "./vemKanVad";
 
 export function newId(): string {
@@ -51,6 +52,81 @@ export function revokeConsent(state: AppState): AppState {
         return copy;
       }),
     },
+  };
+}
+
+// ---------- Members and household size ----------
+
+type SizeKey = "adults" | "children";
+
+const SIZE_LIMITS: Record<SizeKey, { min: number; max: number }> = {
+  adults: { min: 1, max: 10 },
+  children: { min: 0, max: 10 },
+};
+
+/** Which household count the member belongs to. null = lives elsewhere or has no age group. */
+function sizeKey(m: GroupMember): SizeKey | null {
+  if (m.livesElsewhere || !m.ageGroup) return null;
+  return m.ageGroup === "barn" ? "children" : "adults";
+}
+
+function listedAtHome(members: GroupMember[], key: SizeKey): number {
+  return members.filter((m) => sizeKey(m) === key).length;
+}
+
+/** The household as it was when the profile editor was opened. Every change is counted from this. */
+export type HouseholdBase = { adults: number; children: number; members: GroupMember[] };
+
+export function householdBase(state: AppState): HouseholdBase {
+  const { adults, children } = state.household;
+  return { adults, children, members: state.profile.members };
+}
+
+/**
+ * Adults and children for a member list, counted from `base` only, so the route there does not matter.
+ * The count may be higher than the list (unnamed people) or lower (listed people who were never counted).
+ */
+export function resizeHousehold(base: HouseholdBase, members: GroupMember[]): Record<SizeKey, number> {
+  const before = new Map(base.members.map((m) => [m.id, sizeKey(m)]));
+  const after = new Map(members.map((m) => [m.id, sizeKey(m)]));
+  const neverCounted = (key: SizeKey) => Math.max(0, listedAtHome(base.members, key) - base[key]);
+  const size = (key: SizeKey): number => {
+    const other: SizeKey = key === "adults" ? "children" : "adults";
+    const here = members.filter((m) => sizeKey(m) === key);
+    const left = base.members.filter((m) => sizeKey(m) === key && after.get(m.id) !== key).length;
+    const moved = here.filter((m) => before.get(m.id) === other).length;
+    // New people, or earlier living elsewhere or without age group. They fill the unnamed places first.
+    const arrived = here.filter((m) => !before.get(m.id)).length;
+    const unnamed = Math.max(0, base[key] - listedAtHome(base.members, key));
+    // Listed beyond the upper limit is only capped, not "never counted", so those still count when they move.
+    const uncountedMovers = base[other] < SIZE_LIMITS[other].max ? neverCounted(other) : 0;
+    const next =
+      base[key] -
+      Math.max(0, left - neverCounted(key)) +
+      // Someone who was never counted is not added by changing category either.
+      Math.max(0, moved - uncountedMovers) +
+      Math.max(0, arrived - unnamed);
+    return Math.min(SIZE_LIMITS[key].max, Math.max(SIZE_LIMITS[key].min, next));
+  };
+  return { adults: size("adults"), children: size("children") };
+}
+
+/**
+ * Keeps `base` as long as the state still follows from it. If the counts were changed somewhere else,
+ * the current state is the new base. Calling it twice with the same state gives the same answer.
+ */
+export function currentBase(base: HouseholdBase, state: AppState): HouseholdBase {
+  const expected = resizeHousehold(base, state.profile.members);
+  const same = expected.adults === state.household.adults && expected.children === state.household.children;
+  return same ? base : householdBase(state);
+}
+
+/** Replaces the member list and lets the number of adults and children follow. */
+export function updateMembers(state: AppState, members: GroupMember[], base = householdBase(state)): AppState {
+  return {
+    ...state,
+    household: { ...state.household, ...resizeHousehold(base, members) },
+    profile: { ...state.profile, members },
   };
 }
 
@@ -110,6 +186,7 @@ export function toAiProfile(state: AppState): Record<string, unknown> {
     medlemmar: p.members.map((m) => ({
       namn: m.name,
       alder: m.ageGroup ?? "",
+      bor_i_hushallet: !m.livesElsewhere,
       ...(consent && m.specialNeeds ? { sarskilda_behov: m.specialNeeds } : {}),
       vanliga_platser: m.places.map((pl) => ({ typ: pl.kind, beskrivning: pl.description })),
       // "Vem kan vad?" is only sent for members who said "ja" to sharing (voluntary, spec 4.6).
@@ -127,7 +204,7 @@ export function toAiProfile(state: AppState): Record<string, unknown> {
     befintliga_planer: p.existingPlans,
     saknas: skippedLabels(p.skipped),
     // Lives alone: the AI writes "du" and gives no advice about children or dividing tasks (persona test 2026-12-22).
-    bor_ensam: h.adults === 1 && h.children === 0 && p.members.length <= 1,
+    bor_ensam: isSolo(state),
   };
 }
 

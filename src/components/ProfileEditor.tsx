@@ -1,9 +1,18 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
-import { giveConsent, newId, declineConsent, revokeConsent } from "../logic/profile";
+import {
+  currentBase,
+  declineConsent,
+  giveConsent,
+  householdBase,
+  newId,
+  revokeConsent,
+  updateMembers,
+} from "../logic/profile";
 import type { AgeGroup, AppState, GroupMember, Profile } from "../types";
 import ConsentCard from "./ConsentCard";
+import { Stepper } from "./HouseholdForm";
 import MemberPlacesEditor from "./MemberPlacesEditor";
 import MemberSkillsEditor from "./MemberSkillsEditor";
 
@@ -13,7 +22,6 @@ const AGE_OPTIONS: { value: AgeGroup | ""; label: string }[] = [
   { value: "vuxen", label: "Vuxen" },
   { value: "äldre", label: "Äldre" },
 ];
-
 
 const inputClass = "min-h-11 w-full rounded-lg border border-sand-300 bg-white px-3 text-base";
 
@@ -28,25 +36,44 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 /** Edit everything the interview collects. All fields are optional. */
 export default function ProfileEditor() {
-  const { state, update } = useApp();
+  const { state, update, updateHousehold } = useApp();
   const { profile, consent } = state;
   const [askConsent, setAskConsent] = useState(false);
 
   const setProfile = (patch: Partial<Profile>) => update((s: AppState) => ({ ...s, profile: { ...s.profile, ...patch } }));
+  // The household size is counted from how it was when the editor opened, so a corrected mistake leaves no trace.
+  const base = useRef(householdBase(state));
+  const setMembers = (change: (members: GroupMember[]) => GroupMember[]) =>
+    update((s: AppState) => {
+      base.current = currentBase(base.current, s);
+      return updateMembers(s, change(s.profile.members), base.current);
+    });
   const setMember = (id: string, change: (m: GroupMember) => GroupMember) =>
-    setProfile({ members: profile.members.map((m) => (m.id === id ? change(m) : m)) });
+    setMembers((members) => members.map((m) => (m.id === id ? change(m) : m)));
+  const addMember = () => {
+    const id = newId();
+    setMembers((members) => [...members, { id, name: "", places: [] }]);
+  };
+  const { adults, children } = state.household;
+  // A number set by hand is the new starting point.
+  const setSize = (patch: { adults?: number; children?: number }) => {
+    base.current = { adults, children, ...patch, members: profile.members };
+    updateHousehold(patch);
+  };
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-soft">
-        Allt är frivilligt. Du kan ändra eller radera uppgifterna när du vill. Antal vuxna och barn, bostad, husdjur och medicin ändrar du under
-        Vårt hushåll.
+        Allt är frivilligt. Du kan ändra eller radera uppgifterna när du vill. Antal vuxna och barn följer med när du ändrar vilka som bor i
+        hushållet och deras åldersgrupp. Stämmer inte antalet kan du ändra det under listan. Bostad, husdjur och medicin ändrar du på fliken
+        Hushåll.
       </p>
 
       <section aria-labelledby="pe-members" className="space-y-3">
         <h3 id="pe-members" className="font-semibold">
           Gruppmedlemmar
         </h3>
+        <p className="text-sm text-ink-soft">Lägg till dig själv också.</p>
         {profile.members.length === 0 && <p className="text-sm text-ink-soft">Ingen har lagts till än.</p>}
         {profile.members.map((m) => {
           return (
@@ -54,6 +81,22 @@ export default function ProfileEditor() {
               <Field label="Namn eller roll">
                 <input value={m.name} onChange={(e) => setMember(m.id, (x) => ({ ...x, name: e.target.value }))} className={inputClass} />
               </Field>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={!m.livesElsewhere}
+                  onChange={(e) =>
+                    setMember(m.id, (x) => {
+                      const copy = { ...x };
+                      if (e.target.checked) delete copy.livesElsewhere;
+                      else copy.livesElsewhere = true;
+                      return copy;
+                    })
+                  }
+                  className="h-6 w-6 accent-forest-600"
+                />
+                <span>Bor i hushållet</span>
+              </label>
               <Field label="Åldersgrupp">
                 <select
                   value={m.ageGroup ?? ""}
@@ -74,6 +117,9 @@ export default function ProfileEditor() {
                   ))}
                 </select>
               </Field>
+              {!m.livesElsewhere && !m.ageGroup && (
+                <p className="text-sm text-ink-soft">Välj åldersgrupp så räknas personen med i hushållet.</p>
+              )}
               {consent.sensitive ? (
                 <Field label="Särskilda behov (känslig uppgift)">
                   <input
@@ -100,7 +146,7 @@ export default function ProfileEditor() {
               </details>
               <button
                 type="button"
-                onClick={() => setProfile({ members: profile.members.filter((x) => x.id !== m.id) })}
+                onClick={() => setMembers((members) => members.filter((x) => x.id !== m.id))}
                 className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-red-800 underline-offset-2 hover:underline"
               >
                 <Trash2 size={16} aria-hidden="true" /> Ta bort {m.name || "personen"}
@@ -108,9 +154,14 @@ export default function ProfileEditor() {
             </div>
           );
         })}
+        <p role="status" className="text-sm font-medium">
+          Hushållet räknas som {adults} {adults === 1 ? "vuxen" : "vuxna"} och {children} barn.
+        </p>
+        <Stepper label="Vuxna" value={adults} min={1} max={10} onChange={(v) => setSize({ adults: v })} />
+        <Stepper label="Barn" value={children} min={0} max={10} onChange={(v) => setSize({ children: v })} />
         <button
           type="button"
-          onClick={() => setProfile({ members: [...profile.members, { id: newId(), name: "", places: [] }] })}
+          onClick={addMember}
           className="btn-secondary"
         >
           <Plus size={18} aria-hidden="true" /> Lägg till person

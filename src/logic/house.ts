@@ -2,8 +2,9 @@
 // Pure arithmetic on MCF's figures, no AI. Always uses MCF's minimum, never the user's own target
 // (targetOverrides), so that a lowered target cannot give a false sense of safety.
 import { TARGETS } from "../config";
-import type { AppState } from "../types";
-import { isSolo } from "./solo";
+import type { AppState, HouseGoals } from "../types";
+import { livesAlone } from "./solo";
+import { getActiveTarget } from "./targets";
 
 export const HOUSE_DAYS = TARGETS.water.days;
 export const HEAT_QUEST_ID = "q-varme-filtar";
@@ -57,7 +58,7 @@ export function houseStatus(state: AppState): HouseStatus {
     daysCovered: Math.min(waterDays ?? 0, foodDays ?? 0),
     warm: state.completedQuestIds.includes(HEAT_QUEST_ID),
     light: state.completedQuestIds.includes(LIGHT_QUEST_ID),
-    solo: isSolo(state),
+    solo: livesAlone(state),
   };
 }
 
@@ -150,6 +151,79 @@ function amountUp(value: number): number {
   return Math.max(0.01, Math.ceil(value * 100 - 1e-6) / 100);
 }
 
+export type HouseSupply = keyof HouseGoals;
+
+/** Something to buy so that the water or food lasts `goalDays` days. */
+export type HousePurchase = { supply: HouseSupply; goalDays: number; /** Litres of water, or days of food. */ amount: number };
+
+function amountFor(state: AppState, supply: HouseSupply, days: number): number {
+  return supply === "water" ? days * litersPerDay(state) : days;
+}
+
+function purchaseFor(state: AppState, supply: HouseSupply, goalDays: number): HousePurchase {
+  return { supply, goalDays, amount: amountUp(amountFor(state, supply, goalDays) - (state.inventory[supply] ?? 0)) };
+}
+
+/** What to buy for one more day, of whatever runs out first. null = not filled in, or enough for the week. */
+export function nextPurchase(state: AppState): HousePurchase | null {
+  const { waterDays, foodDays } = houseStatus(state);
+  if (waterDays === undefined || foodDays === undefined) return null;
+  if (waterDays < HOUSE_DAYS && waterDays <= foodDays) return purchaseFor(state, "water", waterDays + 1);
+  return foodDays < HOUSE_DAYS ? purchaseFor(state, "food", foodDays + 1) : null;
+}
+
+/** The purchases picked from the house that are still needed. Reached goals disappear by themselves. */
+export function plannedPurchases(state: AppState): HousePurchase[] {
+  const status = houseStatus(state);
+  return (["water", "food"] as const).flatMap((supply) => {
+    const goal = state.houseGoals[supply];
+    const days = supply === "water" ? status.waterDays : status.foodDays;
+    return goal === undefined || days === undefined || days >= goal ? [] : [purchaseFor(state, supply, goal)];
+  });
+}
+
+export function planPurchase(state: AppState, { supply, goalDays }: HousePurchase): AppState {
+  return { ...state, houseGoals: { ...state.houseGoals, [supply]: goalDays } };
+}
+
+export function dropPurchase(state: AppState, supply: HouseSupply): AppState {
+  const houseGoals = { ...state.houseGoals };
+  delete houseGoals[supply];
+  return { ...state, houseGoals };
+}
+
+/** "Jag har köpt det": the amount is added to the stock, so the house fills up. */
+export function completePurchase(state: AppState, { supply, goalDays, amount }: HousePurchase): AppState {
+  const sum = Math.round(((state.inventory[supply] ?? 0) + amount) * 100) / 100;
+  // max: rounding must never leave the stock just short of the goal.
+  const stock = Math.max(sum, amountFor(state, supply, goalDays));
+  return dropPurchase({ ...state, inventory: { ...state.inventory, [supply]: stock } }, supply);
+}
+
+/** True if every purchase is part of the full list, which follows the user's own target and may be lowered. */
+export function inFullList(state: AppState, purchases: HousePurchase[]): boolean {
+  return purchases.every(({ supply, amount }) => {
+    const need = (getActiveTarget(state, supply)?.value ?? 0) - (state.inventory[supply] ?? 0);
+    // The amount is rounded up to two decimals, so it may be a hair above the need.
+    return amount - need < 0.01;
+  });
+}
+
+/** What is at home, e.g. "12 liter vatten" or "1 dags mat". */
+export function stockText(supply: HouseSupply, amount: number): string {
+  const n = amount.toLocaleString("sv-SE");
+  return supply === "water" ? `${n} liter vatten` : `${n} ${amount === 1 ? "dags" : "dagars"} mat`;
+}
+
+export function purchaseText({ supply, amount }: HousePurchase): string {
+  const n = amount.toLocaleString("sv-SE");
+  return supply === "water" ? `${n} liter vatten` : `Mat för ${n} ${amount === 1 ? "dag" : "dagar"}`;
+}
+
+export function purchaseWhy({ supply, goalDays }: HousePurchase): string {
+  return `Då räcker ${supply === "water" ? "vattnet" : "maten"} ${lasts(goalDays)}.`;
+}
+
 /** The one thing that would help most: what is not filled in, then what runs out first. */
 export function houseNextStep(state: AppState): string {
   const status = houseStatus(state);
@@ -159,13 +233,12 @@ export function houseNextStep(state: AppState): string {
   if (waterDays === undefined) return `Fyll i hur mycket vatten ${who} har hemma, så visar huset hur länge det räcker.`;
   if (foodDays === undefined) return `Fyll i hur många dagar maten räcker, så visar huset helheten.`;
 
-  if (waterDays < HOUSE_DAYS && waterDays <= foodDays) {
-    const liters = amountUp((waterDays + 1) * litersPerDay(state) - (state.inventory.water ?? 0));
-    return `Med ${liters.toLocaleString("sv-SE")} liter till räcker vattnet en dag längre.`;
-  }
-  if (foodDays < HOUSE_DAYS) {
-    const days = amountUp(foodDays + 1 - (state.inventory.food ?? 0));
-    return `Med mat för ${days.toLocaleString("sv-SE")} ${days === 1 ? "dag" : "dagar"} till räcker maten en dag längre.`;
+  const buy = nextPurchase(state);
+  if (buy) {
+    const n = buy.amount.toLocaleString("sv-SE");
+    return buy.supply === "water"
+      ? `Med ${n} liter till räcker vattnet en dag längre.`
+      : `Med mat för ${n} ${buy.amount === 1 ? "dag" : "dagar"} till räcker maten en dag längre.`;
   }
   if (!status.warm) return `Nästa steg: ta fram filtar och varma kläder och välj ett rum att ${status.solo ? "vara" : "samlas"} i.`;
   if (!status.light) return "Nästa steg: ladda powerbank och kontrollera ficklampor och batterier.";

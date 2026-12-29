@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { defaultState } from "../state/defaultState";
-import type { AppState } from "../types";
+import { migrateState } from "../state/migrate";
+import type { AgeGroup, AppState, GroupMember } from "../types";
 import { buildServerContext } from "./ai/context";
-import { applyProfileChanges, giveConsent, parseAgeGroup, parseAmount, revokeConsent, toAiProfile } from "./profile";
+import { getActiveTarget } from "./targets";
+import { applyProfileChanges, giveConsent, parseAgeGroup, parseAmount, revokeConsent, currentBase, householdBase, toAiProfile, updateMembers } from "./profile";
 
 const withSensitive: AppState = {
   ...defaultState,
@@ -152,5 +154,156 @@ describe("parsers", () => {
     expect(parseAgeGroup("80")).toBe("äldre");
     expect(parseAgeGroup("Barn")).toBe("barn");
     expect(parseAgeGroup("")).toBeUndefined();
+  });
+});
+
+function person(id: string, ageGroup?: AgeGroup, elsewhere = false): GroupMember {
+  return { id, name: id, places: [], ...(ageGroup ? { ageGroup } : {}), ...(elsewhere ? { livesElsewhere: true as const } : {}) };
+}
+
+function home(adults: number, children: number, members: GroupMember[] = []): AppState {
+  return { ...defaultState, household: { ...defaultState.household, adults, children }, profile: { ...defaultState.profile, members } };
+}
+
+function size(s: AppState): [number, number] {
+  return [s.household.adults, s.household.children];
+}
+
+describe("updateMembers (hushållet följer medlemmarna)", () => {
+  it("lägger till ett barn", () => {
+    const s = updateMembers(home(1, 0), [person("lisa", "barn")]);
+    expect(size(s)).toEqual([1, 1]);
+    expect(s.profile.members).toHaveLength(1);
+  });
+
+  it("räknar inte om barn som redan räknats när de namnges", () => {
+    const first = updateMembers(home(2, 2), [person("lisa", "barn")]);
+    expect(size(first)).toEqual([2, 2]);
+    expect(size(updateMembers(first, [person("lisa", "barn"), person("erik", "barn")]))).toEqual([2, 2]);
+  });
+
+  it("räknar upp när fler listas än antalet", () => {
+    const s = updateMembers(home(1, 1, [person("a", "barn")]), [person("a", "barn"), person("b", "barn")]);
+    expect(size(s)).toEqual([1, 2]);
+  });
+
+  it("minskar när någon tas bort", () => {
+    expect(size(updateMembers(home(1, 1, [person("lisa", "barn")]), []))).toEqual([1, 0]);
+  });
+
+  it("en borttagen namngiven minskar antalet, de onamngivna är kvar", () => {
+    expect(size(updateMembers(home(2, 2, [person("lisa", "barn")]), []))).toEqual([2, 1]);
+  });
+
+  it("räknar vuxen och äldre som vuxna", () => {
+    const s = updateMembers(home(1, 0, [person("a", "vuxen")]), [person("a", "vuxen"), person("m", "äldre")]);
+    expect(size(s)).toEqual([2, 0]);
+  });
+
+  it("flyttar en person från barn till vuxen och tillbaka", () => {
+    const start = home(1, 1, [person("lisa", "barn")]);
+    const grown = updateMembers(start, [person("lisa", "vuxen")]);
+    expect(size(grown)).toEqual([2, 0]);
+    expect(size(updateMembers(grown, [person("lisa", "barn")]))).toEqual([1, 1]);
+  });
+
+  it("morfar som bor någon annanstans räknas inte", () => {
+    const added = updateMembers(home(2, 0), [person("morfar", undefined, true)]);
+    expect(size(updateMembers(added, [person("morfar", "äldre", true)]))).toEqual([2, 0]);
+  });
+
+  it("räknar bort den som flyttas ut och in igen när den bor hemma", () => {
+    const both = [person("a", "vuxen"), person("morfar", "äldre")];
+    const out = updateMembers(home(2, 0, both), [both[0], person("morfar", "äldre", true)]);
+    expect(size(out)).toEqual([1, 0]);
+    expect(size(updateMembers(out, both))).toEqual([2, 0]);
+  });
+
+  it("räknar inte personer utan åldersgrupp", () => {
+    expect(size(updateMembers(home(1, 0), [person("x"), person("y")]))).toEqual([1, 0]);
+  });
+
+  it("håller vuxna inom 1-10 och barn inom 0-10", () => {
+    expect(size(updateMembers(home(1, 0, [person("a", "vuxen")]), []))).toEqual([1, 0]);
+    const kids = Array.from({ length: 11 }, (_, i) => person(`k${i}`, "barn"));
+    expect(size(updateMembers(home(10, 0), kids))).toEqual([10, 10]);
+    const adults = Array.from({ length: 11 }, (_, i) => person(`v${i}`, "vuxen"));
+    expect(size(updateMembers(home(1, 0), adults))).toEqual([10, 0]);
+  });
+
+  it("vattenmålet följer med", () => {
+    const start = home(1, 0);
+    const before = getActiveTarget(start, "water")!.value;
+    const after = getActiveTarget(updateMembers(start, [person("lisa", "barn")]), "water")!.value;
+    expect(after).toBe(before * 2);
+  });
+
+  it("livesElsewhere sparas vid migrering och rensas om värdet är ogiltigt", () => {
+    const members = [person("morfar", "äldre", true), { ...person("b"), livesElsewhere: "ja" }];
+    const loaded = migrateState({ version: 2, profile: { members } });
+    expect(loaded.profile.members[0].livesElsewhere).toBe(true);
+    expect(loaded.profile.members[1]).not.toHaveProperty("livesElsewhere");
+  });
+
+  it("AI-uppdatering behåller livesElsewhere", () => {
+    const start = home(1, 0, [person("morfar", "äldre", true)]);
+    const r = applyProfileChanges(start, { medlemmar: [{ namn: "morfar", kan: "körkort" }] });
+    expect(r.state.profile.members[0]).toMatchObject({ livesElsewhere: true, skills: ["korkort"] });
+  });
+});
+
+/** Several changes in the same editor session. */
+function session(start: AppState, ...lists: GroupMember[][]): AppState {
+  const base = householdBase(start);
+  return lists.reduce((s, members) => updateMembers(s, members, base), start);
+}
+
+describe("räkning från läget när redigeraren öppnades", () => {
+  const me = (age: AgeGroup) => person("jag", age);
+  const kim = (age: AgeGroup, elsewhere = false) => person("kim", age, elsewhere);
+
+  it("jag själv: vuxen, barn, vuxen", () => {
+    expect(size(session(home(1, 0, [me("vuxen")]), [me("barn")], [me("vuxen")]))).toEqual([1, 0]);
+  });
+
+  it("ny person på en onamngiven plats: byter ålder, tas bort eller bor annanstans", () => {
+    const start = home(2, 1);
+    expect(size(session(start, [kim("barn")], [kim("vuxen")]))).toEqual([2, 1]);
+    expect(size(session(start, [kim("barn")], []))).toEqual([2, 1]);
+    expect(size(session(start, [kim("barn")], [kim("barn", true)]))).toEqual([2, 1]);
+  });
+
+  it("vuxen blir barn och sedan vuxen igen, båda namngivna", () => {
+    const named = [me("vuxen"), kim("barn")];
+    expect(size(session(home(1, 1, named), [me("barn"), kim("barn")], named))).toEqual([1, 1]);
+  });
+
+  it("Lisa blir vuxen och Kalle fyller den onamngivna barnplatsen", () => {
+    const start = home(2, 2, [person("lisa", "barn")]);
+    expect(size(session(start, [person("lisa", "vuxen")], [person("lisa", "vuxen"), person("kalle", "barn")]))).toEqual([3, 1]);
+  });
+
+  it("den som aldrig räknats ökar inte totalen genom att byta ålder eller tas bort", () => {
+    const start = home(1, 0, [me("vuxen"), person("morfar", "äldre")]);
+    expect(size(session(start, [me("vuxen"), person("morfar", "barn")]))).toEqual([1, 0]);
+    expect(size(session(start, [me("vuxen")]))).toEqual([1, 0]);
+  });
+
+  it("basen behålls tills antalet ändras från annat håll", () => {
+    const start = home(2, 0);
+    const base = householdBase(start);
+    const added = updateMembers(start, [kim("barn")], base);
+    expect(currentBase(base, added)).toBe(base);
+    const edited = { ...added, household: { ...added.household, children: 3 } };
+    const next = currentBase(base, edited);
+    expect(next).toEqual(householdBase(edited));
+    expect(currentBase(next, edited)).toBe(next);
+    expect(size(updateMembers(edited, [], next))).toEqual([2, 2]);
+  });
+
+  it("AI-profilen säger vem som bor i hushållet", () => {
+    const profile = toAiProfile(home(2, 0, [me("vuxen"), person("morfar", "äldre", true)]));
+    expect(profile.medlemmar).toMatchObject([{ bor_i_hushallet: true }, { bor_i_hushallet: false }]);
+    expect(profile.hushall).toMatchObject({ antal_personer: 2 });
   });
 });

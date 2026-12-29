@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useApp } from "../state/AppStateContext";
 import { declineConsent, giveConsent, revokeConsent } from "../logic/profile";
@@ -11,12 +11,13 @@ const HOUSING: { id: HousingType; label: string }[] = [
   { id: "villa", label: "Villa" },
 ];
 
-function Stepper(props: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
+export function Stepper(props: { label: string; value: number; min: number; max: number; onChange: (v: number) => void }) {
   const { label, value, min, max, onChange } = props;
+  const labelId = useId();
   return (
     <div className="flex items-center justify-between gap-3">
-      <span id={`lbl-${label}`}>{label}</span>
-      <div className="flex items-center gap-2" role="group" aria-labelledby={`lbl-${label}`}>
+      <span id={labelId}>{label}</span>
+      <div className="flex items-center gap-2" role="group" aria-labelledby={labelId}>
         <button
           type="button"
           aria-label={`Minska ${label.toLowerCase()}`}

@@ -27,6 +27,7 @@ export const profilSchema = obj({
     obj({
       namn: text(),
       alder: text("Ålder eller grupp, till exempel 35 eller barn. Tom om okänt."),
+      bor_i_hushallet: { type: "boolean", description: "false om personen hör till gruppen men bor på en annan plats." },
       sarskilda_behov: text("Bara om samtycke_kanslig_information är true. Tom om inga eller okänt."),
       vanliga_platser: list(
         obj({
